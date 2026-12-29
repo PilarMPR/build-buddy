@@ -299,7 +299,7 @@ export const Ideas = (() => {
       },
       all = [];
     for (const n of G.node.values()) {
-      if (n.t !== 'big' || n.a || own.has(n.i) || !from.has(n.i)) continue;
+      if (n.t !== 'big' || n.a || own.has(n.i) || !from.has(n.i) || b.no?.includes(n.n)) continue;
       const way = [];
       for (let z = n.i; z && !own.has(z) && G.node.get(z).t !== 'start'; z = from.get(z)) way.push(z);
       if (way.length > 24) continue;
@@ -398,7 +398,7 @@ export const Ideas = (() => {
         const u = G.gem.get(n);
         if (!u || seen.has(n) || u.t > tier || fam.has(u.f) || !R.works(u, g) || (s.sup.includes('Brutality I') && /Elemental|Shock|Ignite|Freeze/.test(n)))
           return;
-        if (!want && R.lacks(b, n, 1, T, s).length) return;
+        if (!want && (b.no?.includes(n) || R.lacks(b, n, 1, T, s).length)) return;
         seen.add(n);
         l.push({ skill: s.n, i, n, why, guide });
       };
@@ -434,7 +434,7 @@ export const Ideas = (() => {
       later = [],
       covered = new Set(combos(b).map((c) => c.b));
     for (const g of G.gems) {
-      if (g.s || !g.t || mine.has(g.n)) continue;
+      if (g.s || !g.t || mine.has(g.n) || b.no?.includes(g.n)) continue;
       const lv = lvOf(g),
         armed = p.W.some((w) => w.m),
         any = !armed || p.W.some((w) => R.fits(g.w, w)),
@@ -474,7 +474,7 @@ export const Ideas = (() => {
         desc = g.d.split('. ')[0].replace(/\.$/, '') + '.',
         why = [
           ...new Set([
-            note || (best.length || g.n === 'Engage' ? '' : desc),
+            note || (best.length ? '' : desc),
             best[0]?.[1] || '',
             best.length || note || !mate
               ? ''
@@ -1085,5 +1085,5 @@ export const Ideas = (() => {
       const t = PLAIN[n] || NOTE[n] || TEXT[n];
       return t ? t.replace(/\.?$/, '.') : '';
     };
-  return { plain, all, worth, profile, gem, support, item, rune, point, after, look, supports, mainOf };
+  return { plain, all, worth, profile, gem, support, item, rune, point, after, look, supports, mainOf, roomOf };
 })();

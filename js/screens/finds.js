@@ -10,13 +10,13 @@ import { atOnce } from './later.js';
 
 const G = Rules.G;
 const R = Rules;
-export const wantAttr = () => {
-  const T = R.totals(app.B),
-    { need } = R.check(app.B, T),
+export const wantAttr = (b = app.B) => {
+  const T = R.totals(b),
+    { need } = R.check(b, T),
     l = [need.s[0] - T.s, need.d[0] - T.d, need.i[0] - T.i],
     m = Math.max(...l);
   if (m > 0) return l.indexOf(m);
-  const main = R.BASE[app.B.cls],
+  const main = R.BASE[b.cls],
     o = [T.s - main[0] * 3, T.d - main[1] * 3, T.i - main[2] * 3];
   return main[0] === main[1] && main[0] > main[2] ? (T.s <= T.d ? 0 : 1) : main.indexOf(Math.max(...main));
 };

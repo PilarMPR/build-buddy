@@ -766,3 +766,170 @@
 #l-list > button {
   margin-top: 14px;
 }
+
+/* Plan */
+#v-plan {
+  padding-top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 44px;
+}
+.up {
+  color: var(--ok);
+  font-weight: 700;
+}
+.dn,
+.nx em.dn {
+  color: var(--warn);
+  font-weight: 700;
+}
+#p-bar {
+  position: sticky;
+  top: var(--head);
+  z-index: 2;
+  margin-inline: calc(-1 * var(--page));
+  padding: 10px var(--page);
+  background: var(--deep);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 30px;
+  align-items: center;
+}
+#p-bar .pnum {
+  display: flex;
+  gap: 8px 26px;
+  flex: 1;
+}
+#p-bar .up {
+  color: var(--ok);
+}
+#p-bar .dn {
+  color: var(--warn);
+}
+.nx .err {
+  margin: 0;
+  color: var(--warn);
+}
+.plan th small {
+  font-weight: 400;
+}
+#p-bar .pnum b {
+  font: 600 25px/1.15 var(--title);
+  margin-right: 7px;
+}
+#p-bar .row {
+  margin: 0;
+}
+#p-bar .err {
+  margin: 0;
+  flex-basis: 100%;
+}
+.pbox {
+  background: var(--pan);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 14px 16px;
+}
+.pbox + .pbox {
+  margin-top: 16px;
+}
+.pbox h2 {
+  margin: 0 0 8px;
+}
+.pbox .tip em {
+  display: block;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--ok);
+}
+.pbox .tip em.dn {
+  color: var(--warn);
+}
+.pbox dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 12px;
+  margin: 10px 0 0;
+}
+.pbox dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.lab.in {
+  display: inline;
+}
+#p-main h3 {
+  margin-top: 24px;
+}
+.plan {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 4px;
+}
+.plan thead th {
+  color: var(--dim);
+  font-size: var(--small);
+  font-weight: 500;
+}
+.plan th {
+  text-align: left;
+}
+.plan th,
+.plan td {
+  padding: 9px 10px 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.plan td:not([colspan]) {
+  width: 96px;
+}
+.plan td:last-child {
+  text-align: right;
+  padding-right: 0;
+}
+.plan .opt td {
+  text-align: left;
+  background: var(--pan);
+  padding: 4px 14px 14px;
+}
+.plan .tagb {
+  margin: 0 0 0 5px;
+}
+@media (max-width: 640px) {
+  #p-bar .pnum {
+    gap: 10px;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-basis: 100%;
+  }
+  #p-bar .pnum small {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+  #p-bar .pnum b {
+    font-size: 20px;
+    display: block;
+  }
+  #p-bar button {
+    padding-inline: 10px;
+  }
+  .plan td:not([colspan]) {
+    width: 66px;
+  }
+}
+@media (max-width: 1023px) {
+  #p-side {
+    grid-row: 2;
+  }
+}
+@media (min-width: 1024px) {
+  #v-plan {
+    grid-template-columns: minmax(0, 1fr) 350px;
+    align-items: start;
+  }
+  #v-plan > :only-child,
+  #p-bar {
+    grid-column: 1/-1;
+  }
+}

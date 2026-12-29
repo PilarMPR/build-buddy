@@ -123,10 +123,10 @@ New screens must look like the ones that exist. Use `card()` in `js/screens/find
 
 ## Next: a build planner with the buddy inside
 
-The owner finds the app confusing and wants alternatives, character numbers and one table where you switch options and see every number change. Order, with only step 1 approved so far:
+The owner finds the app confusing and wants alternatives, character numbers and one table where you switch options and see every number change. Order, with steps 1 and 2 approved so far:
 
 1. **Gems that fit, and the player's own numbers.** Built on the local branch `planner`, not online.
-2. **Plan:** one table of gems, gear and passives. Each row can be switched, the totals stay in view, and the buddy sits beside it with other options and "Not for me".
+2. **Plan:** one table of gems, gear and passives. Each row can be switched, the totals stay in view, and the buddy sits beside it with other options and "Not for me". Built on `planner`, not online. It is the first screen of the Build tab.
 3. **Path of Building import:** its code is base64url over deflated XML, so the browser can read it. Needs a real code to test with, which stays out of this repo. Importing from a game account needs approval from the game's makers, and they take no new applications now.
 4. **Simpler menu:** Plan, Loot, Tree, Story and Look up, once Plan does what Buddy, Build and Numbers do.
 
@@ -136,6 +136,16 @@ How step 1 works:
 - `s.k` on a skill is its support sockets, when the player filled them in. Without it, `roomOf()` in `js/engine/ideas.js` guesses from the level.
 - `R.lacks()` says what is missing for a gem. Every new gem suggestion must ask it first. A suggestion that cannot be used yet says what it needs.
 - A support has no need of its own, but each one adds 5 to the attribute of its colour that you need in total. The game text ("Support Requirements: +5 Str") and Path of Building agree. 29 supports have no colour in the source, so they are `x` in `gems.json` and are not counted.
+
+How Plan works:
+
+- `js/engine/plan.js` thinks, `js/screens/plan.js` draws. A tried change is plain data (`sup`, `skill`, `gear`, `take`, `drop`). The screen puts the list of them on top of the saved build every time it draws, so the saved build only changes with **Keep**, and a change that is no longer possible drops out.
+- Tried changes live in memory only. Reloading the page forgets them.
+- `Plan.options()` lists what fits a place, and `Plan.best()` is the buddy. Both are slow, so the screen fills them in with `later()`.
+- A dash means the calculators cannot see an effect. The buddy says so when a swap would lose such a part, and ranks that swap lower.
+- The buddy never leads with things the player does not have: unique items are only in the lists you open, and example items come last.
+- Example items use average stats from `Loot.addsSteps()`, the same ranking as Craft.
+- `b.no` holds the names from "Not for me". `Ideas` leaves them out too.
 
 ## Suggested, waiting for a yes
 

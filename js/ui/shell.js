@@ -8,6 +8,7 @@ import { toast } from '../core/change.js';
 import { icon } from './icons.js';
 import { hero, now } from '../screens/buddy.js';
 import { next } from '../screens/ideas.js';
+import { plan } from '../screens/plan.js';
 import { skills } from '../screens/skills.js';
 import { gear } from '../screens/gear.js';
 import { tree } from '../screens/tree.js';
@@ -21,10 +22,10 @@ import { craft } from '../screens/craft.js';
 import { home } from '../screens/home.js';
 import { more, picker } from '../screens/more.js';
 
-const SCREENS = { home, now, loot, craft, skills, gear, tree, damage, defence, calc: calculator, totals, story, look, more };
+const SCREENS = { home, now, loot, craft, plan, skills, gear, tree, damage, defence, calc: calculator, totals, story, look, more };
 const TABS = [
   { icon: 'buddy', name: 'Buddy', views: { now: 'Buddy', loot: 'Loot', craft: 'Craft' } },
-  { icon: 'build', name: 'Build', views: { skills: 'Skills', gear: 'Gear', more: 'Details' } },
+  { icon: 'build', name: 'Build', views: { plan: 'Plan', skills: 'Skills', gear: 'Gear', more: 'Details' } },
   { icon: 'tree', name: 'Tree', views: { tree: 'Tree' } },
   { icon: 'numbers', name: 'Numbers', views: { damage: 'Damage', defence: 'Defence', calc: 'Calculator', totals: 'Totals' } },
   { icon: 'story', name: 'Story', views: { story: 'Story' } },

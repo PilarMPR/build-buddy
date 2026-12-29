@@ -291,5 +291,5 @@ export const Loot = (() => {
       leave.push({ t: `Shields${no.includes('Focus') ? '' : ' and foci'}`, d: `Your ${two.name} needs both hands.` });
     return { gear: Ideas.all(b).gear.now, orbs, leave };
   }
-  return { judge, judgeSteps, look, adds, add, drop, value, good, room, uses, place };
+  return { judge, judgeSteps, look, adds, addsSteps, add, drop, value, good, room, uses, place };
 })();

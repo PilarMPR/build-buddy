@@ -11,7 +11,7 @@ if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or u
 if (shots) mkdirSync(shots, { recursive: true });
 const PORT = (+process.env.PORT || 8732) + (part === 'use' ? 1 : 0);
 const URL0 = `http://127.0.0.1:${PORT}/`;
-const VIEWS = ['home', 'now', 'loot', 'craft', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
+const VIEWS = ['home', 'now', 'loot', 'craft', 'plan', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
 let server = await serve(PORT);
 const b = await browser(PORT + 614);
 const { run } = b;
@@ -160,6 +160,51 @@ await step('a found item keeps its level, and a side can be chosen', async () =>
   await view('now');
   if (!(await text('.bag'))) throw new Error('not in the bag');
   await click('[data-act="unbag"]', 200);
+});
+await step('a plan can be tried, undone, kept and copied', async () => {
+  const done = async () => {
+    for (let i = 0; i < 300 && (await run("!!document.querySelector('#v-plan [data-job]')")); i++) await wait(50);
+  };
+  const sups = () => saved('b.skills[0].sup.join()');
+  await view('plan');
+  await done();
+  const was = await sups();
+  await click('[data-act="popen"][data-v="sup:0:0"]');
+  await done();
+  const go = '#v-plan .opt [data-act="ptry"]:not([disabled])';
+  await click(go, 200);
+  if ((await sups()) !== was) throw new Error('trying changed the saved build');
+  if (!(await text('#p-bar')).includes('Keep 1 change')) throw new Error('nothing to keep');
+  if (shots) await b.shot(`${shots}/plan-tried.png`);
+  await click('#tu', 200);
+  if (await run("!!document.querySelector('[data-act=pkeep]')")) throw new Error('Undo did not take it back');
+  await click('[data-act="popen"][data-v="sup:0:0"]');
+  await done();
+  await click(go, 200);
+  await view('gear');
+  await view('plan');
+  await click('[data-act="pkeep"]', 300);
+  if ((await sups()) === was) throw new Error('it was not kept');
+  await click('#tu', 300);
+  if ((await sups()) !== was) throw new Error('the kept change could not be undone');
+  await done();
+  const tip = await text('.pbox .tip b');
+  await click('[data-act="pno"]', 300);
+  await done();
+  if ((await text('.pbox .tip b')) === tip) throw new Error('the buddy says it again');
+  await click('[data-act="pshow"]', 300);
+  if (await saved('!!b.no')) throw new Error('still hidden');
+  await click('[data-act="popen"][data-v="sup:0:0"]');
+  await done();
+  await click(go, 200);
+  await click('[data-act="pcopy2"]', 400);
+  if (!(await saved('b.name')).endsWith(', plan') || (await sups()) === was) throw new Error('no copy was made');
+  for (const v of ['gear', 'points']) {
+    await click(`[data-act="ppart"][data-v="${v}"]`);
+    await done();
+    if (shots) await b.shot(`${shots}/plan-${v}.png`, { captureBeyondViewport: true });
+    if ((await text('#p-main')).length < 200) throw new Error(v + ' is empty');
+  }
 });
 await step('the game’s own numbers and sockets can be filled in', async () => {
   await view('more');

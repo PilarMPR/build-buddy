@@ -73,6 +73,9 @@ export function clean(o) {
     const c = cleanItem(o.gear?.[s.id]);
     if (c) b.gear[s.id] = c;
   }
+  // What the player told the buddy not to suggest
+  const no = [...new Set((Array.isArray(o.no) ? o.no : []).map((x) => str(x, 80)).filter(Boolean))].slice(0, 100);
+  if (no.length) b.no = no;
   b.done = [...new Set((Array.isArray(o.done) ? o.done : []).map((x) => str(x, 6)))].slice(0, 120);
   b.bag = (Array.isArray(o.bag) ? o.bag : [])
     .slice(0, BAG_MAX)

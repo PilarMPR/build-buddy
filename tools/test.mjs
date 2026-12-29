@@ -22,6 +22,7 @@ const { Ideas } = await import('../js/engine/ideas.js');
 const { Photo } = await import('../js/engine/photo.js');
 const { Loot } = await import('../js/engine/loot.js');
 const { Craft } = await import('../js/engine/craft.js');
+const { Plan } = await import('../js/engine/plan.js');
 const { Buddy } = await import('../js/engine/answers.js');
 const { cleanItem } = await import('../js/core/clean.js');
 const { evaluate } = await import('../js/calc/formula.js');
@@ -526,6 +527,59 @@ test('corrected numbers reach every calculation, and travel with the build', () 
   assert.ok(now.life > was.life && now.mana < was.mana);
   assert.ok(Guard.calc(c, { quiet: 1 }).life > Guard.calc(b, { quiet: 1 }).life);
   for (const fix of [{}, null, 'x', { s: 0 }, { s: 'x' }]) assert.equal('fix' in clean({ ...b, fix }), false);
+});
+test('what the plan offers does what it says, and never touches the saved build', () => {
+  let n = 0;
+  const builds = [cyclone(), ...Array.from({ length: 14 }, randomBuild)];
+  for (const b of builds) {
+    const before = JSON.stringify(b);
+    const m = Plan.main(b);
+    const ids = ['points', `skill:${b.skills.length}`, ...(m >= 0 ? [`skill:${m}`, `sup:${m}:0`] : []), pick(Plan.slots(b).map((s) => `gear:${s.id}`))];
+    for (const id of ids) {
+      for (const o of Plan.options(b, id).slice(0, 12)) {
+        const c = Plan.apply(b, o.do);
+        assert.ok(c, `${id} ${o.t}: cannot be done`);
+        assert.ok(Number.isFinite(o.dmg) && Number.isFinite(o.tough) && Number.isFinite(o.s), `${id} ${o.t}`);
+        assert.ok(o.t && o.d && !/undefined|null|NaN/.test(o.t + o.d + o.bad.join()), `${id} ${o.t}: ${o.d}`);
+        // Saving it changes nothing about it
+        assert.deepEqual(JSON.parse(JSON.stringify(clean(c))), JSON.parse(JSON.stringify(clean(clean(c)))));
+        assert.equal(Math.round(Rules.totals(clean(c)).life), Math.round(Rules.totals(c).life), `${id} ${o.t}: life changes when saved`);
+        if (!o.bad.length) assert.deepEqual(Plan.breaks(b, c), [], `${id} ${o.t}`);
+        n++;
+      }
+    }
+    assert.equal(JSON.stringify(b), before);
+  }
+  assert.ok(n > 200, String(n));
+  return `${n} options`;
+});
+test('the buddy never picks what cannot be used, and respects "Not for me"', () => {
+  for (const b of [cyclone(), ...Array.from({ length: 5 }, randomBuild)]) {
+    const l = Plan.best(b);
+    for (const o of l) assert.ok(!o.bad.length && !o.unique && o.how, o.t);
+    if (!l.length) continue;
+    const c = clean({ ...b, no: [l[0].t, 5, '', null] });
+    assert.ok(c.no.includes(l[0].t));
+    assert.ok(!Plan.best(c).some((o) => o.t === l[0].t), l[0].t);
+    assert.deepEqual(fromCode(toCode(c)).no, c.no);
+  }
+});
+test('changes in a plan can be done again on a build that moved on', () => {
+  const b = cyclone();
+  const s = b.skills[0];
+  const x = { op: 'sup', i: 0, sk: s.n, old: s.sup[0], n: 'Cold Attunement' };
+  assert.equal(Plan.apply(b, x).skills[0].sup[0], 'Cold Attunement');
+  assert.equal(Plan.apply({ ...b, skills: b.skills.slice(1) }, x), null);
+  assert.equal(Plan.apply(Plan.apply(b, x), x), null);
+  // An item from the bag trades places with the one worn
+  const ring = (n) => ({ k: 'r', n: 'Ring|' + n, m: [], r: [] });
+  const c = clean({ ...b, gear: { ...b.gear, ring1: ring('Iron Ring') }, bag: [{ k: 'item', it: ring('Sapphire Ring') }] });
+  const d = Plan.apply(c, { op: 'gear', s: 'ring1', it: c.bag[0].it, bag: 1 });
+  assert.equal(d.gear.ring1.n, 'Ring|Sapphire Ring');
+  assert.deepEqual(
+    d.bag.map((z) => z.it.n),
+    ['Ring|Iron Ring'],
+  );
 });
 test('extra data is complete', () => {
   for (const k of ['corrupted', 'flask', 'charm', 'essences', 'emotions', 'monsters', 'minions', 'areas']) assert.ok(extras[k].length, k);
