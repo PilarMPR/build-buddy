@@ -44,7 +44,7 @@ export function change(f, msg, last) {
     requestAnimationFrame(() => {
       const r = $('next').getBoundingClientRect(),
         off = !$('next').hidden && (r.bottom < 120 || r.top > innerHeight - 140);
-      if (off && view() === 'now') $('next').scrollIntoView({ block: 'center' });
+      if (off && view() === 'plan') $('next').scrollIntoView({ block: 'center' });
       else $('tn').hidden = !off;
     });
   if (msg)

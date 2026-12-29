@@ -12,10 +12,9 @@ import { Damage } from './damage-view.js';
 import { Tree } from './tree-map.js';
 
 const PARTS = [
-  ['buddy', 'now', 'Buddy', 'Pick what just dropped. It shows the best place for it, and what to fix or do next.'],
-  ['build', 'gear', 'Build', 'Your skills, supports and gear, with a warning when two things do not work together.'],
+  ['build', 'plan', 'Plan', 'Your skills, gear and passives in one table. Switch any part, watch the numbers change, and ask your buddy what to do next.'],
+  ['item', 'loot', 'Loot', 'Pick what just dropped and see its best place. Keep the rest in your bag, or craft on it.'],
   ['tree', 'tree', 'Tree', 'The whole passive tree. Search it, see the shortest way, and take or undo points.'],
-  ['numbers', 'calc', 'Numbers', 'Damage, life and resistances as a spreadsheet you can change and save for Excel.'],
   ['story', 'story', 'Story', 'What to do in each act, so you do not miss a permanent reward.'],
   ['look', 'look', 'Look up', 'Every gem, item, stat, monster and area in one search.'],
 ];
@@ -50,7 +49,7 @@ export function home() {
     ? `<div class="ttl"><h2>Your builds</h2><p class="lab">${n === 1 ? 'One build' : n + ' builds'}, saved in this browser</p></div><div class="cards">${list.map(safeCard).join('')}<button class="card new" data-act="new"><span>+</span>New build</button></div>`
     : `<h2>Start your first build</h2><p class="sub">You can keep as many builds as you like and compare them.</p><div class="row"><button class="go" data-act="new">New build</button><button data-new="cyclone">Look at a level 65 example</button></div>`;
   $('h-parts').innerHTML = PARTS.map(
-    ([c, v, t, d]) => `<${app.B ? `a href="#${v}"` : 'div'} class="part c-${c}">${icon(c)}<h3>${t}</h3><p>${d}</p></${app.B ? 'a' : 'div'}>`,
+    ([c, v, t, d]) => `<${app.B ? `a href="#${v}"` : 'div'} class="part">${icon(c)}<h3>${t}</h3><p>${d}</p></${app.B ? 'a' : 'div'}>`,
   ).join('');
   Tree.poster($('sky'));
   for (const el of document.querySelectorAll('[data-snap]')) Tree.snapshot(el, app.S.list[el.dataset.snap]);
@@ -87,7 +86,7 @@ export function listenHome() {
         quest: level >= 60,
       }),
     );
-    go('now');
+    go('plan');
   };
 }
 Object.assign(act, {
@@ -100,7 +99,7 @@ Object.assign(act, {
   },
   bopen(d) {
     openBuild(d.id);
-    go('now');
+    go('plan');
   },
   bdup(d) {
     const b = copy(app.S.list[d.id]);

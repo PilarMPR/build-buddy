@@ -6,7 +6,7 @@ import { $, esc } from '../core/dom.js';
 import { Rules } from '../engine/rules.js';
 import { toast } from '../core/change.js';
 import { icon } from './icons.js';
-import { hero, now } from '../screens/buddy.js';
+import { fix } from '../screens/fix.js';
 import { next } from '../screens/ideas.js';
 import { plan } from '../screens/plan.js';
 import { skills } from '../screens/skills.js';
@@ -22,28 +22,43 @@ import { craft } from '../screens/craft.js';
 import { home } from '../screens/home.js';
 import { more, picker } from '../screens/more.js';
 
-const SCREENS = { home, now, loot, craft, plan, skills, gear, tree, damage, defence, calc: calculator, totals, story, look, more };
+const SCREENS = { home, plan, skills, gear, damage, defence, calc: calculator, totals, more, loot, craft, tree, story, look };
+// The first screen of a tab opens first. `under` holds screens that open from another one and have no place in the menu
 const TABS = [
-  { icon: 'buddy', name: 'Buddy', views: { now: 'Buddy', loot: 'Loot', craft: 'Craft' } },
-  { icon: 'build', name: 'Build', views: { plan: 'Plan', skills: 'Skills', gear: 'Gear', more: 'Details' } },
+  {
+    icon: 'build',
+    name: 'Plan',
+    views: { plan: 'Plan', damage: 'Numbers', more: 'Details' },
+    under: { skills: 'plan', gear: 'plan', defence: 'damage', calc: 'damage', totals: 'damage' },
+  },
+  { icon: 'item', name: 'Loot', views: { loot: 'Loot', craft: 'Craft' } },
   { icon: 'tree', name: 'Tree', views: { tree: 'Tree' } },
-  { icon: 'numbers', name: 'Numbers', views: { damage: 'Damage', defence: 'Defence', calc: 'Calculator', totals: 'Totals' } },
   { icon: 'story', name: 'Story', views: { story: 'Story' } },
+  { icon: 'look', name: 'Look up', views: { look: 'Look up' } },
 ];
-const lastView = {}; // each tab opens where you left it
+const NUMBERS = { damage: 'Damage', defence: 'Defence', calc: 'Calculator', totals: 'Totals' };
+const OLD = { now: 'plan' }; // addresses that people may have saved
 
-export const view = () => (Object.hasOwn(SCREENS, location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+export const view = () => {
+  const v = location.hash.slice(1);
+  if (Object.hasOwn(OLD, v)) return OLD[v];
+  return Object.hasOwn(SCREENS, v) ? v : 'home';
+};
 
+const links = (l, here) =>
+  Object.entries(l)
+    .map(([k, t]) => `<a href="#${k}"${k === here ? ' aria-current="page"' : ''}>${t}</a>`)
+    .join('');
 function tabs(v) {
-  const tab = TABS.find((t) => v in t.views);
-  if (tab) lastView[tab.name] = v;
+  const tab = TABS.find((t) => v in t.views || v in (t.under || {}));
   $('tabs').innerHTML = TABS.map(
-    (t) =>
-      `<a class="c-${t.icon}" href="#${lastView[t.name] || Object.keys(t.views)[0]}"${t === tab ? ' aria-current="page"' : ''}>${icon(t.icon)}<span>${t.name}</span></a>`,
+    (t) => `<a href="#${Object.keys(t.views)[0]}"${t === tab ? ' aria-current="page"' : ''}>${icon(t.icon)}<span>${t.name}</span></a>`,
   ).join('');
-  const sub = tab ? Object.entries(tab.views) : [];
-  $('sub').hidden = sub.length < 2;
-  $('sub').innerHTML = sub.map(([k, t]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+  const here = tab?.under?.[v] || v;
+  $('sub').hidden = !tab || Object.keys(tab.views).length < 2;
+  $('sub').innerHTML = tab ? links(tab.views, here) : '';
+  $('sub2').hidden = !(v in NUMBERS);
+  $('sub2').innerHTML = links(NUMBERS, v);
 }
 
 // Works out the totals and problems that every screen uses, and shows them in the header
@@ -83,12 +98,12 @@ export function all() {
     if (x !== v && (x === 'damage' || x === 'defence')) $('v-' + x).innerHTML = '';
   }
   if (!has) {
-    hero(false);
+    fix(false);
     $('next').hidden = true;
     return safely(home);
   }
   strip();
-  safely(() => hero(v === 'now'));
+  safely(() => fix(v === 'plan'));
   safely(next);
   safely(SCREENS[v]);
 }

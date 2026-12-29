@@ -220,7 +220,8 @@ How to answer:
 
   // The built-in answers
   const GO = {
-    now: 'Open Buddy',
+    plan: 'Open Plan',
+    loot: 'Open Loot',
     skills: 'Open Skills',
     damage: 'Open Damage',
     defence: 'Open Defence',
@@ -332,7 +333,7 @@ How to answer:
         [
           'For your gear, in this order:',
           ...g.map((x) => `- **${x.t}.** ${x.d}`),
-          'If you found something, press “Weapon or armour” on the Buddy screen and I will compare it with what you wear.',
+          'If you found something, press “Weapon or armour” on the Loot screen and I will compare it with what you wear.',
         ],
         'gear',
       );
@@ -418,7 +419,7 @@ How to answer:
     }
     if (
       has(
-        'now',
+        'plan',
         'next',
         'start',
         'stuck',
@@ -441,9 +442,7 @@ How to answer:
           next ? `In the story: **${next.t}** (act ${next.a}, around level ${next.l}). ${next.d}` : 'You have ticked every story step.',
           a && `For your build: **${a.t}**. ${a.d}`,
           free > 0 && p ? `You also have ${pts(free)} to spend. **${p.t}** is the best next one.` : '',
-          b.bag.length
-            ? `Your bag still has ${b.bag.length} ${b.bag.length === 1 ? 'thing' : 'things'} in it. The Buddy screen shows where each one fits.`
-            : '',
+          b.bag.length ? `Your bag still has ${b.bag.length} ${b.bag.length === 1 ? 'thing' : 'things'} in it. The Loot screen shows where each one fits.` : '',
         ],
         'story',
         a?.do && a.do.op !== 'pick'

@@ -9,11 +9,11 @@ import { view } from '../ui/shell.js';
 
 const G = Rules.G;
 const R = Rules;
-export const OPEN = {};
+const OPEN = {};
 export function next() {
   const el = $('next'),
     v = view();
-  if (app.LAST?.k === 'hide' || !(v === 'now' || (app.LAST && (v === 'skills' || v === 'gear')))) {
+  if (app.LAST?.k === 'hide' || !app.LAST || !['plan', 'skills', 'gear'].includes(v)) {
     el.innerHTML = '';
     el.hidden = true;
     return;
@@ -39,7 +39,24 @@ export function next() {
     })
     .join('')}`;
 }
+const LISTS = [
+  ['d-fit', 'Everything that fits now'],
+  ['d-aim', 'What to aim for'],
+];
+export const ideaBox = () =>
+  `<h2>More ideas</h2>${LISTS.map(([id, t]) => `<details class="big-d" id="${id}"${OPEN[id] ? ' open' : ''}><summary>${t}</summary><div></div></details>`).join('')}`;
+// The lists take time to work out, so that waits until one is open
 export function ideas() {
+  for (const [id] of LISTS) {
+    const el = $(id);
+    if (!el) return;
+    el.ontoggle = () => {
+      if (!!OPEN[id] === el.open) return;
+      OPEN[id] = el.open;
+      ideas();
+    };
+  }
+  if (!LISTS.some(([id]) => OPEN[id])) return;
   const o = Ideas.all(app.B),
     T = app.T;
   const row = (t, d, btn = '', tag = '') =>
@@ -58,15 +75,15 @@ export function ideas() {
       );
     },
     gr = (x) => row(x.t, x.d, x.slot ? `<button data-act="igear" data-s="${x.slot}" data-q="${esc(x.q || '')}">Choose</button>` : '', lv(x.lv));
-  $('n-fits').innerHTML = `<details class="big-d" id="d-fit"><summary>Everything that fits now</summary>
-${o.combos.length ? `<div class="combo"><h3>Use your skills together</h3>${o.combos.map((c) => `<p><span class="pair">${esc(c.a)} <i aria-hidden="true"></i> ${esc(c.b)}</span>${esc(c.t)}</p>`).join('')}</div>` : ''}
+  $('d-fit').lastElementChild.innerHTML =
+    `${o.combos.length ? `<div class="combo"><h3>Use your skills together</h3>${o.combos.map((c) => `<p><span class="pair">${esc(c.a)} <i aria-hidden="true"></i> ${esc(c.b)}</span>${esc(c.t)}</p>`).join('')}</div>` : ''}
 <div class="ig">${sec(
-    'Skills to add now',
-    o.skills.now.map((x) => row(x.n, x.why, `<button data-act="iskill" data-v="${esc(x.n)}">Add</button>`, x.sp ? x.sp + ' Spirit' : '')),
-    app.B.skills.length
-      ? 'Nothing new fits at this level. Look at what is coming up below.'
-      : 'Add your first skill, and this page will find others that work with it.',
-  )}
+      'Skills to add now',
+      o.skills.now.map((x) => row(x.n, x.why, `<button data-act="iskill" data-v="${esc(x.n)}">Add</button>`, x.sp ? x.sp + ' Spirit' : '')),
+      app.B.skills.length
+        ? 'Nothing new fits at this level. Look at what is coming up below.'
+        : 'Add your first skill, and this page will find others that work with it.',
+    )}
 ${sec(
   'Supports to add now',
   o.supports.flatMap((g) =>
@@ -81,12 +98,13 @@ ${sec(
   ),
 )}
 ${sec('Passives close to you', o.passives.near.map(pas))}
-${sec('Gear to look for now', o.gear.now.map(gr))}</div></details>
-<details class="big-d" id="d-aim"><summary>What to aim for</summary><div class="row">${o.next ? `<button data-act="iplan" data-l="${o.next}">Plan a level ${o.next} copy</button>` : ''}</div>
+${sec('Gear to look for now', o.gear.now.map(gr))}</div>`;
+  $('d-aim').lastElementChild.innerHTML =
+    `<div class="row">${o.next ? `<button data-act="iplan" data-l="${o.next}">Plan a level ${o.next} copy</button>` : ''}</div>
 <div class="ig">${sec(
-    'Skills coming up',
-    o.skills.later.map((x) => row(x.n, x.why, '', x.when)),
-  )}
+      'Skills coming up',
+      o.skills.later.map((x) => row(x.n, x.why, '', x.when)),
+    )}
 ${sec('Passives to work towards', o.passives.far.map(pas))}
 ${sec('Weapons to watch for', o.gear.later.map(gr))}
 ${sec('Unique items to watch for', o.gear.uniques.map(gr))}
@@ -94,9 +112,5 @@ ${sec(
   `Your first ${esc(app.B.sub)} points`.replace('first', T.sub ? 'next' : 'first'),
   o.sub.map((x) => row(x.t, x.d, `<button data-act="ishow" data-n="${x.id}">Show</button>`)),
 )}</div>
-<p class="sub">These come from matching your build with the game's own descriptions${app.B.cls === 'Duelist' ? ', plus Duelist guides for patch 1.0' : ''}. They are a good start, not proof of what does the most damage. They change as you edit your build.</p></details>`;
-  for (const i of ['d-fit', 'd-aim']) {
-    $(i).open = !!OPEN[i];
-    $(i).ontoggle = () => (OPEN[i] = $(i).open);
-  }
+<p class="sub">These come from matching your build with the game's own descriptions${app.B.cls === 'Duelist' ? ', plus Duelist guides for patch 1.0' : ''}. They are a good start, not proof of what does the most damage. They change as you edit your build.</p>`;
 }

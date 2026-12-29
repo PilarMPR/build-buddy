@@ -7,7 +7,6 @@
   clip-path: inset(50%);
 }
 .go,
-.combo,
 .vd,
 .msg.me,
 #c-res,
@@ -72,6 +71,9 @@
 * + .ttl {
   margin-top: 30px;
 }
+.back + .ttl {
+  margin-top: 0;
+}
 .up,
 .ok {
   color: var(--ok);
@@ -131,6 +133,31 @@
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 700;
+}
+/* The way back from a screen that is not in the menu */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  font-weight: 700;
+}
+.back::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  rotate: 45deg;
+}
+#sub2 {
+  padding: 10px max(var(--page), calc(100% - var(--page) - 620px)) 0 var(--page);
+}
+/* Quieter than the row above it, so one place is clearly the open one */
+#sub2 [aria-current] {
+  background: var(--pan);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 #sub {
   background: var(--deep);
@@ -210,11 +237,14 @@
   align-items: start;
 }
 .combo {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--pan);
+  border: 1px solid var(--line);
   border-radius: var(--r);
   padding: 16px 18px;
   margin-top: 14px;
+}
+.combo h3 {
+  margin-top: 0;
 }
 .combo p {
   margin-top: 10px;

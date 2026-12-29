@@ -1,4 +1,4 @@
-// Build tab: the plan. Every part of the build with what it gives, other options for each place, and the buddy's best next change.
+// Plan tab: what you see first. Every part of the build with what it gives, other options for each place, and the buddy's best next change.
 // Changes are tried on a copy. The saved build stays as it is until the player keeps them.
 import { act, app } from '../core/app.js';
 import { change, hideToast, start, toast } from '../core/change.js';
@@ -9,6 +9,7 @@ import { Guard } from '../engine/defence-engine.js';
 import { Plan } from '../engine/plan.js';
 import { Rules } from '../engine/rules.js';
 import { wantAttr } from './finds.js';
+import { ideaBox, ideas } from './ideas.js';
 import { later } from './later.js';
 
 const G = Rules.G;
@@ -126,7 +127,7 @@ const gearPart = (b) =>
       });
     }),
     'Gear',
-  ) + '<p class="sub">Flasks and charms are on the Gear screen. They only work now and then, so these numbers leave them out.</p>';
+  ) + '<p class="sub">Flasks and charms only work now and then, so these numbers leave them out. The button above has them.</p>';
 function pointPart(b) {
   const T = R.totals(b);
   const attr = wantAttr(b);
@@ -199,7 +200,7 @@ function character(b, T) {
   return `<details class="pbox" id="p-me"${person ? ' open' : ''}><summary><b>Your character</b>, level ${b.level}</summary><dl>${row('Strength', T.s, 's')}${row('Dexterity', T.d, 'd')}${row('Intelligence', T.i, 'i')}${row(
     'Spirit in use',
     `${T.used} of ${T.spirit}`,
-  )}${row('Fire, cold and lightning resistance', `${T.f}, ${T.c}, ${T.l}%`)}${row('Chaos resistance', `${T.h}%`)}</dl><div class="row"><a class="btn" href="#more">Correct a number</a></div></details>`;
+  )}${row('Fire, cold and lightning resistance', `${T.f}, ${T.c}, ${T.l}%`)}${row('Chaos resistance', `${T.h}%`)}</dl><div class="row"><button data-act="got" data-k="level">I levelled up</button><a class="btn" href="#more">Correct a number</a></div></details>`;
 }
 
 export function plan() {
@@ -209,15 +210,21 @@ export function plan() {
     return void (el.innerHTML =
       '<h1>Plan</h1><p class="sub">The damage data did not load.</p><div class="row"><button data-act="again">Try again</button></div>');
   const b = draft();
-  if (!b.skills.length)
-    return void (el.innerHTML =
-      '<h1>Plan</h1><p class="sub">Add your main skill first. Then you see what every part of your build gives, and what else could go there.</p><div class="row"><button class="go" data-pick="skill">Add a skill</button></div>');
+  if (!b.skills.length) {
+    el.innerHTML = `<div id="p-main"><h1>Plan</h1><p class="sub">Add your main skill first. Then you see what every part of your build gives, and what else could go there.</p><div class="row"><button class="go" data-pick="skill">Add a skill</button><a class="btn" href="#gear">Fill in your gear</a></div>${ideaBox()}</div>`;
+    return ideas();
+  }
   const T = R.totals(b);
   el.innerHTML = `${bar(b, T)}<div id="p-main"><h1>Plan</h1><p class="sub">What each part gives you. Switch one to try it, and keep it only if you like it. A dash means the numbers cannot show it, not that it does nothing.</p>
 <div class="segs" role="group" aria-label="Part of the build">${PARTS.map(([k, t]) => `<button data-act="ppart" data-v="${k}" aria-pressed="${k === part}">${t}</button>`).join('')}</div>${
-    part === 'skills' ? skillPart(b) : part === 'gear' ? gearPart(b) : pointPart(b)
-  }</div><div id="p-side">${buddy(b)}${character(b, T)}</div>`;
+    part === 'skills'
+      ? `<div class="row"><a class="btn" href="#skills">Edit levels, sockets and order</a></div>${skillPart(b)}`
+      : part === 'gear'
+        ? `<div class="row"><a class="btn" href="#gear">Edit stats, runes, flasks and charms</a></div>${gearPart(b)}`
+        : `<div class="row"><a class="btn" href="#tree">Open the tree</a></div>${pointPart(b)}`
+  }${ideaBox()}</div><div id="p-side">${buddy(b)}${character(b, T)}</div>`;
   $('p-me').ontoggle = () => (person = $('p-me').open);
+  ideas();
 }
 // Draws the screen again. Buttons on it do not go through change(), because nothing is saved yet
 const redraw = () => {

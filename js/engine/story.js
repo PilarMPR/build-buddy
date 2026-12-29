@@ -22,7 +22,7 @@ export const Story = {
       l: 8,
       a: '1',
       t: 'Replace your sword',
-      d: 'Check the vendor every time you visit town. Use “Weapon or armour” on the Buddy screen to compare.',
+      d: 'Check the vendor every time you visit town. Use “Weapon or armour” on the Loot screen to compare.',
       i: 's3',
       c: 'Duelist',
     },

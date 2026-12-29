@@ -16,8 +16,7 @@ import { listenChat } from './ui/ask.js';
 import { markAll, wordBack } from './ui/explain.js';
 import { list } from './screens/look.js';
 import { home, listenHome, openBuild } from './screens/home.js';
-import { hero } from './screens/buddy.js';
-import { finds } from './screens/loot.js';
+import { loot } from './screens/loot.js';
 import { editShot, fillShot, readAnswer } from './screens/photo.js';
 import { showInfo, toggle } from './screens/tree.js';
 import { Tree } from './screens/tree-map.js';
@@ -41,13 +40,13 @@ Object.assign(act, {
     const move = view() !== 'loot';
     app.shot = app.shot?.st === 'ask' && !move ? null : { st: 'ask' };
     if (move) return void (location.hash = 'loot');
-    finds();
+    loot();
   },
   pcopy: () => clip(Photo.PROMPT(app.B, 1), 'Copied. Paste it into Claude with your picture'),
   pread: () => readAnswer($('shot-a').value),
   pshut() {
     app.shot = null;
-    finds();
+    loot();
   },
   pfill: fillShot,
   pedit: (d) => editShot(+d.i),
@@ -64,7 +63,7 @@ Object.assign(act, {
 function openShared() {
   if (!location.hash.startsWith('#b=')) return false;
   const b = fromCode(location.hash);
-  history.replaceState(null, '', b ? '#now' : '#home');
+  history.replaceState(null, '', b ? '#plan' : '#home');
   if (!b) {
     all();
     toast('That link is not complete. Ask for it again');
@@ -109,7 +108,7 @@ async function boot() {
     all();
     scrollTo(0, 0);
   });
-  const redraw = () => (document.body.dataset.view === 'home' ? home() : hero(document.body.dataset.view === 'now'));
+  const redraw = () => document.body.dataset.view === 'home' && home();
   addEventListener('resize', redraw);
   addEventListener('themechange', redraw);
   $('theme').value = window.theme.get();

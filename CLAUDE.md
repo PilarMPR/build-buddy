@@ -51,7 +51,7 @@ What the data already has:
 | `extras.json` `essences`, `emotions` | Level, and which stat each gives on which item |
 | `extras.json` `corrupted`, `flask`, `charm` | Corrupted, flask and charm stats |
 
-Code to reuse: `Ideas.item()` in `js/engine/ideas.js` judges an item for the open build, `js/screens/finds.js` reads an item by hand, `js/screens/photo.js` reads one from a photo, and the bag is on the Buddy screen.
+Code to reuse: `Ideas.item()` in `js/engine/ideas.js` judges an item for the open build, `js/screens/finds.js` reads an item by hand, `js/screens/photo.js` reads one from a photo, and the bag is on the Loot screen.
 
 Still missing: how likely each stat is, and prices. The data has no chances, so do not show odds without a source. Prices need a website the app would contact, so ask first and update `legal.html`.
 
@@ -97,7 +97,7 @@ Still missing: how likely each stat is, and prices. The data has no chances, so 
 
 ### Plan, approved 2026-12-29
 
-Two new parts beside Buddy, as `loot` and `craft` views in the Buddy tab, so the bottom bar keeps five tabs.
+Two new parts, the `loot` and `craft` views.
 
 1. **Items the app can craft with:** save the item level, and match typed stats to their real side and group. **Built.**
 2. **Loot:** a list of what to look for with this build. After reading an item, one answer: wear it, keep it for later, craft on it, or sell or break it down. No prices. **Built.**
@@ -115,20 +115,29 @@ How Craft works:
 
 "Craft on it" is strict on purpose: at least half of the item's stats must help, and it must beat what is worn after a few average stats that help. Without that, nearly every plain item got it.
 
-**Never judge a list of items while drawing.** `Loot.judge()` tries every stat with the full calculators, so a bag of 60 froze Buddy for 8 seconds. Lists use `later()` in `js/screens/later.js`, which fills in answers in small parts and remembers them. The open item uses `judged()`. Text from a build that goes into something the player copies for Claude goes through `Buddy.wrap()`.
+**Never judge a list of items while drawing.** `Loot.judge()` tries every stat with the full calculators, so a bag of 60 froze the page for 8 seconds. Lists use `later()` in `js/screens/later.js`, which fills in answers in small parts and remembers them. The open item uses `judged()`. Text from a build that goes into something the player copies for Claude goes through `Buddy.wrap()`.
 
 New screens must look like the ones that exist. Use `card()` in `js/screens/finds.js` for the item, `.ir` rows with a `.tagb` label for answers, and `.nx` rows with a blue effect line for stats. No large crimson blocks, and no dashed boxes for free places: a first mock-up had both and was turned down.
 
-"Weapon or armour" and "Read a photo" on Buddy open Loot, so item answers live in one place. Gems, runes and unique items stay on Buddy.
+Everything you find is answered on Loot: items, photos, gems, runes and unique items.
 
 ## Next: a build planner with the buddy inside
 
 The owner finds the app confusing and wants alternatives, character numbers and one table where you switch options and see every number change. Order, with steps 1 and 2 approved so far:
 
 1. **Gems that fit, and the player's own numbers.** Built on the local branch `planner`, not online.
-2. **Plan:** one table of gems, gear and passives. Each row can be switched, the totals stay in view, and the buddy sits beside it with other options and "Not for me". Built on `planner`, not online. It is the first screen of the Build tab.
+2. **Plan:** one table of gems, gear and passives. Each row can be switched, the totals stay in view, and the buddy sits beside it with other options and "Not for me". Built on `planner`, not online.
 3. **Path of Building import.** Built on `planner`, not online. **Not tried with a real code yet**, only with self-made ones. A real code stays out of this repo. Importing from a game account needs approval from the game's makers, and they take no new applications now.
-4. **Simpler menu:** Plan, Loot, Tree, Story and Look up, once Plan does what Buddy, Build and Numbers do.
+4. **Simpler menu:** Plan, Loot, Tree, Story and Look up. Built on `planner`, not online. The Buddy screen is gone.
+
+Before `planner` goes online: try the import with a real code, run a security check in a fresh session, and ask the owner.
+
+How the menu works:
+
+- `TABS` in `js/ui/shell.js` is the menu. A screen in `under` opens from another screen and is not in the menu itself, so it needs its own way there and back. Skills and Gear open from Plan, and the four number screens have their own row, `NUMBERS`.
+- A tab always opens its first screen. `OLD` sends old addresses such as `#now` to their new place.
+- What Buddy did: warnings (`js/screens/fix.js`) and "I levelled up" are on Plan, "What did you just get?" and the bag are on Loot, and the next step is on Story.
+- "More ideas" on Plan is only worked out while a list is open, because Plan is drawn again after every tap.
 
 How step 1 works:
 

@@ -6,7 +6,7 @@ import { change } from '../core/change.js';
 import { Story } from '../engine/story.js';
 
 export const steps = () => Story.steps.filter((s) => !s.c || s.c === app.B.cls);
-export const stepNow = () => steps().find((s) => !app.B.done.includes(s.i));
+const stepNow = () => steps().find((s) => !app.B.done.includes(s.i));
 const got = (r) => app.B.done.includes(r.i) || (app.B.quest && !r.maybe);
 const open = {};
 
@@ -14,13 +14,17 @@ export function story() {
   const { B } = app;
   const linked = new Set(Object.values(LINK));
   const reward = (s) => Story.rewards.find((r) => r.i === LINK[s.i]);
-  const cur = stepNow()?.a;
+  const s1 = stepNow();
+  const cur = s1?.a;
   const all = steps();
   const row = (id, on, title, text, gives) =>
     `<label class="ck"><input type="checkbox" id="c-${id}" data-done="${id}"${on ? ' checked' : ''}><span><b>${esc(title)}</b><small>${esc(text)}</small>${gives ? `<em>${esc(gives)}</em>` : ''}</span></label>`;
   const bar = (n, m, t) => `<div class="bar"><p>${t} <b>${n} of ${m}</b></p><i style="--p:${(100 * n) / m}%"></i></div>`;
   const acts = [...new Set(all.map((s) => s.a))];
   $('v-story').innerHTML =
+    (s1
+      ? `<h1>Next in the story</h1><div class="ir"><div><b>${esc(s1.t)}</b><em>act ${esc(s1.a)}, around level ${s1.l}</em><small>${esc(s1.d)}</small></div><button class="go" data-act="step" data-i="${s1.i}">Done</button></div>`
+      : '<h1>Story</h1>') +
     `<div class="bars">${bar(all.filter((s) => B.done.includes(s.i)).length, all.length, 'Steps')}${bar(Story.rewards.filter(got).length, Story.rewards.length, 'Permanent rewards')}</div>` +
     acts
       .map((a) => {

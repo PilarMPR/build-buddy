@@ -12,7 +12,7 @@ if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or u
 if (shots) mkdirSync(shots, { recursive: true });
 const PORT = (+process.env.PORT || 8732) + (part === 'use' ? 1 : 0);
 const URL0 = `http://127.0.0.1:${PORT}/`;
-const VIEWS = ['home', 'now', 'loot', 'craft', 'plan', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
+const VIEWS = ['home', 'loot', 'craft', 'plan', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
 let server = await serve(PORT);
 const b = await browser(PORT + 614);
 const { run } = b;
@@ -68,7 +68,7 @@ await step(
     await type('#n-lvl', '12');
     await run("document.getElementById('nb-f').requestSubmit()");
     await wait(400);
-    return (await run('location.hash')) === '#now' && (await saved('b.cls+b.level')) === 'Witch12';
+    return (await run('location.hash')) === '#plan' && (await saved('b.cls+b.level')) === 'Witch12';
   },
   '',
 );
@@ -133,15 +133,50 @@ for (const t of ['dark', 'light'])
     'screens',
   );
 
-await step('every kind of find opens, and shuts', async () => {
+await step('the menu has five places, and every screen has a way back', async () => {
+  const names = await run("[...document.querySelectorAll('#tabs a')].map((a)=>a.innerText.trim()).join()");
+  if (names !== 'Plan,Loot,Tree,Story,Look up') throw new Error(names);
+  for (const v of VIEWS.slice(1)) {
+    await view(v, 60);
+    if ((await run("document.querySelectorAll('#tabs [aria-current]').length")) !== 1) throw new Error(v + ' is not in the menu');
+    // Skills and Gear open from Plan
+    if (['skills', 'gear'].includes(v) && !(await run(`!!document.querySelector('#v-${v} .back')`))) throw new Error(v + ' has no way back');
+  }
+  // Every link inside the app leads to a screen
+  const lost = new Set();
+  for (const v of VIEWS) {
+    await view(v, 60);
+    for (const h of await run("[...document.querySelectorAll('a[href^=\"#\"]')].map((a)=>a.getAttribute('href').slice(1))"))
+      if (!VIEWS.includes(h)) lost.add(h);
+  }
+  if (lost.size) throw new Error('no screen for ' + [...lost].join());
+  // The old address of the Buddy screen may be saved somewhere
   await view('now');
-  for (const k of ['skill', 'support', 'spirit', 'rune', 'uni', 'level']) {
+  if ((await run('document.body.dataset.view')) !== 'plan') throw new Error('the old address does not open Plan');
+});
+await step('levelling up and the long lists work on Plan', async () => {
+  const was = await saved('b.level');
+  await view('plan', 500);
+  await run("document.getElementById('p-me').open=true");
+  await click('#p-me [data-k="level"]', 400);
+  if ((await saved('b.level')) !== was + 1 || !(await text('#next'))) throw new Error('not levelled up');
+  await click('#tu', 400);
+  if ((await saved('b.level')) !== was) throw new Error('not undone');
+  if (await text('#d-fit div')) throw new Error('the list was worked out too early');
+  await click('#d-fit summary', 700);
+  if (!(await text('#d-fit div')) || (await text('#d-aim div'))) throw new Error('the wrong list');
+  await click('#d-fit summary', 300);
+});
+await step('every kind of find opens, and shuts', async () => {
+  await view('loot');
+  for (const k of ['skill', 'support', 'spirit', 'rune', 'uni']) {
     await click(`.gets [data-k="${k}"]`);
-    if (!(await run("!!document.querySelector('#found,.found,#v-now [data-fk]')")) && k !== 'level') throw new Error('nothing opened for ' + k);
+    if (!(await run("!!document.querySelector('#found,dialog[open]')"))) throw new Error('nothing opened for ' + k);
+    await run("document.querySelector('dialog[open]')?.close()");
   }
 });
 await step('a found item keeps its level, and a side can be chosen', async () => {
-  await view('now');
+  await view('loot');
   await click('.gets [data-k="item"]', 300);
   if ((await run('location.hash')) !== '#loot') throw new Error('Loot did not open');
   const choose = (id, v) => run(`(()=>{const e=document.getElementById('${id}');e.value='${v}';e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
@@ -158,7 +193,7 @@ await step('a found item keeps its level, and a side can be chosen', async () =>
   await click('[data-act="bag"]', 200);
   const it = await saved('b.bag.at(-1).it');
   if (it.i !== 66 || it.q !== 2 || it.m.some((m) => m.p === 2)) throw new Error(JSON.stringify(it));
-  await view('now');
+  await view('loot');
   if (!(await text('.bag'))) throw new Error('not in the bag');
   await click('[data-act="unbag"]', 200);
 });
@@ -228,7 +263,7 @@ await step('the game’s own numbers and sockets can be filled in', async () => 
   if (await saved("'k' in b.skills[0]")) throw new Error('the sockets stayed');
 });
 await step('an item can be crafted on, step by step', async () => {
-  await view('now');
+  await view('loot');
   await click('.gets [data-k="item"]', 300);
   const choose = (sel, v) => run(`(()=>{const e=document.querySelector('${sel}');e.value='${v}';e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
   await choose('#f-type', 'Ring');
@@ -273,7 +308,7 @@ await step('an item can be crafted on, step by step', async () => {
   await type('#cr-i', '66');
   await click('[data-act="crinfo"]', 500);
   if (await run("!!document.getElementById('cr-i')")) throw new Error('still asks for the item level');
-  await view('now');
+  await view('loot');
   await click('[data-act="unbag"]', 200);
 });
 await step('a full bag never blocks the page', async () => {
@@ -290,7 +325,7 @@ await step('a full bag never blocks the page', async () => {
       const m = [of(1)[k % of(1).length], of(0)[k % of(0).length]].map((m) => ({ x: m.t[0][1], p: m.p, g: m.g }));
       return { k: 'item', it: { k: 'r', n: x.t + '|' + x.n, t: 'Ring ' + k, b: 1, i: 80, q: 2, m, r: [] } };
     });
-    history.replaceState(null, '', '#now');
+    history.replaceState(null, '', '#loot');
     window.gap = 0;
     let last = performance.now();
     window.tick = setInterval(() => { const n = performance.now(); window.gap = Math.max(window.gap, n - last); last = n; }, 5);
@@ -304,7 +339,7 @@ await step('a full bag never blocks the page', async () => {
   const early = await answers();
   await wait(400);
   if (early === 60 || (await answers()) !== early) throw new Error('it went on after the screen was left');
-  await view('now', 50);
+  await view('loot', 50);
   let left = 1;
   for (let i = 0; i < 150 && left; i++) {
     await wait(200);
@@ -320,7 +355,7 @@ await step('a full bag never blocks the page', async () => {
 await step('an address with a built-in name opens the front page', async () => {
   await view('constructor');
   const ok = await run("!document.getElementById('v-home').hidden");
-  await view('now');
+  await view('loot');
   return ok;
 });
 await step('a skill can be added and removed, and the removal undone', async () => {
@@ -414,7 +449,7 @@ await step('questions are answered', async () => {
   return n === 8;
 });
 await step('a pasted photo answer fills in the build', async () => {
-  await view('now');
+  await view('loot');
   await click('[data-act="photo"]', 300);
   if ((await run('location.hash')) !== '#loot') throw new Error('Loot did not open');
   if (shots) await b.shot(`${shots}/photo.png`);

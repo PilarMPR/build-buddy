@@ -367,7 +367,7 @@ ${chk.length ? `<p class="sub">Tick what is true in the fight. The number is how
           : `<tr class="${z.k}"><td class="rn">${z.n}</td><th scope="row">${esc(z.t)}${z.how ? `<small>${esc(z.how)}</small>` : ''}${z.l.length ? `<details><summary>${z.l.length} ${z.l.length === 1 ? 'source' : 'sources'}</summary><ul>${z.l.map(([n, v]) => `<li><span>${esc(n)}</span> <b>${esc(v)}</b></li>`).join('')}</ul></details>` : ''}</th><td>${esc(z.v)}</td></tr>`,
       )
       .join('')}</tbody></table></div>
-${r.guess ? '<p class="sub">One of your items was saved with a single number for all its defences, so I split it half armour, half evasion. Enter it again on the Buddy screen for exact results.</p>' : ''}
+${r.guess ? '<p class="sub">One of your items was saved with a single number for all its defences, so I split it half armour, half evasion. Enter it again on the Loot screen for exact results.</p>' : ''}
 <h2 class="mt">How I judge “tougher”</h2><p class="sub">I weigh three things equally: how many normal hits you last, how many boss slams you last, and the biggest single hit you survive. I assume half of what hits you is physical and the rest is shared by fire, cold and lightning. Hit sizes are Path of Building’s estimates for each monster level, and a real boss attack can be bigger. Life flasks and dodging are not counted.</p><p class="sub">The formulas are the ones Path of Building uses. In ${H.test} random test builds without unique items, all the numbers on this page matched within 1%.</p>`;
   }
   function bestHTML(b, ACTS) {

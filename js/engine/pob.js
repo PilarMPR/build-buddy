@@ -482,7 +482,7 @@ export const Pob = (() => {
     skills(b, chosen(sets, S?.at.activeSkillSet) || S, notes);
     gear(b, I, spec, notes);
     compare(b, el, notes);
-    if (b.quest) notes.push('I count all permanent story rewards as done. You can change that under Details.');
+    if (b.quest) notes.push('I count all permanent story rewards as done. You can change that under Numbers, on Totals.');
     return { b, notes };
   }
 

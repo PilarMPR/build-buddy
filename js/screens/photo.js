@@ -5,7 +5,7 @@ import { BAG_MAX, cleanItem } from '../core/clean.js';
 import { $, esc, opts } from '../core/dom.js';
 import { Photo } from '../engine/photo.js';
 import { Rules } from '../engine/rules.js';
-import { finds } from './loot.js';
+import { loot } from './loot.js';
 import { FIELDS, firstOf } from './finds.js';
 import { later } from './later.js';
 
@@ -64,7 +64,7 @@ export function readAnswer(t) {
     j && typeof j === 'object'
       ? { st: 'ok', r: Photo.match(j, app.B) }
       : { st: 'ask', err: 'That is not a complete answer. Copy all of it, from the first { to the last }.' };
-  finds();
+  loot();
   $('shotr')?.scrollIntoView({ block: 'nearest' });
 }
 export function fillShot() {
@@ -146,6 +146,6 @@ export function editShot(i) {
   app.shot.r.rows.splice(i, 1);
   if (!app.shot.r.rows.some((r) => r.k !== 'same')) app.shot = null;
   app.found = f;
-  finds();
+  loot();
   $('found').scrollIntoView({ block: 'start' });
 }

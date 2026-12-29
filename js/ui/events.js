@@ -8,7 +8,7 @@ import { save } from '../core/store.js';
 import { Pob } from '../engine/pob.js';
 import { Rules } from '../engine/rules.js';
 import { Story } from '../engine/story.js';
-import { finds } from '../screens/loot.js';
+import { loot } from '../screens/loot.js';
 import { sim } from '../screens/damage.js';
 import { openBuild } from '../screens/home.js';
 import { picker } from '../screens/more.js';
@@ -79,7 +79,7 @@ export function listen() {
     const d = t.dataset;
     if (d.new) {
       start(cyclone());
-      location.hash = 'now';
+      location.hash = 'plan';
     } else if (d.act) act[d.act](d, t);
     else if (d.pick) openPick(d.pick, d);
     else if (d.z) Tree.zoom(+d.z);
@@ -109,7 +109,7 @@ export function listen() {
     }
     $('cd').close();
     start(b);
-    location.hash = 'now';
+    location.hash = 'plan';
   };
   $('tn').onclick = () => {
     hideToast();
@@ -154,7 +154,7 @@ export function listen() {
       else if (id === '*') location.hash = 'home';
       else {
         openBuild(id);
-        if (view() === 'home') location.hash = 'now';
+        if (view() === 'home') location.hash = 'plan';
         else all();
         keep();
       }
@@ -167,7 +167,7 @@ export function listen() {
       if (d.pk === 'on') r.on = t.checked;
       else if (d.pk === 'l') r.l = num(t.value, 1, 40, r.l);
       else if (d.pk === 'to') r.to = t.value;
-      finds();
+      loot();
       keep();
     } else if (y === 'b-cls') {
       const had = app.B.tree.length;
@@ -289,7 +289,7 @@ export function listen() {
         app.found.base = '';
         app.found.res = null;
         app.found.err = '';
-        finds();
+        loot();
         keep();
       }
     }

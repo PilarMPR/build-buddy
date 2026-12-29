@@ -8,7 +8,7 @@ import { persist, save } from '../core/store.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
 import { put } from '../screens/craft.js';
-import { finds } from '../screens/loot.js';
+import { loot } from '../screens/loot.js';
 import { Damage } from '../screens/damage-view.js';
 import { sim } from '../screens/damage.js';
 import { readItem, wantAttr } from '../screens/finds.js';
@@ -192,8 +192,7 @@ Object.assign(act, {
       openPick('bagitem', {});
       return;
     }
-    // Items are answered on the Loot screen
-    const move = k === 'item' && view() !== 'loot';
+    const move = view() !== 'loot';
     if (k === 'item') app.shot = null;
     app.found =
       app.found?.k === k && !move
@@ -212,23 +211,23 @@ Object.assign(act, {
                   : Math.max(k === 'spirit' ? 4 : 1, Math.min(20, R.REQ.filter((r) => r <= app.B.level).length)),
             };
     if (move) return void (location.hash = 'loot');
-    finds();
+    loot();
     if (app.found) $('found').scrollIntoView({ block: 'nearest' });
   },
   lv: (d) => {
     app.found.l = +d.l;
-    finds();
+    loot();
   },
   shut() {
     app.found = null;
-    finds();
+    loot();
   },
   bag: () => {
     const f = app.found;
     if (!bagRoom()) return;
     change(() => app.B.bag.push(f.k === 'item' ? { k: 'item', it: f.res } : { k: f.k, l: f.l }), 'Saved in your bag');
     app.found = null;
-    finds();
+    loot();
   },
   judge() {
     const it = readItem();
@@ -239,7 +238,7 @@ Object.assign(act, {
       app.found.res = it;
       app.found.err = '';
     }
-    finds();
+    loot();
     $('ans')?.scrollIntoView({ block: 'nearest' });
   },
   side: (d) => {
@@ -251,7 +250,7 @@ Object.assign(act, {
     if (c) return put(next, 'Saved');
     if (!mine) return change(() => (app.B.bag[+d.w].it = next), 'Saved');
     app.found.res = next;
-    finds();
+    loot();
   },
   unbag: (d) => change(() => app.B.bag.splice(+d.i, 1), 'Removed from your bag'),
   nope() {

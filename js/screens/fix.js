@@ -1,58 +1,20 @@
-// Buddy tab: how you are doing, the one thing to fix, what you found, your bag and the next story step.
+// The things to fix in the open build, at the top of the Plan screen.
 import { act, app } from '../core/app.js';
 import { $, esc } from '../core/dom.js';
 import { change } from '../core/change.js';
 import { Rules } from '../engine/rules.js';
-import { Dmg } from '../engine/damage-engine.js';
-import { Guard } from '../engine/defence-engine.js';
-import { Damage } from './damage-view.js';
-import { Tree } from './tree-map.js';
-import { ans, askSide, firstOf, label, none, panel } from './finds.js';
-import { ideas } from './ideas.js';
-import { later } from './later.js';
-import { stepNow } from './story.js';
-import { icon } from '../ui/icons.js';
-import { view } from '../ui/shell.js';
 
-const FINDS = [
-  ['skill', 'Skill gem'],
-  ['support', 'Support gem'],
-  ['spirit', 'Spirit gem'],
-  ['rune', 'Rune'],
-  ['item', 'Weapon or armour'],
-  ['uni', 'Unique item'],
-  ['photo', 'Read a photo'],
-  ['level', 'I levelled up'],
-];
-const round = (x) => (x >= 100 ? Math.round(x).toLocaleString('en') : Math.round(x * 10) / 10);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-
-function vitals() {
-  const { B, T } = app;
-  const i = Dmg.ready() && B.skills.length ? Damage.main(B) : -1;
-  const hit = i >= 0 ? Dmg.calc(B, i, 0, { quiet: 1 }) : null;
-  const g = Guard.ready() ? Guard.calc(B, { quiet: 1 }) : null;
-  const over = T.pts > T.ptsMax;
-  const cell = ([value, text, bad, to]) => `<a href="#${to}"${bad ? ' class="bad"' : ''}><b>${value}</b><small>${esc(text)}</small></a>`;
-  return [
-    [T.life.toLocaleString('en'), 'life', false, 'defence'],
-    hit && !hit.bad ? [round(hit.dps), `damage a second, ${B.skills[i].n}`, false, 'damage'] : ['–', 'damage', false, 'damage'],
-    g ? [Math.round(g.ev) + '%', 'chance to evade', false, 'defence'] : ['–', 'chance to evade', false, 'defence'],
-    [`${T.pts}/${T.ptsMax}`, over ? 'points, too many' : 'points used', over, 'tree'],
-  ]
-    .map(cell)
-    .join('');
-}
 
 // Several warnings often have one cause. An old level explains "too many points" and "needs level 5" at once
 const byLevel = (x) => /needs character level|passive points and have/.test(x);
-export function fixLevel(b) {
+function fixLevel(b) {
   const bad = Rules.check(b).out.filter(byLevel);
   if (!bad.length) return null;
   for (let l = b.level + 1; l <= Math.min(100, b.level + 15); l++) if (!Rules.check({ ...b, level: l }).out.some(byLevel)) return l;
   return null;
 }
-function fix() {
+function text() {
   const { B, T, P } = app;
   if (!P.out.length) return '';
   const lvl = fixLevel(B);
@@ -81,40 +43,9 @@ function fix() {
     )}</ul>${P.out.some((x) => / (Strength|Dexterity|Intelligence|Spirit) and you have /.test(x)) ? '<div class="row"><a class="btn" href="#more">My game shows other numbers</a></div>' : ''}${rest(P.out.slice(0, 4))}`;
 }
 
-export function hero(show) {
-  $('hero').hidden = $('fix').hidden = !show;
-  if (!show) return;
-  $('vit').innerHTML = vitals();
-  $('fix').innerHTML = fix();
+export function fix(show) {
+  $('fix').innerHTML = show ? text() : '';
   $('fix').hidden = !$('fix').innerHTML;
-  Tree.snapshot($('sky2'), app.B);
-}
-
-export function now() {
-  if (view() !== 'now') return;
-  const { B, found } = app;
-  const s = stepNow();
-  $('v-now').innerHTML = `<h2>What did you just get?</h2>
-<div class="gets">${FINDS.map(
-    ([k, t]) =>
-      `<button data-act="${k === 'photo' ? 'photo' : 'got'}" data-k="${k}" aria-pressed="${found?.k === k && k !== 'item'}">${icon(k)}<span>${t}</span></button>`,
-  ).join('')}</div>${found?.k === 'item' ? '' : panel()}
-${s ? `<h2>Next in the story</h2><div class="ir"><div><b>${esc(s.t)}</b><em>act ${esc(s.a)}, around level ${s.l}</em><small>${esc(s.d)}</small></div><button data-act="step" data-i="${s.i}">Done</button></div>` : ''}
-<h2>My bag</h2>${
-    B.bag.length
-      ? `<div class="bag">${B.bag
-          .map((x, i) => {
-            return `<div><div class="bh"><h3>${esc(label(x))}</h3><button class="un" data-act="unbag" data-i="${i}" aria-label="Remove ${esc(label(x))}">×</button></div>${later(
-              JSON.stringify(x),
-              () => firstOf(x),
-              (best) => ans(best, i) || none(x.k),
-            )}${x.k === 'item' ? askSide(x.it, i) : ''}</div>`;
-          })
-          .join('')}</div>`
-      : '<p class="sub">Keep things you do not use yet here. The best place for each one updates as your build changes.</p>'
-  }
-<div id="n-fits"></div>`;
-  ideas();
 }
 
 Object.assign(act, {

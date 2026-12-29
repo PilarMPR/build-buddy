@@ -1,40 +1,6 @@
 /* What belongs to one screen only, in the order of the tabs */
 
-/* Buddy */
-#hero {
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 18px;
-}
-#sky2 {
-  display: block;
-  width: calc(100% + 2 * var(--page));
-  margin-inline: calc(-1 * var(--page));
-  height: clamp(150px, 20vh, 240px);
-  background: var(--map);
-}
-#vit {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  padding-top: 14px;
-}
-#vit a {
-  color: inherit;
-  text-decoration: none;
-}
-#vit b {
-  display: block;
-  font: 600 clamp(28px, 8.5vw, 42px) / 1 var(--title);
-}
-#vit small {
-  line-height: 1.15;
-  margin-top: 3px;
-}
-#vit .bad b {
-  color: var(--warn);
-}
+/* Plan: warnings and ideas */
 #fix,
 #next {
   padding-block: 18px;
@@ -105,6 +71,7 @@
   color: var(--ok);
 }
 .gets {
+  margin-top: 14px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
@@ -145,8 +112,11 @@
 .crn input {
   width: 130px;
 }
-#n-fits {
-  margin-top: 32px;
+#p-main .combo h3 {
+  margin-top: 0;
+}
+#p-main > h2 {
+  margin: 40px 0 12px;
 }
 .pr {
   border-bottom: 1px solid var(--line);
@@ -932,4 +902,11 @@
   #p-bar {
     grid-column: 1/-1;
   }
+}
+#v-story .bars {
+  margin-top: 26px;
+}
+/* A build without skills has no bar above this */
+#p-main:first-child {
+  padding-top: 20px;
 }

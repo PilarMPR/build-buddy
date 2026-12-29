@@ -8,21 +8,25 @@ It runs in the browser on a phone or computer. There is no account, and once it 
 
 ![The front page: cream parchment with the passive tree shown as a dark picture](docs/img/home.png)
 
-| Buddy | Gear | Tree | Calculator |
+| Plan | Loot | Tree | Calculator |
 | --- | --- | --- | --- |
-| ![What to do next for a build](docs/img/buddy.png) | ![Gear slots with their stats](docs/img/gear.png) | ![A passive opened on the tree](docs/img/tree.png) | ![Damage worked out row by row](docs/img/calculator.png) |
+| ![The plan of a build, with the next change to make](docs/img/plan.png) | ![Pick what you just got](docs/img/loot.png) | ![A passive opened on the tree](docs/img/tree.png) | ![Damage worked out row by row](docs/img/calculator.png) |
 
 ## What it does
 
-- **Buddy:** pick the gem, rune or item you found and see its best use, then what to do next.
-- **Loot:** read an item from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. It also lists what to look for.
-- **Craft:** open an item and see its free places, the next orb to use and its risk, and which stats would help your build most.
-- **Plan:** a table of your skills, gear and passives with what each part gives you. Switch any of them, watch damage and toughness change, then keep it, undo it or save it as a new build. The buddy beside it suggests the next change and other options, and leaves out what you mark as "Not for me".
-- **Build:** skills, supports and gear, with a warning when two things do not work together. If your game shows other attributes or Spirit than the app works out, type them under **Details**, and set your support sockets on each skill.
+The menu has five places:
+
+- **Plan:** a table of your skills, gear and passives with what each part gives you, and a warning when two things do not work together. Switch any part, watch damage and toughness change, then keep it, undo it or save it as a new build. The buddy beside it suggests the next change and other options, and leaves out what you mark as "Not for me".
+  - **Numbers:** damage, defence and totals, and a calculator you can change and save as an Excel file with working formulas.
+  - **Details:** the name, class and level, your notes, and sharing. If your game shows other attributes or Spirit than the app works out, type them here.
+- **Loot:** pick the gem, rune or item you just got and see its best use. Read an item from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. Your bag and what to look for are here too.
+  - **Craft:** open an item and see its free places, the next orb to use and its risk, and which stats would help your build most.
 - **Tree:** search the whole passive tree, and take or undo points.
-- **Numbers:** a damage, life and resistance calculator you can change, and save as an Excel file with working formulas.
-- **Story:** the steps in each act, so you do not miss a permanent reward.
+- **Story:** the next step, and every step in each act, so you do not miss a permanent reward.
 - **Look up:** gems, items, stats, monsters, areas, essences and more in one search.
+
+And also:
+
 - **Several builds:** keep as many as you like, compare them, and share one with a link.
 - **Import:** press **Import a build** and paste a code from Path of Building for Path of Exile 2. You get a new build with its level, passives, skills and gear, and a list of anything that could not be brought in.
 
