@@ -24,6 +24,13 @@ It runs in the browser on a phone or computer. There is no account, and once it 
 
 Game data is for patch 1.0.1. The numbers are estimates that use the average roll of each stat. Named bosses have no numbers yet.
 
+## Planned
+
+These are not in the app yet:
+
+- **Looting:** what to look for with your build, and whether to wear, keep, craft on or sell what you find.
+- **Crafting:** which stats can still go on an item, and a good next step for your build.
+
 ## Your builds are saved on your device
 
 Builds save automatically in the browser you use, and are not sent anywhere. They are still there after you close the browser, go offline, or get an update.

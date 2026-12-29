@@ -8,14 +8,14 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 - Version 1.1.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It is the parchment and crimson look on top of 1.0.0.
 - All checks passed on the released files.
-- Looting and crafting were asked for next. **Nothing has been built or researched for them yet.**
+- Looting and crafting were asked for next. **The rules are researched and there is a draft plan below. Nothing is built, there is no mock-up yet, and the owner has not approved the plan.**
 - Never tested on a real phone, in Safari, or with a screen reader.
 
 ## Continue on another computer
 
 1. Clone the repo, or `git pull` if it is already there.
 2. Set the git email for this repo to the account's GitHub noreply address: `git config user.email <address>`. This setting does not travel with a clone, and a global email would become public in the commits.
-3. `node tools/serve.mjs`, then open http://127.0.0.1:8080. Node 22 or newer, no packages.
+3. `node tools/serve.mjs`, then open http://127.0.0.1:8080. Node 22 or newer, no packages. `test.mjs` runs anywhere, but `check.mjs` needs Chrome or Edge, so publish from a computer that has one.
 4. Builds live in each browser. To bring one over, use **Share** on its card. The local address and the live site also keep separate builds.
 
 ## Publishing
@@ -54,12 +54,55 @@ What the data already has:
 
 Code to reuse: `Ideas.item()` in `js/engine/ideas.js` judges an item for the open build, `js/screens/finds.js` reads an item by hand, `js/screens/photo.js` reads one from a photo, and the bag is on the Buddy screen.
 
-What is missing:
+Still missing: how likely each stat is, and prices. The data has no chances, so do not show odds without a source. Prices need a website the app would contact, so ask first and update `legal.html`.
 
-- What each currency orb and omen does. It is not in the data. Look it up for the current patch and record the source in `docs/DATA.md`.
-- How likely each stat is. The data has no chances, so do not show odds without a source.
-- Prices. They need a website the app would contact, so ask first and update `legal.html`.
-- The loot filter format for Path of Exile 2. Read the official documentation before writing one, and test the file in the game.
+### What was found (2026-12-29)
+
+**In the code**
+
+- An item typed in by hand saves its stats with `p: 2` and a group that starts with `own` (`readItem()` in `js/screens/finds.js`). Crafting needs the real side and group, so typed lines must first be matched to `items.json` `mods`.
+- That match looks safe. One item type was tried for each of 14 item kinds. Only "increased Rarity of Items found" can be a prefix or a suffix, so the app has to ask about that one.
+- Items do not keep their item level. Crafting needs it, because it decides which tiers can appear. A new field also has to go through `cleanItem()`.
+- `R.okMod()` already says which stats fit an item type. The "Add a stat" list in `js/ui/picker.js` already limits a rare item to 3 prefixes and 3 suffixes and never offers the same group twice.
+- `Damage.effect()` and `Defence.effect()` can put a value on a stat for the open build.
+- The increased fire damage stat on rings matches the 1.0.1 numbers. The other changed stats were not compared.
+
+**Crafting rules**, from the in-game texts on [poe2db currency](https://poe2db.tw/us/Stackable_Currency) and [poe2db omens](https://poe2db.tw/us/Omen). Check them again when building.
+
+| Item now | Currency | What it does |
+| --- | --- | --- |
+| Normal | Orb of Transmutation | Makes it magic, with 1 stat |
+| Normal or magic | Orb of Alchemy | Makes it rare, with 4 random stats |
+| Magic | Orb of Augmentation | Adds 1 random stat |
+| Magic | Regal Orb | Makes it rare and adds 1 random stat |
+| Magic | Lesser, normal or Greater Essence | Makes it rare and adds a known stat |
+| Rare | Exalted Orb | Adds 1 random stat |
+| Rare | Chaos Orb | Removes 1 random stat, then adds 1 random stat |
+| Rare | Perfect Essence | Removes 1 random stat, then adds a known stat |
+| Rare, 4 or more stats that can be fractured | Fracturing Orb | Locks 1 random stat |
+| Any with stats | Orb of Annulment | Removes 1 random stat |
+| Any with stats | Divine Orb | Rolls the numbers again |
+| Any | Vaal Orb | Changes it unpredictably and corrupts it, so it goes last |
+
+- Lowest stat level: Greater Transmutation and Augmentation 44, Perfect 70. Greater Regal, Exalted and Chaos 35, Perfect 50.
+- Omens change the next orb. Sinistral means prefixes only and Dextral means suffixes only.
+
+**Loot filters**
+
+- The format is on the [official filter page](https://www.pathofexile.com/item-filter/about): `Show` and `Hide` blocks, with conditions such as `BaseType`, `Class`, `Rarity`, `ItemLevel` and `AreaLevel`. The page covers both games and marks some lines as PoE2-only, so test everything else in the game.
+- It has an `Import` line, so a small file could sit on top of a filter the player already uses. Not tested in the game.
+- Full release: the Shield class became Tower Shields, Crest Shields and Targes. Names are in this [copy of the official post](https://pathofexile.gg/full-release-item-filter-information).
+
+### Draft plan, not approved
+
+Two new parts beside Buddy, as `loot` and `craft` views in the Buddy tab, so the bottom bar keeps five tabs.
+
+1. **Items the app can craft with:** save the item level, and match typed stats to their real side and group.
+2. **Loot:** a list of what to look for with this build. After reading an item, one answer: wear it, keep it for later, craft on it, or sell or break it down. No prices.
+3. **Craft:** show the free prefix and suffix places, the stats that can still land ordered by worth to this build, and one next step with its risk. Counting is fine, such as "6 of 14 possible stats help you", but it is not a chance and must not read like one.
+4. **Loot filter file:** later, and only to highlight. It should not hide anything.
+
+Next step: draw a mock-up of Loot and Craft in the app's own style, get a yes on the plan, then build part 1.
 
 ## Suggested, waiting for a yes
 
