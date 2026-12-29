@@ -99,7 +99,7 @@ export function listen() {
   };
   document.addEventListener('input', (e) => {
     const fk = e.target.dataset?.fk;
-    if (fk && app.found && e.target.tagName === 'INPUT') app.found[fk] = e.target.value;
+    if (fk && app.found && e.target.tagName !== 'SELECT') app.found[fk] = e.target.value;
     if (e.target.id === 'b-name') {
       app.B.name = e.target.value.trim() || 'My build';
       hideToast();
@@ -239,6 +239,7 @@ export function listen() {
     } else if (app.found && d.fk) {
       app.found[d.fk] = t.value;
       if (d.fk === 'type') {
+        app.found.base = '';
         app.found.res = null;
         app.found.err = '';
         now();

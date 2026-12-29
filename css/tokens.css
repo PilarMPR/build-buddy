@@ -55,6 +55,7 @@
 
   /* Items and attributes */
   --unique: #9c420c;
+  --magic: #2c5fb3;
   --rare: #725400;
   --str: #b3261a;
   --dex: #2c7a3d;
@@ -105,6 +106,7 @@
   --warn-pan: #4a2814;
   --ok: #92d3ee;
   --unique: #ffa06c;
+  --magic: #8fbcff;
   --rare: #f2dc84;
   --str: #ff8f7a;
   --dex: #7fdca0;

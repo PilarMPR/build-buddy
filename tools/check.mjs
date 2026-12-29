@@ -139,6 +139,25 @@ await step('every kind of find opens, and shuts', async () => {
     if (!(await run("!!document.querySelector('#found,.found,#v-now [data-fk]')")) && k !== 'level') throw new Error('nothing opened for ' + k);
   }
 });
+await step('a found item keeps its level, and a side can be chosen', async () => {
+  await view('now');
+  await click('.gets [data-k="item"]');
+  const choose = (id, v) => run(`(()=>{const e=document.getElementById('${id}');e.value='${v}';e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+  await choose('f-type', 'Ring');
+  await choose('f-base', 'Iron Ring');
+  await choose('f-q', '2');
+  await type('#f-ilvl', '66');
+  await type('#f-life', '80');
+  await type('#f-more', '12% increased rarity of items found');
+  await click('[data-act="judge"]', 200);
+  if (shots) await b.shot(`${shots}/found.png`, { captureBeyondViewport: true });
+  await click('#ans [data-act="side"]', 200);
+  if (await run("!!document.querySelector('#ans [data-act=side]')")) throw new Error('the question stayed');
+  await click('[data-act="bag"]', 200);
+  const it = await saved('b.bag.at(-1).it');
+  if (it.i !== 66 || it.q !== 2 || it.m.some((m) => m.p === 2)) throw new Error(JSON.stringify(it));
+  await click('[data-act="unbag"]', 200);
+});
 await step('a skill can be added and removed, and the removal undone', async () => {
   await view('skills');
   const n = await saved('b.skills.length');

@@ -17,6 +17,10 @@ const { Guard } = await import('../js/engine/defence-engine.js');
 const { clean, fromCode, toCode } = await import('../js/core/clean.js');
 const { cyclone } = await import('../js/core/cyclone.js');
 const { damageSheet, lifeSheet, solve } = await import('../js/calc/sheets.js');
+const { Stats } = await import('../js/engine/stats.js');
+const { Ideas } = await import('../js/engine/ideas.js');
+const { Photo } = await import('../js/engine/photo.js');
+const { cleanItem } = await import('../js/core/clean.js');
 const { evaluate } = await import('../js/calc/formula.js');
 const { buildWorkbook } = await import('../js/calc/export.js');
 Rules.load(json('gems'), json('tree'), json('items'));
@@ -135,6 +139,135 @@ await test('flask and charm stats do not count as always on', () => {
     b.gear[s.id] = { k: 'r', n: `${base.t}|${base.n}`, m: pool.slice(0, 6).map((m) => ({ x: m.t.at(-1)[1], p: m.p, g: m.g })), r: [] };
   }
   assert.equal(state(), before);
+});
+await test('typed stats get the right side and group', () => {
+  // Make real items, write down only what the game shows, and see if the reader finds the stats again
+  const kinds = [
+    'Two Hand Sword',
+    'Bow',
+    'Wand',
+    'Helmet',
+    'Body Armour',
+    'Gloves',
+    'Boots',
+    'Belt',
+    'Amulet',
+    'Ring',
+    'Tower Shield',
+    'Buckler',
+    'Focus',
+    'Quiver',
+  ];
+  let lines = 0;
+  let asked = 0;
+  for (let k = 0; k < 1400; k++) {
+    const base = pick(G.bases.filter((b) => b.t === kinds[k % kinds.length]));
+    const level = 20 + rnd(63);
+    const want = [];
+    for (let i = 0; i < 40 && want.length < 5; i++) {
+      const m = pick(G.mods);
+      if (!Rules.okMod(m, base) || m.t[0][0] > level || want.some((w) => w.g === m.g) || want.filter((w) => w.p === m.p).length >= 3) continue;
+      const tier = pick(m.t.filter((t) => t[0] <= level))[1];
+      for (const x of tier.split(' / '))
+        want.push({ p: m.p, g: m.g, x: x.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (_, a, b) => (/\./.test(a + b) ? a : String(+a + rnd(+b - +a + 1)))) });
+    }
+    const it = { k: 'r', n: `${base.t}|${base.n}`, t: 'Test', b: 1, i: level, q: 2, r: [], m: want.map((w) => Stats.line(w.x)) };
+    // The item type's own line would be on the item too
+    if (base.m?.some((l) => want.some((w) => Stats.shape(w.x).t === Stats.shape(l).t))) continue;
+    const got = Stats.read(it);
+    assert.deepEqual(got.lost, [], `${base.n}: ${got.lost}`);
+    got.it.m.forEach((m, i) => {
+      lines++;
+      if (m.p === 2) asked++;
+      else assert.deepEqual([m.p, m.g], [want[i].p, want[i].g], `${base.n}, level ${level}: ${m.x}`);
+    });
+    for (const a of got.ask)
+      assert.ok(
+        a.opts.some((o) => want.some((w) => w.x === a.x && w.p === o.p && w.g === o.g)),
+        `${a.x} is not offered`,
+      );
+  }
+  assert.ok(asked / lines < 0.12, `asked about ${asked} of ${lines}`);
+  return `${lines} lines, ${asked} need a question`;
+});
+await test('a question about a side can be answered', () => {
+  const it = {
+    k: 'r',
+    n: 'Ring|Iron Ring',
+    t: 'Test',
+    i: 80,
+    q: 2,
+    r: [],
+    m: ['+80 to maximum Life', '12% increased Rarity of Items found'].map((x) => Stats.line(x)),
+  };
+  const r = Stats.read(it);
+  assert.equal(r.it.m[0].p, 1);
+  assert.equal(r.ask.length, 1);
+  assert.deepEqual(r.ask[0].opts.map((o) => o.p).sort(), [0, 1]);
+  const s = Stats.settle(
+    r.it,
+    r.ask[0].x,
+    r.ask[0].opts.find((o) => o.p === 0),
+  );
+  assert.deepEqual([Stats.count(s, 1), Stats.count(s, 0), Stats.read(s).ask.length], [1, 1, 0]);
+  const c = cleanItem(s);
+  assert.deepEqual([c.i, c.q, c.m[1].p], [80, 2, 0]);
+});
+await test("an item type's own stat is not counted as a suffix", () => {
+  const it = {
+    k: 'r',
+    n: 'Ring|Sapphire Ring',
+    t: 'Test',
+    b: 1,
+    i: 80,
+    q: 2,
+    r: [],
+    m: ['+25% to Cold Resistance', '+33% to Cold Resistance'].map((x) => Stats.line(x)),
+  };
+  const { it: r } = Stats.read(it);
+  assert.match(r.m[0].g, /^fixed /);
+  assert.deepEqual([r.m[1].p, r.m[1].g], [0, 'ColdResistance']);
+});
+await test('a photo keeps every stat, and counts none twice', () => {
+  const base = G.bases.find((b) => b.t === 'Boots' && b.a?.Armour && !b.a.Evasion && !b.a.EnergyShield);
+  const o = {
+    kind: 'Boots',
+    name: 'Test',
+    base: base.n,
+    armour: 300,
+    item_level: 70,
+    rarity: 'rare',
+    stats: ['+100 to Armour', '30% increased Movement Speed', '+12% to Fire Resistance'],
+    built_in: ['+12% to Fire Resistance'],
+  };
+  const it = cleanItem(Photo.item(o));
+  assert.deepEqual(
+    it.h.map((m) => [m.x, m.p]),
+    [['+100 to Armour', 1]],
+  );
+  assert.deepEqual(
+    it.m.map((m) => m.p),
+    [1, 2],
+  );
+  assert.deepEqual([it.i, it.q, it.b], [70, 2, 1]);
+  const b = cyclone();
+  b.gear.boots = it;
+  const with1 = Guard.calc(b, { quiet: 1 }).armour;
+  b.gear.boots = { ...it, h: undefined };
+  assert.equal(with1, Guard.calc(b, { quiet: 1 }).armour);
+});
+await test('nothing is offered for a hand that a two hand weapon needs', () => {
+  const b = cyclone();
+  for (const t of ['Wand', 'Sceptre', 'Focus', 'Tower Shield', 'Buckler']) {
+    const base = G.bases.find((x) => x.t === t);
+    for (const x of Ideas.item(b, { k: 'r', n: `${t}|${base.n}`, m: [], r: [] }))
+      if (x.do) assert.ok(!Rules.check({ ...b, gear: { ...b.gear, [x.do.s]: x.do.it } }).out.some((z) => /uses both hands/.test(z)), `${t}: ${x.t}`);
+  }
+  const wand = G.bases.find((x) => x.t === 'Wand');
+  assert.ok(
+    Ideas.item(b, { k: 'r', n: `Wand|${wand.n}`, m: [], r: [] }).every((x) => x.no),
+    'a wand does nothing for this build',
+  );
 });
 await test('extra data is complete', () => {
   for (const k of ['corrupted', 'flask', 'charm', 'essences', 'emotions', 'monsters', 'minions', 'areas']) assert.ok(extras[k].length, k);

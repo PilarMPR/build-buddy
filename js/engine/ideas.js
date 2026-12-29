@@ -805,7 +805,7 @@ export const Ideas = (() => {
   const sum = (x) => (x?.base?.a ? ['Armour', 'Evasion', 'EnergyShield'].reduce((t, k) => t + (x.base.a[k] || 0), 0) : 0);
   const news = (b, c) => {
     const o = R.check(b).out;
-    return R.check(c).out.filter((z) => !o.includes(z) && / needs /.test(z));
+    return R.check(c).out.filter((z) => !o.includes(z) && / needs |uses both hands/.test(z));
   };
   function item(b, it) {
     const x = R.item(it);
@@ -939,9 +939,10 @@ export const Ideas = (() => {
           ch.push(`${df > 0 ? '+' : '−'}${Math.abs(df)} armour, evasion and energy shield`);
         }
       }
-      if (!old) s += 1.5;
+      // Filling an empty slot helps, unless it changes nothing, such as a wand in a set you do not use
+      if (!old && ch.length) s += 1.5;
       const need = news(b, put(sl.id)),
-        brk = need.some((z) => / or |has something else|needs (Buckler|Targe|One|Two|Dual|Any)/.test(z));
+        brk = need.some((z) => / or |has something else|uses both hands|needs (Buckler|Targe|One|Two|Dual|Any)/.test(z));
       if (need.length) s -= 4;
       const yes = s > 0.25 && !brk,
         wait = yes && need.length > 0;

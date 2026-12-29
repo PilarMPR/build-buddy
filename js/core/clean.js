@@ -12,7 +12,14 @@ export function cleanItem(it) {
   if (!it || !it.n || (it.k === 'u' ? !G.uni.has(it.n) : !G.base.has(it.n))) return null;
   const c = { k: it.k === 'u' ? 'u' : 'r', n: str(it.n, 120), r: (Array.isArray(it.r) ? it.r : []).slice(0, 4).map((x) => str(x, 120)) };
   if (c.k === 'u') c.v = num(it.v, 0, 30, 0);
-  else c.m = (Array.isArray(it.m) ? it.m : []).slice(0, 14).map((m) => ({ x: str(m.x, 300), p: num(m.p, 0, 2, 2), g: str(m.g, 80) }));
+  else {
+    const stats = (l) => l.slice(0, 14).map((m) => ({ x: str(m?.x, 300), p: num(m?.p, 0, 2, 2), g: str(m?.g, 80) }));
+    c.m = stats(Array.isArray(it.m) ? it.m : []);
+    if (Array.isArray(it.h) && it.h.length) c.h = stats(it.h); // stats its armour or damage numbers already include
+    if (+it.i >= 1) c.i = num(it.i, 1, 100, 1); // item level
+    if ([0, 1, 2].includes(it.q)) c.q = it.q; // normal, magic or rare
+    if (it.b) c.b = 1; // the item type is known, not a guess
+  }
   if (it.t) c.t = str(it.t, 60);
   if (+it.d > 0) c.d = Math.min(+it.d, 1e5);
   if (Array.isArray(it.w) && it.w.length === 6 && it.w.every((x) => Number.isFinite(+x) && +x >= 0) && +it.w[4] > 0) c.w = it.w.map((x) => Math.min(+x, 1e5));

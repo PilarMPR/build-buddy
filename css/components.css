@@ -35,7 +35,8 @@
   font-size: var(--small);
 }
 .lab select,
-.lab input {
+.lab input,
+.lab textarea {
   display: block;
   width: 100%;
   margin-top: 3px;
@@ -184,7 +185,7 @@
 .tagb {
   display: inline-block;
   background: var(--ok);
-  color: var(--on-accent);
+  color: var(--deep);
   font-weight: 700;
   font-size: 14px;
   border-radius: 3px;
@@ -268,6 +269,9 @@
 }
 .wide2 {
   grid-column: span 2;
+}
+.all {
+  grid-column: 1/-1;
 }
 .how3 {
   padding-left: 22px;

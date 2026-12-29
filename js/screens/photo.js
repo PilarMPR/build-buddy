@@ -115,16 +115,19 @@ export function editShot(i) {
   const x = app.shot.r.rows[i],
     it = x.it,
     b = R.item(it).base,
-    f = { k: 'item', type: b.t, base: b.n, name: it.t, err: '', res: null, extra: [] };
+    f = { k: 'item', type: b.t, base: b.n, name: it.t, err: '', res: null, more: [], fixed: [], ilvl: it.i || '', q: String(it.q ?? '') };
+  if (!it.b) f.base = '';
   if (it.w) Object.assign(f, { lo: it.w[0], hi: it.w[1], elo: it.w[2] || '', ehi: it.w[3] || '', aps: it.w[4], crit: it.w[5] });
   if (it.a) Object.assign(f, { ar: it.a[0] || '', ev: it.a[1] || '', es: it.a[2] || '', bl: it.a[3] || '' });
-  for (const m of it.m) {
+  for (const m of [...(it.h || []), ...it.m]) {
+    if (/^fixed /.test(m.g)) f.fixed.push(m.x);
     const k = FIELDS.find(([, , p]) =>
       new RegExp('^' + p.replace(/[+%]/g, '\\$&').replace('\\+#', '([+-][\\d.]+)').replace('#', '([\\d.]+)') + '$', 'i').test(m.x),
     );
-    if (k && !f[k[0]] && (k[0] !== 'mov' || b.t === 'Boots')) f[k[0]] = parseFloat(m.x);
-    else f.extra.push(m.x);
+    if (k && !f[k[0]] && !/^fixed /.test(m.g) && (k[0] !== 'mov' || b.t === 'Boots')) f[k[0]] = parseFloat(m.x);
+    else f.more.push(m.x);
   }
+  f.more = f.more.join('\n');
   app.shot.r.rows.splice(i, 1);
   if (!app.shot.r.rows.some((r) => r.k !== 'same')) app.shot = null;
   app.found = f;

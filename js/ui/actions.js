@@ -6,6 +6,7 @@ import { cyclone } from '../core/cyclone.js';
 import { $, copy } from '../core/dom.js';
 import { persist, save } from '../core/store.js';
 import { Rules } from '../engine/rules.js';
+import { Stats } from '../engine/stats.js';
 import { now } from '../screens/buddy.js';
 import { Damage } from '../screens/damage-view.js';
 import { sim } from '../screens/damage.js';
@@ -230,6 +231,15 @@ Object.assign(act, {
     }
     now();
     $('ans')?.scrollIntoView({ block: 'nearest' });
+  },
+  side: (d) => {
+    const mine = d.w === 'found';
+    const it = mine ? app.found.res : app.B.bag[+d.w].it;
+    const a = Stats.read(it).ask[0];
+    const next = Stats.settle(it, a.x, a.opts[+d.o]);
+    if (!mine) return change(() => (app.B.bag[+d.w].it = next), 'Saved');
+    app.found.res = next;
+    now();
   },
   unbag: (d) => change(() => app.B.bag.splice(+d.i, 1), 'Removed from your bag'),
   nope() {

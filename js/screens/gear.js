@@ -20,7 +20,7 @@ export function gear() {
           d = R.dps(x),
           runes = it.r || [],
           tiers = (m) => {
-            const f = base && G.mods.find((z) => z.g === m.g && z.p === m.p && R.okMod(z, base) && z.t.some((t) => t[1] === m.x));
+            const f = base && !x.own && G.mods.find((z) => z.g === m.g && z.p === m.p && R.okMod(z, base) && z.t.some((t) => t[1] === m.x));
             return f?.t;
           },
           own =

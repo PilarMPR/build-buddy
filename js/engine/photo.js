@@ -1,5 +1,6 @@
 // Reading a picture of the game. Claude says what it sees, and this file matches that to the game data and to the build
 import { Rules } from './rules.js';
+import { Stats } from './stats.js';
 
 export const Photo = (() => {
   const R = Rules,
@@ -54,7 +55,7 @@ Copy only what you can really read. Never guess a number, a name or a stat. Use 
 Answer with JSON only, in exactly this shape:
 {"summary":"one short sentence that says what is in the picture",
 "character":{"level":null,"class":null,"subclass":null,"life":null,"armour":null,"evasion":null,"energy_shield":null,"fire":null,"cold":null,"lightning":null,"chaos":null},
-"items":[{"kind":"one of: ${KINDS.join(', ')}","name":"the name on the item","base":"the item type under the name, such as Shortsword","unique":false,"worn":false,"hand":null,"armour":null,"evasion":null,"energy_shield":null,"block":null,"physical":[null,null],"elemental":[[null,null]],"attacks_per_second":null,"crit":null,"level_needed":null,"stats":["+12 to maximum Life"],"runes":[]}],
+"items":[{"kind":"one of: ${KINDS.join(', ')}","name":"the name on the item","base":"the item type under the name, such as Shortsword","unique":false,"worn":false,"hand":null,"armour":null,"evasion":null,"energy_shield":null,"block":null,"physical":[null,null],"elemental":[[null,null]],"attacks_per_second":null,"crit":null,"level_needed":null,"item_level":null,"rarity":"normal, magic, rare or unique","stats":["+12 to maximum Life"],"built_in":[],"runes":[]}],
 "skills":[{"name":"","level":null,"supports":null}],
 "uncut_gems":[{"kind":"skill, support or spirit","level":null}],
 "runes":[""],
@@ -64,6 +65,7 @@ Rules:
 - "items" is for items whose details you can read. Do not list little pictures in a bag that show no text.
 - "worn" is true only when the picture shows that the character wears the item. "hand" is "main" or "other" for a worn weapon or shield if you can tell.
 - "stats" holds every bonus line, word for word with its numbers, but not the armour, evasion, energy shield, damage, critical hit chance, attacks per second and requirement lines, which have their own fields.
+- "built_in" repeats the lines from "stats" that do not take up a prefix or suffix: the ones that come with the item type, a rune, an enchantment or a corruption.
 - "elemental" has one [low, high] pair for each fire, cold or lightning damage line of a weapon.
 - "skills" is for skill gems the character has. "supports" lists the support gems socketed in that skill, [] if you can see that there are none, and null if the picture does not show them.
 - "uncut_gems" is for Uncut Skill Gems, Uncut Support Gems and Uncut Spirit Gems.
@@ -106,10 +108,7 @@ The player's skills so far, only to help you read names: ${b.skills.map((s) => s
   }
   const kindOf = (k) =>
     KINDS.find((z) => norm(z) === norm(k)) || { shield: 'Tower Shield', 'body armor': 'Body Armour', helm: 'Helmet', sword: 'One Hand Sword' }[norm(k)] || null;
-  const LOCAL =
-      /^(Adds .* Damage$|.*% (increased|reduced) (Physical Damage|Attack Speed|Critical Hit Chance)$|\+.*% to Critical Hit Chance$|.*Accuracy Rating$)/i,
-    LOCA = /(increased|reduced) (Armour|Evasion|Energy Shield|Block)|^\+\d+ to (Armour|Evasion Rating|maximum Energy Shield)( |$)/i,
-    WEAR = /Helmet|Body Armour|Gloves|Boots|Shield|Targe|Buckler|Focus/;
+  const WEAR = /Helmet|Body Armour|Gloves|Boots|Shield|Targe|Buckler|Focus/;
   const caps = (l) =>
     l
       .replace(/\b(maximum|to|of|per|and|all|with|as|also|equal|rating|second)\b/gi, (w) => w.toLowerCase())
@@ -134,10 +133,17 @@ The player's skills so far, only to help you read names: ${b.skills.map((s) => s
         near(name, G.bases, (x) => x.n) ||
         G.bases.find((x) => x.n.length > 4 && norm(name).includes(norm(x.n)) && (!t || x.t === t));
     if (base) t = base.t;
-    else base = G.bases.find((x) => x.t === t);
+    const sure = !!base;
+    base ||= G.bases.find((x) => x.t === t);
     if (!base) return null;
     const wearable = WEAR.test(t),
-      it = { k: 'r', n: base.t + '|' + base.n, t: name || base.n, m: [], r: [] };
+      it = { k: 'r', n: base.t + '|' + base.n, t: name || base.n, m: [], h: [], r: [] };
+    if (sure) it.b = 1;
+    const lvl = Math.round(n0(o.item_level, 0, 100) || 0),
+      q = ['normal', 'magic', 'rare'].indexOf(norm(o.rarity));
+    if (lvl) it.i = lvl;
+    if (q >= 0) it.q = q;
+    const fixed = arr(o.built_in).map(norm);
     if (base.w) {
       const p = arr(o.physical).map((v) => n0(v)),
         e = arr(o.elemental)
@@ -167,8 +173,9 @@ The player's skills so far, only to help you read names: ${b.skills.map((s) => s
       const l = caps(s1(l0, 200)).replace(/^(\d)/, (m, d) =>
         / to /.test(l0) && !/%/.test(l0.split(' ')[0]) && /^\d+ to (maximum|Strength|Dexterity|Intelligence|Spirit)/i.test(l0) ? '+' + d : d,
       );
-      if (!l || (it.t && ((base.w && LOCAL.test(l) && !/to Attacks/i.test(l)) || (wearable && LOCA.test(l))))) continue;
-      it.m.push({ x: l, p: 2, g: 'own ' + l.slice(0, 70) });
+      if (!l) continue;
+      // Its armour or damage numbers already include these, so they are kept apart and never counted twice
+      (it.t && Stats.local(l, base) ? it.h : it.m).push(Stats.line(l, fixed.includes(norm(l0)) || fixed.includes(norm(l))));
     }
     for (const r of arr(o.runes).slice(0, 4)) {
       const x = near(
@@ -179,7 +186,8 @@ The player's skills so far, only to help you read names: ${b.skills.map((s) => s
       if (x) it.r.push(x.n);
     }
     if (it.t && it.r.length) it.r = [];
-    return it;
+    if (!it.h.length) delete it.h;
+    return { ...Stats.read(it).it, ...(it.miss ? { miss: it.miss } : {}) };
   }
   // Where a worn item goes, one slot for each item
   function slot(b, it, o, used) {

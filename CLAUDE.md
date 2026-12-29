@@ -8,7 +8,8 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 - Version 1.1.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It is the parchment and crimson look on top of 1.0.0.
 - All checks passed on the released files.
-- Looting and crafting were asked for next. **The rules are researched and there is a draft plan below. Nothing is built, there is no mock-up yet, and the owner has not approved the plan.**
+- Looting and crafting: the owner approved the plan below. **Part 1 is built on the `loot-craft` branch and is not live.** The Loot and Craft screens have a mock-up and are not built.
+- A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
 - Never tested on a real phone, in Safari, or with a screen reader.
 
 ## Continue on another computer
@@ -37,8 +38,6 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 ## Next: looting and crafting
 
-The request was only "add looting" and "and crafts". The reading below is a proposal and has not been confirmed. Check it with the owner before building.
-
 **Looting:** for the open build, say what to pick up, what to keep or sell, and what to leave. Possibly also save a loot filter file for the game.
 
 **Crafting:** start from an item you have or want, show which stats can still go on it, and suggest the next step for this build.
@@ -60,9 +59,12 @@ Still missing: how likely each stat is, and prices. The data has no chances, so 
 
 **In the code**
 
-- An item typed in by hand saves its stats with `p: 2` and a group that starts with `own` (`readItem()` in `js/screens/finds.js`). Crafting needs the real side and group, so typed lines must first be matched to `items.json` `mods`.
-- That match looks safe. One item type was tried for each of 14 item kinds. Only "increased Rarity of Items found" can be a prefix or a suffix, so the app has to ask about that one.
-- Items do not keep their item level. Crafting needs it, because it decides which tiers can appear. A new field also has to go through `cleanItem()`.
+- `js/engine/stats.js` matches typed and photo stats to their real side and group. It tries all lines together, and asks the player when the data allows more than one answer. On random items that is about 1 line in 20.
+- Item fields, all through `cleanItem()`: `i` item level, `q` rarity (0 normal, 1 magic, 2 rare), `b` the item type is known and not a guess, `h` stats that the armour or damage numbers already include. Never add `h` to the totals, or they count twice.
+- A stat with `p: 2` has no side. Its group starts with `own` when it is not matched, and with `fixed` when it comes with the item type, a rune or a corruption.
+- One stat can be two lines with the same group, so count places with `Stats.count()`, not by lines.
+- Items saved before part 1 are not matched yet. Run `Stats.read()` on them when Craft opens one.
+- `worth()` in `js/engine/ideas.js` is only a quick guess. It rates added cold damage as useless for Cyclone, while the calculator gives +44%. Rank crafting stats with `Damage.effect()` and `Defence.effect()`.
 - `R.okMod()` already says which stats fit an item type. The "Add a stat" list in `js/ui/picker.js` already limits a rare item to 3 prefixes and 3 suffixes and never offers the same group twice.
 - `Damage.effect()` and `Defence.effect()` can put a value on a stat for the open build.
 - The increased fire damage stat on rings matches the 1.0.1 numbers. The other changed stats were not compared.
@@ -93,16 +95,20 @@ Still missing: how likely each stat is, and prices. The data has no chances, so 
 - It has an `Import` line, so a small file could sit on top of a filter the player already uses. Not tested in the game.
 - Full release: the Shield class became Tower Shields, Crest Shields and Targes. Names are in this [copy of the official post](https://pathofexile.gg/full-release-item-filter-information).
 
-### Draft plan, not approved
+### Plan, approved 2026-12-29
 
 Two new parts beside Buddy, as `loot` and `craft` views in the Buddy tab, so the bottom bar keeps five tabs.
 
-1. **Items the app can craft with:** save the item level, and match typed stats to their real side and group.
+1. **Items the app can craft with:** save the item level, and match typed stats to their real side and group. **Built.**
 2. **Loot:** a list of what to look for with this build. After reading an item, one answer: wear it, keep it for later, craft on it, or sell or break it down. No prices.
 3. **Craft:** show the free prefix and suffix places, the stats that can still land ordered by worth to this build, and one next step with its risk. Counting is fine, such as "6 of 14 possible stats help you", but it is not a chance and must not read like one.
 4. **Loot filter file:** later, and only to highlight. It should not hide anything.
 
-Next step: draw a mock-up of Loot and Craft in the app's own style, get a yes on the plan, then build part 1.
+Next step: build part 2, then part 3.
+
+New screens must look like the ones that exist. Use `card()` in `js/screens/finds.js` for the item, `.ir` rows with a `.tagb` label for answers, and `.nx` rows with a blue effect line for stats. No large crimson blocks, and no dashed boxes for free places: a first mock-up had both and was turned down.
+
+Suggested, waiting for a yes: "Weapon or armour" and "Read a photo" on Buddy open Loot, so item answers live in one place.
 
 ## Suggested, waiting for a yes
 

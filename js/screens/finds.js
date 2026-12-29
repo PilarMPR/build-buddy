@@ -4,6 +4,7 @@ import { cleanItem } from '../core/clean.js';
 import { esc, opts } from '../core/dom.js';
 import { Ideas } from '../engine/ideas.js';
 import { Rules } from '../engine/rules.js';
+import { Stats } from '../engine/stats.js';
 
 const G = Rules.G;
 const R = Rules;
@@ -46,6 +47,28 @@ export const label = (x) =>
           : R.item(x.it)?.name || 'Item';
 export const none = (k) =>
   `<p class="sub">${k === 'rune' ? 'Nothing you wear can take this rune yet. Keep it.' : k === 'spirit' ? 'Nothing in this build uses it yet. Keep it, or add an always-on skill first.' : 'No good place for it in this build yet. Keep it, and this answer will change as your build does.'}</p>`;
+const RARITY = ['Normal', 'Magic', 'Rare'];
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : /x$/.test(w) ? 'es' : 's'}`;
+// An item with the side of every stat, in the same card as on the Gear screen
+export function card(it) {
+  const x = R.item(it);
+  const d = R.dps(x);
+  const side = (m) => (m.p === 1 ? 'prefix' : m.p === 0 ? 'suffix' : /^fixed /.test(m.g) ? 'built in' : '');
+  const stats = [...(it.h || []), ...(it.m || [])];
+  const free = [1, 0].map((p) => Math.max(0, Stats.cap(it) - Stats.count(it, p)));
+  const open = stats.some((m) => m.p === 2 && !/^fixed /.test(m.g));
+  const nums = (it.a || []).map((v, i) => (v ? `${['Armour', 'Evasion', 'Energy Shield', 'Block'][i]} ${v}${i === 3 ? '%' : ''}` : '')).filter(Boolean);
+  return `<article class="slot card1"><p class="lab">${esc([`${it.q == null ? '' : RARITY[it.q] + ' '}${x.type.toLowerCase()}`, it.b && x.base.n !== x.name && x.base.n, it.i && `item level ${it.i}`].filter(Boolean).join(', '))}</p><h3 class="${['', 'm', 'r'][it.q ?? 2]}">${esc(x.name)}</h3>${nums.length ? `<p class="lab">${nums.join(', ')}</p>` : ''}${d ? `<p class="dps">${Math.round(d * 10) / 10} damage per second</p>` : ''}
+<ul>${stats.map((m) => `<li><span>${esc(m.x)}</span><span class="lab">${side(m)}</span></li>`).join('')}</ul>${stats.length && !open && it.q != null ? `<p class="lab">${free[0] + free[1] ? `Room for ${[free[0] && plural(free[0], 'prefix'), free[1] && plural(free[1], 'suffix')].filter(Boolean).join(' and ')}` : 'No room for more stats'}</p>` : ''}</article>`;
+}
+// Some stats can be a prefix or a suffix. Only the game shows which, so the player says it
+export function askSide(it, where) {
+  const { ask } = Stats.read(it);
+  if (!ask.length) return '';
+  const name = (o) => (o.p ? 'Prefix' : 'Suffix') + (o.with.length ? `, one stat with “${o.with.join('” and “')}”` : '');
+  const a = ask[0];
+  return `<div class="ir one"><div><b>${esc(a.x)}</b><em>one question</em><small>Is this a prefix or a suffix? On a computer, hold Alt over the item in the game to see it.</small><div class="row">${a.opts.map((o, i) => `<button data-act="side" data-w="${where}" data-o="${i}">${esc(name(o))}</button>`).join('')}</div></div></div>`;
+}
 export const KINDS = [
   'One Hand Sword',
   'Two Hand Sword',
@@ -113,11 +136,26 @@ export function readItem() {
     it.d = ((lo + hi) / 2 + (val('elo') + (val('ehi') || val('elo'))) / 2) * s;
     it.w = [lo, hi, val('elo'), val('ehi') || val('elo'), s, val('crit')];
   } else if (ARM(t)) it.a = [val('ar'), val('ev'), val('es'), SHD(t) ? val('bl') : 0];
-  for (const [k, , x] of FIELDS) if (val(k)) it.m.push({ x: x.replace('+#', (val(k) < 0 ? '' : '+') + val(k)).replace('#', val(k)), p: 2, g: 'own ' + k });
-  for (const x of app.found.extra || []) it.m.push({ x, p: 2, g: 'own ' + x.slice(0, 70) });
-  if (app.found.base && G.base.has(t + '|' + app.found.base)) it.n = t + '|' + app.found.base;
-  return cleanItem(it);
+  const own = G.base.get(t + '|' + app.found.base);
+  if (own) Object.assign(it, { n: t + '|' + own.n, b: 1 });
+  if (val('ilvl') >= 1) it.i = Math.min(100, Math.round(val('ilvl')));
+  if (/^[012]$/.test(app.found.q ?? '')) it.q = +app.found.q;
+  for (const [k, , x] of FIELDS) if (val(k)) it.m.push(Stats.line(x.replace('+#', (val(k) < 0 ? '' : '+') + val(k)).replace('#', val(k))));
+  for (const l of String(app.found.more || '').split('\n')) {
+    const x = Stats.tidy(l).slice(0, 200);
+    if (!x) continue;
+    // The armour or damage numbers above already include these, so they are kept apart and never counted twice
+    if (Stats.local(x, own || base)) (it.h ||= []).push(Stats.line(x));
+    else it.m.push(Stats.line(x, app.found.fixed?.includes(x)));
+  }
+  return cleanItem(Stats.read(it).it);
 }
+const lost = (it) => {
+  const l = Stats.read(it).lost;
+  return l.length
+    ? `<p class="sub">I do not know ${l.length === 1 ? 'this stat' : 'these stats'}, so check the numbers and the spelling: ${esc(l.join('. '))}.</p>`
+    : '';
+};
 export const ARM = (t) => /Helmet|Body Armour|Gloves|Boots|Shield|Targe|Buckler|Focus/.test(t);
 export const SHD = (t) => /Shield|Targe|Buckler/.test(t);
 export function panel() {
@@ -131,7 +169,16 @@ export function panel() {
       f.type,
     )}</select></label>${
       f.type
-        ? `<label class="lab wide2">Name, if you like<input type="text" id="f-name" data-fk="name" maxlength="60" value="${esc(f.name || '')}" autocomplete="off"></label>${
+        ? `<label class="lab wide2">Item type<select id="f-base" data-fk="base"><option value="">I do not know</option>${opts(
+            G.bases
+              .filter((b) => b.t === f.type)
+              .map((b) => [b.n, b.n])
+              .sort((a, b) => a[0].localeCompare(b[0])),
+            f.base,
+          )}</select></label><label class="lab wide2">Name, if you like<input type="text" id="f-name" data-fk="name" maxlength="60" value="${esc(f.name || '')}" autocomplete="off"></label><label class="lab">Rarity<select id="f-q" data-fk="q"><option value="">Choose one</option>${opts(
+            RARITY.map((r, i) => [String(i), r]),
+            f.q,
+          )}</select></label>${inp('ilvl', 'Item level')}${
             WEAP(f.type)
               ? inp('lo', 'Physical damage, low') +
                 inp('hi', 'Physical damage, high') +
@@ -143,9 +190,9 @@ export function panel() {
                 FIELDS.filter((x) => x[0] !== 'mov' || f.type === 'Boots')
                   .map((x) => inp(x[0], x[1]))
                   .join('')
-          }`
+          }<label class="lab all">Other stats, one on each line<textarea id="f-more" data-fk="more" rows="3" maxlength="1500" placeholder="12% increased Rarity of Items found">${esc(f.more || '')}</textarea></label>`
         : ''
-    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have.${f.extra?.length ? ` I also keep these lines: ${esc(f.extra.join('. '))}.` : ''}</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${ans(Ideas.item(app.B, f.res)) || none('item')}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
+    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${card(f.res)}${askSide(f.res, 'found')}${lost(f.res)}${ans(Ideas.item(app.B, f.res)) || none('item')}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
   const lv = f.k === 'support' ? [1, 2, 3, 4, 5] : Array.from({ length: f.k === 'spirit' ? 17 : 20 }, (_, i) => i + (f.k === 'spirit' ? 4 : 1)),
     a = solve(f);
   return `<div class="found" id="found"><h3>${f.k === 'support' ? 'Uncut Support Gem' : f.k === 'spirit' ? 'Uncut Spirit Gem' : 'Uncut Skill Gem'}</h3><p class="lab">Which level is on it?</p><div class="lvls">${lv.map((l) => `<button data-act="lv" data-l="${l}" aria-pressed="${l === f.l}">${l}</button>`).join('')}</div><div id="ans" role="status">${ans(a) || none(f.k)}</div><div class="row"><button data-act="bag">Keep it in my bag</button><button data-act="shut">Close</button></div></div>`;

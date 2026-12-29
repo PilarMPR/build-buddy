@@ -7,7 +7,7 @@ import { Dmg } from '../engine/damage-engine.js';
 import { Guard } from '../engine/defence-engine.js';
 import { Damage } from './damage-view.js';
 import { Tree } from './tree-map.js';
-import { ans, label, none, panel, solve } from './finds.js';
+import { ans, askSide, label, none, panel, solve } from './finds.js';
 import { ideas } from './ideas.js';
 import { photoBox } from './photo.js';
 import { stepNow } from './story.js';
@@ -103,7 +103,7 @@ ${s ? `<h2>Next in the story</h2><div class="ir"><div><b>${esc(s.t)}</b><em>act 
       ? `<div class="bag">${B.bag
           .map((x, i) => {
             const best = solve(x).slice(0, 1);
-            return `<div><div class="bh"><h3>${esc(label(x))}</h3><button class="un" data-act="unbag" data-i="${i}" aria-label="Remove ${esc(label(x))}">×</button></div>${ans(best, i) || none(x.k)}</div>`;
+            return `<div><div class="bh"><h3>${esc(label(x))}</h3><button class="un" data-act="unbag" data-i="${i}" aria-label="Remove ${esc(label(x))}">×</button></div>${ans(best, i) || none(x.k)}${x.k === 'item' ? askSide(x.it, i) : ''}</div>`;
           })
           .join('')}</div>`
       : '<p class="sub">Keep things you do not use yet here. The best place for each one updates as your build changes.</p>'
