@@ -8,7 +8,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 - Version 1.1.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It is the parchment and crimson look on top of 1.0.0.
 - All checks passed on the released files.
-- Looting and crafting: the owner approved the plan below. **Parts 1 and 2, with the Loot screen, are built on the `loot-craft` branch and are not live.** Craft has a mock-up and is not built.
+- Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are built on the `loot-craft` branch and are not live.** Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
 - Never tested on a real phone, in Safari, or with a screen reader.
 
@@ -101,10 +101,17 @@ Two new parts beside Buddy, as `loot` and `craft` views in the Buddy tab, so the
 
 1. **Items the app can craft with:** save the item level, and match typed stats to their real side and group. **Built.**
 2. **Loot:** a list of what to look for with this build. After reading an item, one answer: wear it, keep it for later, craft on it, or sell or break it down. No prices. **Built.**
-3. **Craft:** show the free prefix and suffix places, the stats that can still land ordered by worth to this build, and one next step with its risk. Counting is fine, such as "6 of 14 possible stats help you", but it is not a chance and must not read like one.
+3. **Craft:** show the free prefix and suffix places, the stats that can still land ordered by worth to this build, and one next step with its risk. Counting is fine, such as "6 of 14 possible stats help you", but it is not a chance and must not read like one. **Built.**
 4. **Loot filter file:** later, and only to highlight. It should not hide anything.
 
-Next step: build part 3. In `js/engine/loot.js`, `Loot.adds()` already lists every stat that can still go on an item, ranked by real damage and toughness, and `Loot.add()` puts one on, also on typed items. The "Craft on it" answers have no button yet: give them one that opens Craft.
+Next step: ask the owner about publishing parts 1 to 3, or part 4.
+
+How Craft works:
+
+- `js/engine/craft.js` decides the next step, `js/screens/craft.js` draws it. `Loot.adds()` lists the stats that can still land, `Loot.add()` puts one on and `Loot.drop()` takes one off. Both also correct the finished armour and damage numbers of typed items.
+- The open item is a place in the build (`app.craft`: a slot, or a place in the bag), so every step is saved. "Craft" on a new item puts it in the bag first.
+- There is no next step while a stat is unknown or its side is not answered, because the free places would be wrong.
+- Not covered: Alchemy, Chaos, Annulment, Fracturing and Perfect Essences have no step of their own. The × on a stat records one that was removed.
 
 "Craft on it" is strict on purpose: at least half of the item's stats must help, and it must beat what is worn after a few average stats that help. Without that, nearly every plain item got it.
 

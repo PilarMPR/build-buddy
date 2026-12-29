@@ -8,6 +8,7 @@ export const app = {
   LAST: null, // what changed last, so the ideas can follow on from it
   ACTS: [], // the changes behind the buttons on screen
   found: null, // the item or gem being checked
+  craft: null, // the item open on Craft, see screens/craft.js
   shot: null, // the photo being read
   info: null, // the passive shown on the tree
   attr: 0, // what a new attribute passive gives

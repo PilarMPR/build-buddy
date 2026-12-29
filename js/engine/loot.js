@@ -29,7 +29,8 @@ export const Loot = (() => {
 
   // The same item with one more stat. Typed items show their armour and damage as finished numbers, so those are worked out again
   const PCT = /^([\d.]+)% increased (.+)$/i;
-  function add(item, stat) {
+  // With sign -1 a line that is no longer in h is taken out of those numbers
+  function add(item, stat, sign = 1) {
     const it = { ...item, m: [...(item.m || [])], h: [...(item.h || [])] };
     const x = R.item(it);
     const lines = stat.x.split(' / ').map((l) => R.mid(l));
@@ -41,36 +42,50 @@ export const Loot = (() => {
         it.m.push(s);
         continue;
       }
-      it.h.push(s);
+      if (sign > 0) it.h.push(s);
       const p = l.match(PCT);
       const v = p ? +p[1] : 0;
       const had = (re) => old.reduce((t, o) => t + (re.test(o) ? +(o.match(PCT)?.[1] || 0) : 0), 0);
-      const grow = (re) => (100 + had(re) + v) / (100 + had(re));
+      const grow = (re) => ((100 + had(re) + v) / (100 + had(re))) ** sign;
       if (it.w) {
         const w = [...it.w];
         const dmg = l.match(/^Adds ([\d.]+) to ([\d.]+) (\w+) Damage$/i);
         if (dmg) {
           const phys = /physical/i.test(dmg[3]);
           const k = phys ? 1 + had(/Physical Damage$/i) / 100 : 1;
-          w[phys ? 0 : 2] += dmg[1] * k;
-          w[phys ? 1 : 3] += dmg[2] * k;
+          w[phys ? 0 : 2] += sign * dmg[1] * k;
+          w[phys ? 1 : 3] += sign * dmg[2] * k;
         } else if (/increased Physical Damage$/i.test(l)) for (const i of [0, 1]) w[i] *= grow(/Physical Damage$/i);
         else if (/increased Attack Speed$/i.test(l)) w[4] *= grow(/Attack Speed$/i);
         else if (/increased Critical Hit Chance$/i.test(l)) w[5] *= grow(/Critical Hit Chance$/i);
-        else if (/to Critical Hit Chance$/i.test(l)) w[5] += parseFloat(l.replace('+', '')) || 0;
-        it.w = w;
+        else if (/to Critical Hit Chance$/i.test(l)) w[5] += sign * (parseFloat(l.replace('+', '')) || 0);
+        it.w = w.map((n) => Math.max(0, n));
         it.d = ((w[0] + w[1]) / 2 + (w[2] + w[3]) / 2) * w[4];
       } else if (it.a) {
         const a = [...it.a];
         ['Armour', 'Evasion', 'Energy Shield'].forEach((n, i) => {
           const mine = new RegExp(`increased .*${n}`, 'i');
           if (!new RegExp(n, 'i').test(l) || (p && !a[i])) return;
-          a[i] = Math.round(p ? a[i] * grow(mine) : a[i] + parseFloat(l.replace('+', '')) * (1 + had(mine) / 100));
+          a[i] = Math.round(p ? a[i] * grow(mine) : a[i] + sign * parseFloat(l.replace('+', '')) * (1 + had(mine) / 100));
+          a[i] = Math.max(0, a[i]);
         });
         if (/Block/i.test(l) && p) a[3] = Math.round(a[3] * grow(/Block/i));
         it.a = a;
       }
     }
+    return it;
+  }
+
+  // The same item without one of its stats. All lines of that stat go
+  function drop(item, stat) {
+    const mine = (m) => m.p === stat.p && m.g === stat.g;
+    let it = { ...item, m: (item.m || []).filter((m) => !mine(m)) };
+    // One line at a time, the last one first
+    for (const m of (item.h || []).filter(mine).reverse()) {
+      const h = it.h.filter((z) => z !== m);
+      it = { ...add({ ...it, h }, m, -1), h };
+    }
+    if (it.h && !it.h.length) delete it.h;
     return it;
   }
 
@@ -91,13 +106,27 @@ export const Loot = (() => {
     );
   }
 
-  // Every stat that can still be added, with what an average one does for this build, best first
-  function adds(b, it, slot) {
+  // What one more stat does for this build. s is one number to rank by
+  function value(b, it, slot) {
+    const worn = { ...b, gear: { ...b.gear, [slot]: it } };
+    const A = R.totals(worn);
+    return (stat) => {
+      const next = add(it, stat);
+      const op = { op: 'gear', s: slot, it: next };
+      const dmg = Damage.effect(worn, op);
+      const tough = Guard.ready() ? Defence.effect(worn, op) : null;
+      const B = R.totals({ ...b, gear: { ...b.gear, [slot]: next } });
+      const [move, spirit, chaos] = [B.move - A.move, B.spirit - A.spirit, B.h - A.h];
+      return { dmg, tough, move, spirit, chaos, s: (dmg?.p || 0) / 4 + (tough?.p || 0) / 3 + move / 2 + spirit / 8 + chaos / 9 };
+    };
+  }
+
+  // Every stat that can still be added, best first. Each counts as an average one, or with top as the best this item level allows
+  function adds(b, it, slot, o = {}) {
     const lvl = it.i || b.level;
-    const free = room(it);
+    const free = o.free || room(it);
     const have = new Set([...(it.m || []), ...(it.h || [])].map((m) => m.g));
     const base = G.base.get(it.n);
-    const worn = { ...b, gear: { ...b.gear, [slot]: it } };
     const by = new Map();
     for (const m of G.mods) {
       if (!free[m.p] || have.has(m.g) || !R.okMod(m, base)) continue;
@@ -106,16 +135,11 @@ export const Loot = (() => {
       const k = `${m.p}|${m.g}`;
       by.set(k, { p: m.p, g: m.g, t: [...(by.get(k)?.t || []), ...t].sort((p, q) => p[0] - q[0]) });
     }
-    const A = R.totals(worn);
+    const worth = value(b, it, slot);
     return [...by.values()]
-      .map((o) => {
-        const x = o.t[o.t.length >> 1][1];
-        const next = add(it, { x, p: o.p, g: o.g });
-        const op = { op: 'gear', s: slot, it: next };
-        const dmg = Damage.effect(worn, op)?.p || 0;
-        const tough = (Guard.ready() && Defence.effect(worn, op)?.p) || 0;
-        const B = R.totals({ ...b, gear: { ...b.gear, [slot]: next } });
-        return { ...o, x, dmg, tough, s: dmg / 4 + tough / 3 + (B.move - A.move) / 2 + (B.spirit - A.spirit) / 8 + (B.h - A.h) / 9 };
+      .map((m) => {
+        const x = m.t.at(o.top ? -1 : m.t.length >> 1)[1];
+        return { ...m, x, ...worth({ x, p: m.p, g: m.g }) };
       })
       .sort((p, q) => q.s - p.s);
   }
@@ -128,16 +152,16 @@ export const Loot = (() => {
     const free = room(it);
     const have = Stats.count(it, 0) + Stats.count(it, 1);
     const steps = Math.min(free[0] + free[1], it.q === 2 ? 2 : 4 - have);
-    if (steps < 1 || Stats.read(it).ask.length) return null;
+    const { ask, lost } = Stats.read(it);
+    if (steps < 1 || ask.length || lost.length) return null;
     if (it.q === 0) {
       // A plain item is only worth it when no better plain one of its kind can be worn yet
       const same = (z) => z.t === x.type && z.rl <= b.level && Object.keys(z.a || {}).join() === Object.keys(x.base.a || {}).join();
       if (!it.b || G.bases.some((z) => same(z) && z.rl > x.base.rl && !/^Runeforged/.test(z.n))) return null;
     } else {
       // At least half of what it has must help this build
-      const stats = [...it.m, ...(it.h || [])].filter((m) => m.p < 2);
-      const good = stats.filter((m) => Ideas.worth(R.mid(m.x), Ideas.profile(b))[0] > 1 || helps(b, it, m, slot)).length;
-      if (!good || good < stats.length / 2) return null;
+      const [n, all] = good(b, it, slot);
+      if (!n || n < all / 2) return null;
     }
     const l = adds(b, it, slot).filter((z) => z.s > 0.05);
     if (!l.length) return null;
@@ -155,6 +179,11 @@ export const Loot = (() => {
       left[o.p]--;
     }
     return n ? { made, n, free } : null;
+  }
+  // How many of its stats help this build, and how many it has
+  function good(b, it, slot) {
+    const stats = [...(it.m || []), ...(it.h || [])].filter((m) => m.p < 2);
+    return [stats.filter((m) => Ideas.worth(R.mid(m.x), Ideas.profile(b))[0] > 1 || helps(b, it, m, slot)).length, stats.length];
   }
   const helps = (b, it, m, slot) => {
     if ((it.h || []).includes(m)) return true;
@@ -242,5 +271,5 @@ export const Loot = (() => {
       leave.push({ t: `Shields${no.includes('Focus') ? '' : ' and foci'}`, d: `Your ${two.name} needs both hands.` });
     return { gear: Ideas.all(b).gear.now, orbs, leave };
   }
-  return { judge, look, adds, add, room, uses, place };
+  return { judge, look, adds, add, drop, value, good, room, uses, place };
 })();

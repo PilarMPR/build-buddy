@@ -17,12 +17,13 @@ import { totals } from '../screens/totals.js';
 import { story } from '../screens/story.js';
 import { look } from '../screens/look.js';
 import { loot } from '../screens/loot.js';
+import { craft } from '../screens/craft.js';
 import { home } from '../screens/home.js';
 import { more, picker } from '../screens/more.js';
 
-const SCREENS = { home, now, loot, skills, gear, tree, damage, defence, calc: calculator, totals, story, look, more };
+const SCREENS = { home, now, loot, craft, skills, gear, tree, damage, defence, calc: calculator, totals, story, look, more };
 const TABS = [
-  { icon: 'buddy', name: 'Buddy', views: { now: 'Buddy', loot: 'Loot' } },
+  { icon: 'buddy', name: 'Buddy', views: { now: 'Buddy', loot: 'Loot', craft: 'Craft' } },
   { icon: 'build', name: 'Build', views: { skills: 'Skills', gear: 'Gear', more: 'Details' } },
   { icon: 'tree', name: 'Tree', views: { tree: 'Tree' } },
   { icon: 'numbers', name: 'Numbers', views: { damage: 'Damage', defence: 'Defence', calc: 'Calculator', totals: 'Totals' } },

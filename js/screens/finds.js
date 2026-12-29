@@ -23,7 +23,7 @@ export const ans = (l, bag) =>
   l
     .map((x, i) => {
       const j = app.ACTS.push({ ...x, bag }) - 1;
-      return `<div class="ir${i ? '' : ' best'}"><div>${i ? '' : `<span class="tagb">${x.no ? 'Verdict' : x.later ? 'Best plan' : 'Best'}</span>`}<b>${esc(x.t)}</b>${x.tag ? `<em>${esc(x.tag)}</em>` : ''}<small>${esc(x.d)}</small></div>${x.do && !(bag != null && x.later) ? `<button${i || x.later ? '' : ' class="go"'} data-act="do" data-j="${j}">${esc(x.btn)}</button>` : ''}</div>`;
+      return `<div class="ir${i ? '' : ' best'}"><div>${i ? '' : `<span class="tagb">${x.no ? 'Verdict' : x.later ? 'Best plan' : 'Best'}</span>`}<b>${esc(x.t)}</b>${x.tag ? `<em>${esc(x.tag)}</em>` : ''}<small>${esc(x.d)}</small></div>${x.do && !(bag != null && x.later) ? `<button${i || x.later ? '' : ' class="go"'} data-act="do" data-j="${j}">${esc(x.btn)}</button>` : x.craft ? `<button${i ? '' : ' class="go"'} data-act="craft" data-w="${bag ?? 'found'}">Craft</button>` : ''}</div>`;
     })
     .join('');
 export const solve = (x) =>
@@ -48,10 +48,11 @@ export const label = (x) =>
           : R.item(x.it)?.name || 'Item';
 export const none = (k) =>
   `<p class="sub">${k === 'rune' ? 'Nothing you wear can take this rune yet. Keep it.' : k === 'spirit' ? 'Nothing in this build uses it yet. Keep it, or add an always-on skill first.' : 'No good place for it in this build yet. Keep it, and this answer will change as your build does.'}</p>`;
-const RARITY = ['Normal', 'Magic', 'Rare'];
+export const RARITY = ['Normal', 'Magic', 'Rare'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : /x$/.test(w) ? 'es' : 's'}`;
 // An item with the side of every stat, in the same card as on the Gear screen
-export function card(it) {
+// With edit, each stat can be taken off again
+export function card(it, edit) {
   const x = R.item(it);
   const d = R.dps(x);
   const side = (m) => (m.p === 1 ? 'prefix' : m.p === 0 ? 'suffix' : /^fixed /.test(m.g) ? 'built in' : '');
@@ -59,8 +60,8 @@ export function card(it) {
   const free = [1, 0].map((p) => Math.max(0, Stats.cap(it) - Stats.count(it, p)));
   const open = stats.some((m) => m.p === 2 && !/^fixed /.test(m.g));
   const nums = (it.a || []).map((v, i) => (v ? `${['Armour', 'Evasion', 'Energy Shield', 'Block'][i]} ${v}${i === 3 ? '%' : ''}` : '')).filter(Boolean);
-  return `<article class="slot card1"><p class="lab">${esc([`${it.q == null ? '' : RARITY[it.q] + ' '}${x.type.toLowerCase()}`, it.b && x.base.n !== x.name && x.base.n, it.i && `item level ${it.i}`, it.c && 'corrupted'].filter(Boolean).join(', '))}</p><h3 class="${['', 'm', 'r'][it.q ?? 2]}">${esc(x.name)}</h3>${nums.length ? `<p class="lab">${nums.join(', ')}</p>` : ''}${d ? `<p class="dps">${Math.round(d * 10) / 10} damage per second</p>` : ''}
-<ul>${stats.map((m) => `<li><span>${esc(m.x)}</span><span class="lab">${side(m)}</span></li>`).join('')}</ul>${it.c ? '<p class="lab">Nothing can be added, because it is corrupted</p>' : stats.length && !open && it.q != null ? `<p class="lab">${free[0] + free[1] ? `Room for ${[free[0] && plural(free[0], 'prefix'), free[1] && plural(free[1], 'suffix')].filter(Boolean).join(' and ')}` : 'No room for more stats'}</p>` : ''}</article>`;
+  return `<article class="slot card1"><p class="lab">${esc([it.q == null ? x.type : `${RARITY[it.q]} ${x.type.toLowerCase()}`, it.b && x.base.n !== x.name && x.base.n, it.i && `item level ${it.i}`, it.c && 'corrupted'].filter(Boolean).join(', '))}</p><h3 class="${['', 'm', 'r'][it.q ?? 2]}">${esc(x.name)}</h3>${nums.length ? `<p class="lab">${nums.join(', ')}</p>` : ''}${d ? `<p class="dps">${Math.round(d * 10) / 10} damage per second</p>` : ''}
+<ul>${x.imp.map((l) => `<li><span>${esc(l)}</span><span class="lab">built in</span></li>`).join('')}${stats.map((m, i) => `<li><span>${esc(m.x)}</span><span class="lab">${side(m)}</span>${edit && !/^fixed /.test(m.g) ? `<button class="un" data-act="crdrop" data-i="${i}" aria-label="Remove ${esc(m.x)}">×</button>` : ''}</li>`).join('')}</ul>${it.c ? '<p class="lab">Nothing can be added, because it is corrupted</p>' : stats.length && !open && it.q != null ? `<p class="lab">${free[0] + free[1] ? `Room for ${[free[0] && plural(free[0], 'prefix'), free[1] && plural(free[1], 'suffix')].filter(Boolean).join(' and ')}` : 'No room for more stats'}</p>` : ''}</article>`;
 }
 // Some stats can be a prefix or a suffix. Only the game shows which, so the player says it
 export function askSide(it, where) {
@@ -152,7 +153,7 @@ export function readItem() {
   }
   return cleanItem(Stats.read(it).it);
 }
-const lost = (it) => {
+export const lost = (it) => {
   const l = Stats.read(it).lost;
   return l.length
     ? `<p class="sub">I do not know ${l.length === 1 ? 'this stat' : 'these stats'}, so check the numbers and the spelling: ${esc(l.join('. '))}.</p>`

@@ -11,7 +11,7 @@ if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or u
 if (shots) mkdirSync(shots, { recursive: true });
 const PORT = (+process.env.PORT || 8732) + (part === 'use' ? 1 : 0);
 const URL0 = `http://127.0.0.1:${PORT}/`;
-const VIEWS = ['home', 'now', 'loot', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
+const VIEWS = ['home', 'now', 'loot', 'craft', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
 let server = await serve(PORT);
 const b = await browser(PORT + 614);
 const { run } = b;
@@ -159,6 +159,55 @@ await step('a found item keeps its level, and a side can be chosen', async () =>
   if (it.i !== 66 || it.q !== 2 || it.m.some((m) => m.p === 2)) throw new Error(JSON.stringify(it));
   await view('now');
   if (!(await text('.bag'))) throw new Error('not in the bag');
+  await click('[data-act="unbag"]', 200);
+});
+await step('an item can be crafted on, step by step', async () => {
+  await view('now');
+  await click('.gets [data-k="item"]', 300);
+  const choose = (sel, v) => run(`(()=>{const e=document.querySelector('${sel}');e.value='${v}';e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+  await choose('#f-type', 'Ring');
+  await choose('#f-base', 'Sapphire Ring');
+  await choose('#f-q', '1');
+  await type('#f-ilvl', '66');
+  await type('#f-life', '130');
+  await click('[data-act="judge"]', 300);
+  await click('#ans [data-act="craft"]', 600);
+  if ((await run('location.hash')) !== '#craft') throw new Error('Craft did not open');
+  if (!/Augmentation/.test(await text('#v-craft'))) throw new Error('wrong orb: ' + (await text('#v-craft')).slice(0, 300));
+  const it = () => saved('b.bag.at(-1).it');
+  // Each time: open the first stat, type a wrong number, then a right one
+  for (const orb of ['Regal', 'Exalted']) {
+    await click('#v-craft [data-act="crgot"]:not([data-o^="e|"])', 200);
+    if (shots) await b.shot(`${shots}/craft-${orb}.png`, { captureBeyondViewport: true });
+    const n = (await it()).m.length;
+    await click('[data-act="cradd"]', 200);
+    if (!(await text('#v-craft .err'))) throw new Error('no message for an empty number');
+    for (const e of await run("[...document.querySelectorAll('[id^=cr-n]')].map(e=>e.id)")) {
+      await type('#' + e, '99999', 'input', 50);
+      await click('[data-act="cradd"]', 200);
+      const range = (await text('#v-craft .err')).match(/between ([\d.]+) and/);
+      if (!range) throw new Error('no message for a wrong number');
+      await type('#' + e, range[1], 'input', 50);
+    }
+    await click('[data-act="cradd"]', 400);
+    if ((await it()).m.length !== n + 1) throw new Error('not added: ' + (await text('#v-craft .err')));
+    if (!(await text('#v-craft')).includes(orb)) throw new Error('the next step is not ' + orb);
+  }
+  if ((await it()).q !== 2) throw new Error('not rare');
+  await click('[data-act="crall"]', 200);
+  await click('[data-act="crdrop"]', 300);
+  if ((await it()).m.length !== 2) throw new Error('not removed');
+  await click('#tu', 400);
+  if ((await it()).m.length !== 3 || !(await text('#v-craft .card1'))) throw new Error('not undone');
+  await click('[data-act="crnew"]', 200);
+  await click('#v-craft [data-act="craft"][data-s]', 300);
+  await choose('#cr-q', '2');
+  await click('[data-act="crinfo"]', 200);
+  if (!(await text('#v-craft .err'))) throw new Error('no message for a missing item level');
+  await type('#cr-i', '66');
+  await click('[data-act="crinfo"]', 500);
+  if (await run("!!document.getElementById('cr-i')")) throw new Error('still asks for the item level');
+  await view('now');
   await click('[data-act="unbag"]', 200);
 });
 await step('a skill can be added and removed, and the removal undone', async () => {

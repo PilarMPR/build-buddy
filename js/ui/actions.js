@@ -7,6 +7,7 @@ import { $, copy } from '../core/dom.js';
 import { persist, save } from '../core/store.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
+import { put } from '../screens/craft.js';
 import { finds } from '../screens/loot.js';
 import { Damage } from '../screens/damage-view.js';
 import { sim } from '../screens/damage.js';
@@ -238,9 +239,11 @@ Object.assign(act, {
   },
   side: (d) => {
     const mine = d.w === 'found';
-    const it = mine ? app.found.res : app.B.bag[+d.w].it;
+    const c = d.w === 'craft' && app.craft;
+    const it = mine ? app.found.res : c?.s ? app.B.gear[c.s] : app.B.bag[c ? c.w : +d.w].it;
     const a = Stats.read(it).ask[0];
     const next = Stats.settle(it, a.x, a.opts[+d.o]);
+    if (c) return put(next, 'Saved');
     if (!mine) return change(() => (app.B.bag[+d.w].it = next), 'Saved');
     app.found.res = next;
     finds();
@@ -256,6 +259,8 @@ Object.assign(act, {
     if (!x) return;
     const used = () => {
       if (o.bag != null) app.B.bag.splice(o.bag, 1);
+      // You wear it now, so Craft goes on with it there
+      if (o.bag != null && app.craft?.w === o.bag && x.op === 'gear') app.craft = { b: app.S.cur, s: x.s };
       app.found = null;
     };
     if (x.op === 'pick') return act.igear({ s: x.s, q: x.q });

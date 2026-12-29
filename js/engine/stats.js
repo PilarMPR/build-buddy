@@ -58,6 +58,12 @@ export const Stats = (() => {
     return like ? like.replace(NUM, () => String(s.v[i++][0])) : x;
   }
 
+  // Puts numbers in the places where a line has them
+  const fill = (l, v) => {
+    let i = 0;
+    return l.replace(NUM, () => String(v[i++]));
+  };
+
   const raw = (m) => m.p === 2 && m.g.startsWith('own ');
   const line = (x, fixed) => ({ x, p: 2, g: (fixed ? 'fixed ' : 'own ') + x.slice(0, 70) });
   // Two lines can be one stat, so a side is counted by its groups
@@ -162,5 +168,5 @@ export const Stats = (() => {
     }
     return read(it).it;
   }
-  return { read, settle, line, local, count, cap, shape, tidy };
+  return { read, settle, line, local, count, cap, shape, tidy, fill };
 })();

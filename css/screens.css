@@ -97,7 +97,7 @@
 .nx + .nx {
   border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
-#next em {
+.nx em {
   display: block;
   font-style: normal;
   font-weight: 700;
@@ -132,8 +132,18 @@
 #v-loot .found {
   margin-top: 14px;
 }
-#v-loot .ib h3 {
+#v-loot .ib h3,
+#v-craft .ib h3 {
   margin-top: 12px;
+}
+#v-craft .cror {
+  margin-top: 18px;
+}
+.crn {
+  align-items: end;
+}
+.crn input {
+  width: 130px;
 }
 #n-fits {
   margin-top: 32px;
@@ -298,6 +308,7 @@
 }
 .card1 li .lab {
   flex: none;
+  margin-left: auto;
 }
 .slot ul {
   list-style: none;

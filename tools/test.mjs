@@ -21,6 +21,7 @@ const { Stats } = await import('../js/engine/stats.js');
 const { Ideas } = await import('../js/engine/ideas.js');
 const { Photo } = await import('../js/engine/photo.js');
 const { Loot } = await import('../js/engine/loot.js');
+const { Craft } = await import('../js/engine/craft.js');
 const { cleanItem } = await import('../js/core/clean.js');
 const { evaluate } = await import('../js/calc/formula.js');
 const { buildWorkbook } = await import('../js/calc/export.js');
@@ -345,6 +346,100 @@ await test('loot answers never break, for any build and item', () => {
   return `${n} items: ${Object.entries(seen)
     .map((x) => x.join(' '))
     .join(', ')}`;
+});
+await test('taking a stat off gives the item back as it was', () => {
+  let n = 0;
+  for (const base of G.bases.filter((x) => (x.w || x.a) && x.t !== 'Talisman')) {
+    const a = base.a && [base.a.Armour || 0, base.a.Evasion || 0, base.a.EnergyShield || 0, base.a.BlockChance || 0];
+    const w = base.w && [base.w[0], base.w[1], 0, 0, base.w[3], base.w[2]];
+    let it = typed(`${base.t}|${base.n}`, a ? { a } : { w, d: ((w[0] + w[1]) / 2) * w[4] });
+    const was = structuredClone(it);
+    const stats = [];
+    for (const m of G.mods.filter((z) => Rules.okMod(z, base) && z.t[0][1].split(' / ').some((l) => Stats.local(l, base))))
+      if (!stats.some((z) => z.g === m.g) && stats.length < 6) stats.push({ x: Rules.mid(m.t.at(-1)[1]), p: m.p, g: m.g });
+    for (const s of stats) it = Loot.add(it, s);
+    for (const s of stats.reverse()) it = Loot.drop(it, s);
+    assert.deepEqual([it.m.length, it.h?.length || 0], [0, 0], base.n);
+    (was.a || was.w).forEach((v, i) => assert.ok(Math.abs(v - (it.a || it.w)[i]) <= (was.a ? 3 : 0.01), `${base.n}: ${v} became ${(it.a || it.w)[i]}`));
+    n += stats.length;
+  }
+  return `${n} stats`;
+});
+const at = (b, it) => Loot.place(b, it);
+await test('crafting goes from one orb to the next, and then stops', () => {
+  const b = cyclone();
+  let it = typed('Ring|Sapphire Ring', { q: 0 });
+  const orbs = [];
+  for (let i = 0; i < 12; i++) {
+    const p = Craft.plan(b, it, at(b, it), extras);
+    if (p.stop) {
+      assert.equal(p.stop.t, 'Stop here');
+      break;
+    }
+    orbs.push(p.orb);
+    assert.ok(p.help > 0 && p.help <= p.adds.length);
+    const side = p.adds.filter((o) => Stats.count(it, o.p) >= 3);
+    assert.equal(side.length, 0, 'a stat for a side that is full');
+    if (p.orb === 'Regal Orb') assert.match(p.ess.n, /^(Greater )?Essence of /);
+    const o = p.adds[0];
+    const mid = Craft.fields(o).filter((f) => !f.fixed);
+    const best = Stats.shape(o.x).v.filter((_, k) => !Craft.fields(o)[k].fixed);
+    assert.equal(
+      typeof Craft.land(
+        it,
+        o,
+        mid.map(() => ''),
+      ),
+      'string',
+      'an empty number',
+    );
+    assert.match(
+      Craft.land(
+        it,
+        o,
+        mid.map(() => '99999'),
+      ),
+      /between/,
+    );
+    it = cleanItem(
+      Craft.land(
+        it,
+        o,
+        best.map((v) => String(v[1])),
+      ),
+    );
+    assert.deepEqual(Stats.read(it).lost, []);
+  }
+  assert.deepEqual(orbs, ['Orb of Transmutation', 'Orb of Augmentation', 'Regal Orb', 'Exalted Orb', 'Exalted Orb', 'Exalted Orb']);
+  assert.deepEqual([Stats.count(it, 1), Stats.count(it, 0), it.q], [3, 3, 2]);
+});
+await test('no orbs are spent on an item that cannot be used', () => {
+  const b = cyclone();
+  const say = (it) => Craft.plan(b, it, at(b, it), extras).stop?.t;
+  assert.equal(say(typed('Ring|Sapphire Ring', { c: 1 })), 'Nothing more can be added');
+  assert.equal(say(typed('Two Hand Sword|Hungering Longsword', { w: [160, 270, 0, 0, 1.4, 5], d: 301 })), 'Wait with this one');
+  assert.equal(say(typed(`Wand|${G.bases.find((x) => x.t === 'Wand').n}`)), 'Do not craft on this one');
+});
+await test('crafting never breaks, for any build and item', () => {
+  const seen = {};
+  for (const b of builds.slice(0, 40))
+    for (let i = 0; i < 3; i++) {
+      const base = pick(G.bases.filter((x) => !/Flask|Charm|Jewel/.test(x.t)));
+      const q = rnd(3);
+      const it = { k: 'r', n: `${base.t}|${base.n}`, m: [], r: [], q, i: 1 + rnd(90) };
+      const p = Craft.plan(b, it, at(b, it), extras);
+      const words = p.stop ? p.stop.t + p.stop.d : [p.orb, p.d, p.tip, p.weak, ...p.adds.map((o) => Craft.says(o).join() + Craft.nice(o.x))].join();
+      assert.doesNotMatch(words, /undefined|NaN|null|Infinity/);
+      for (const o of p.adds || [])
+        assert.ok(
+          o.t.every(([l]) => l <= it.i),
+          'a stat this item level cannot have',
+        );
+      seen[p.stop?.t || p.orb] = (seen[p.stop?.t || p.orb] || 0) + 1;
+    }
+  return Object.entries(seen)
+    .map((x) => x.join(' '))
+    .join(', ');
 });
 await test('extra data is complete', () => {
   for (const k of ['corrupted', 'flask', 'charm', 'essences', 'emotions', 'monsters', 'minions', 'areas']) assert.ok(extras[k].length, k);
