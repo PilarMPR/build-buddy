@@ -55,7 +55,7 @@ Copy only what you can really read. Never guess a number, a name or a stat. Use 
 Answer with JSON only, in exactly this shape:
 {"summary":"one short sentence that says what is in the picture",
 "character":{"level":null,"class":null,"subclass":null,"life":null,"armour":null,"evasion":null,"energy_shield":null,"fire":null,"cold":null,"lightning":null,"chaos":null},
-"items":[{"kind":"one of: ${KINDS.join(', ')}","name":"the name on the item","base":"the item type under the name, such as Shortsword","unique":false,"worn":false,"hand":null,"armour":null,"evasion":null,"energy_shield":null,"block":null,"physical":[null,null],"elemental":[[null,null]],"attacks_per_second":null,"crit":null,"level_needed":null,"item_level":null,"rarity":"normal, magic, rare or unique","stats":["+12 to maximum Life"],"built_in":[],"runes":[]}],
+"items":[{"kind":"one of: ${KINDS.join(', ')}","name":"the name on the item","base":"the item type under the name, such as Shortsword","unique":false,"worn":false,"hand":null,"armour":null,"evasion":null,"energy_shield":null,"block":null,"physical":[null,null],"elemental":[[null,null]],"attacks_per_second":null,"crit":null,"level_needed":null,"item_level":null,"rarity":"normal, magic, rare or unique","corrupted":false,"stats":["+12 to maximum Life"],"built_in":[],"runes":[]}],
 "skills":[{"name":"","level":null,"supports":null}],
 "uncut_gems":[{"kind":"skill, support or spirit","level":null}],
 "runes":[""],
@@ -142,6 +142,7 @@ The player's skills so far, only to help you read names: ${b.skills.map((s) => s
     const lvl = Math.round(n0(o.item_level, 0, 100) || 0),
       q = ['normal', 'magic', 'rare'].indexOf(norm(o.rarity));
     if (lvl) it.i = lvl;
+    if (o.corrupted === true) it.c = 1;
     if (q >= 0) it.q = q;
     const fixed = arr(o.built_in).map(norm);
     if (base.w) {

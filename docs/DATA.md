@@ -2,6 +2,8 @@
 
 All of it comes from [Path of Building for Path of Exile 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), for game patch 1.0.1.
 
+One thing is written by hand: what the crafting orbs and essences do, in `js/engine/loot.js`. It follows the in-game texts on poe2db for [orbs](https://poe2db.tw/us/Stackable_Currency) and [essences](https://poe2db.tw/us/Essence), read on 2026-12-29. Those pages do not name a patch. Which stat an essence gives comes from `extras.json`.
+
 | File | What is in it |
 | --- | --- |
 | `gems.json` | Skill and support gems |

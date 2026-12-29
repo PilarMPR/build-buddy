@@ -18,6 +18,7 @@ export function cleanItem(it) {
     if (Array.isArray(it.h) && it.h.length) c.h = stats(it.h); // stats its armour or damage numbers already include
     if (+it.i >= 1) c.i = num(it.i, 1, 100, 1); // item level
     if ([0, 1, 2].includes(it.q)) c.q = it.q; // normal, magic or rare
+    if (it.c) c.c = 1; // corrupted, so nothing can be added
     if (it.b) c.b = 1; // the item type is known, not a guess
   }
   if (it.t) c.t = str(it.t, 60);

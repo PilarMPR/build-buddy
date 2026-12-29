@@ -857,7 +857,7 @@ export const Ideas = (() => {
           ef = !bad.length && old && s[1] === '1' && typeof Damage !== 'undefined' ? Damage.effect(b, { op: 'gear', s, it }) : null,
           up = ef ? ef.p / 100 : d ? mine / d - 1 : 1;
         if (s === 'w1m' && !one && b.gear.w1o) continue;
-        const need = x.own ? [] : news(b, c).filter((z) => z.startsWith(x.name));
+        const need = x.own && !x.known ? [] : news(b, c).filter((z) => z.startsWith(x.name));
         const why = bad.length
           ? `${bad.slice(0, 3).join(', ')} cannot be used with it.`
           : old

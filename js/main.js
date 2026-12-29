@@ -10,13 +10,14 @@ import { Guard } from './engine/defence-engine.js';
 import { Photo } from './engine/photo.js';
 import { Words } from './engine/words.js';
 import { icon } from './ui/icons.js';
-import { all } from './ui/shell.js';
+import { all, view } from './ui/shell.js';
 import { listen } from './ui/events.js';
 import { listenChat } from './ui/ask.js';
 import { markAll, wordBack } from './ui/explain.js';
 import { list } from './screens/look.js';
 import { home, listenHome, openBuild } from './screens/home.js';
-import { hero, now } from './screens/buddy.js';
+import { hero } from './screens/buddy.js';
+import { finds } from './screens/loot.js';
 import { editShot, fillShot, readAnswer } from './screens/photo.js';
 import { showInfo, toggle } from './screens/tree.js';
 import { Tree } from './screens/tree-map.js';
@@ -37,14 +38,16 @@ const refresh = () => {
 Object.assign(act, {
   photo() {
     app.found = null;
-    app.shot = app.shot?.st === 'ask' ? null : { st: 'ask' };
-    now();
+    const move = view() !== 'loot';
+    app.shot = app.shot?.st === 'ask' && !move ? null : { st: 'ask' };
+    if (move) return void (location.hash = 'loot');
+    finds();
   },
   pcopy: () => clip(Photo.PROMPT(app.B, 1), 'Copied. Paste it into Claude with your picture'),
   pread: () => readAnswer($('shot-a').value),
   pshut() {
     app.shot = null;
-    now();
+    finds();
   },
   pfill: fillShot,
   pedit: (d) => editShot(+d.i),

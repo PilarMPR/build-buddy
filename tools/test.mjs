@@ -20,6 +20,7 @@ const { damageSheet, lifeSheet, solve } = await import('../js/calc/sheets.js');
 const { Stats } = await import('../js/engine/stats.js');
 const { Ideas } = await import('../js/engine/ideas.js');
 const { Photo } = await import('../js/engine/photo.js');
+const { Loot } = await import('../js/engine/loot.js');
 const { cleanItem } = await import('../js/core/clean.js');
 const { evaluate } = await import('../js/calc/formula.js');
 const { buildWorkbook } = await import('../js/calc/export.js');
@@ -268,6 +269,82 @@ await test('nothing is offered for a hand that a two hand weapon needs', () => {
     Ideas.item(b, { k: 'r', n: `Wand|${wand.n}`, m: [], r: [] }).every((x) => x.no),
     'a wand does nothing for this build',
   );
+});
+const typed = (n, o, ...m) => cleanItem(Stats.read({ k: 'r', n, t: 'Test', b: 1, i: 66, q: 2, r: [], m: m.map((x) => Stats.line(x)), ...o }).it);
+await test('a found item gets one clear answer', () => {
+  const b = cyclone();
+  b.gear.gloves = typed(
+    'Gloves|Knightly Mitts',
+    { a: [330, 0, 0, 0] },
+    '+130 to maximum Life',
+    '+33% to Fire Resistance',
+    '+33% to Cold Resistance',
+    '+30 to Strength',
+  );
+  const first = (it) => Loot.judge(b, it)[0];
+  assert.match(first(typed('Ring|Sapphire Ring', {}, '+130 to maximum Life', '+33% to Fire Resistance')).t, /^Wear it/);
+  assert.equal(first(typed('Two Hand Sword|Hungering Longsword', { w: [160, 270, 0, 0, 1.4, 5], d: 301 })).t, 'Keep it for later');
+  for (const t of ['Wand', 'Focus', 'Bow', 'Tower Shield']) {
+    const r = Loot.judge(b, typed(`${t}|${G.bases.find((x) => x.t === t).n}`, {}, '+80 to maximum Mana'));
+    assert.deepEqual([r.length, r[0].t], [1, 'Sell it or break it down'], t);
+    assert.match(r[0].d, t === 'Tower Shield' ? /needs both hands/ : /None of your skills need/, t);
+  }
+  const start = typed('Gloves|Knightly Mitts', { q: 1, a: [162, 0, 0, 0] }, '+130 to maximum Life');
+  assert.equal(first(start).t, 'Craft on it');
+  assert.equal(first({ ...start, c: 1 }).t, 'Sell it or break it down', 'a corrupted item cannot be crafted on');
+  assert.equal(
+    first(typed('Gloves|Knightly Mitts', { q: 1, a: [162, 0, 0, 0] }, 'Gain 24 Mana per enemy killed')).t,
+    'Sell it or break it down',
+    'a bad start',
+  );
+});
+await test('adding a stat to a typed item matches the real item', () => {
+  // The same sword and boots, once built from the game data and once typed in as finished numbers
+  const mod = (t, n, re) => {
+    const base = G.base.get(`${t}|${n}`);
+    const m = G.mods.find((z) => Rules.okMod(z, base) && re.test(z.t[0][1]) && !z.t[0][1].includes(' / '));
+    return { x: Rules.mid(m.t.at(-1)[1]), p: m.p, g: m.g };
+  };
+  const S = ['Two Hand Sword', 'Dread Longsword'];
+  const w = G.base.get(S.join('|')).w;
+  let mine = typed(S.join('|'), { w: [w[0], w[1], 0, 0, w[3], w[2]], d: ((w[0] + w[1]) / 2) * w[3] });
+  const real = { k: 'r', n: S.join('|'), m: [], r: [] };
+  for (const re of [/increased Physical Damage$/, /^Adds .* Physical Damage$/i, /increased Attack Speed$/, /^Adds .* Fire Damage$/i]) {
+    const m = mod(...S, re);
+    mine = Loot.add(mine, m);
+    real.m.push(m);
+    const [a, c] = [Rules.dps(Rules.item(mine)), Rules.dps(Rules.item(real))];
+    assert.ok(Math.abs(a / c - 1) < 0.01, `${m.x}: ${a} is not ${c}`);
+  }
+  const N = ['Boots', 'Bulwark Greaves'];
+  let boots = typed(N.join('|'), { a: [G.base.get(N.join('|')).a.Armour, 0, 0, 0] });
+  const plain = { k: 'r', n: N.join('|'), m: [], r: [] };
+  for (const re of [/increased Armour$/, /to Armour$/]) {
+    const m = mod(...N, re);
+    boots = Loot.add(boots, m);
+    plain.m.push(m);
+    assert.ok(Math.abs(boots.a[0] - Guard.piece(plain).Armour) <= 2, `${m.x}: ${boots.a[0]} is not ${Guard.piece(plain).Armour}`);
+  }
+});
+await test('loot answers never break, for any build and item', () => {
+  let n = 0;
+  const seen = {};
+  for (const b of builds.slice(0, 40)) {
+    Loot.look(b, extras);
+    for (let i = 0; i < 5; i++) {
+      const base = pick(G.bases.filter((x) => /Ring|Boots|Sword|Wand|Bow|Helmet|Amulet|Belt|Shield/.test(x.t)));
+      const m = G.mods.filter((z) => Rules.okMod(z, base));
+      const lines = m.length ? [pick(m), pick(m)].flatMap((z) => Rules.mid(z.t[0][1]).split(' / ')) : [];
+      const r = Loot.judge(b, typed(`${base.t}|${base.n}`, { q: rnd(3), i: 1 + rnd(80) }, ...lines));
+      assert.ok(r.length >= 1 && r.length <= 3, `${base.n}: ${r.length} answers`);
+      for (const x of r) assert.doesNotMatch(x.t + x.d, /undefined|NaN|null/);
+      seen[r[0].t.replace(/ in .*/, '')] = (seen[r[0].t.replace(/ in .*/, '')] || 0) + 1;
+      n++;
+    }
+  }
+  return `${n} items: ${Object.entries(seen)
+    .map((x) => x.join(' '))
+    .join(', ')}`;
 });
 await test('extra data is complete', () => {
   for (const k of ['corrupted', 'flask', 'charm', 'essences', 'emotions', 'monsters', 'minions', 'areas']) assert.ok(extras[k].length, k);

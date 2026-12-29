@@ -7,7 +7,7 @@ import { $, copy } from '../core/dom.js';
 import { persist, save } from '../core/store.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
-import { now } from '../screens/buddy.js';
+import { finds } from '../screens/loot.js';
 import { Damage } from '../screens/damage-view.js';
 import { sim } from '../screens/damage.js';
 import { readItem, wantAttr } from '../screens/finds.js';
@@ -186,8 +186,11 @@ Object.assign(act, {
       openPick('bagitem', {});
       return;
     }
+    // Items are answered on the Loot screen
+    const move = k === 'item' && view() !== 'loot';
+    if (k === 'item') app.shot = null;
     app.found =
-      app.found?.k === k
+      app.found?.k === k && !move
         ? null
         : k === 'item'
           ? { k, type: '', res: null }
@@ -202,23 +205,24 @@ Object.assign(act, {
                       : 3
                   : Math.max(k === 'spirit' ? 4 : 1, Math.min(20, R.REQ.filter((r) => r <= app.B.level).length)),
             };
-    now();
+    if (move) return void (location.hash = 'loot');
+    finds();
     if (app.found) $('found').scrollIntoView({ block: 'nearest' });
   },
   lv: (d) => {
     app.found.l = +d.l;
-    now();
+    finds();
   },
   shut() {
     app.found = null;
-    now();
+    finds();
   },
   bag: () => {
     const f = app.found;
     if (!bagRoom()) return;
     change(() => app.B.bag.push(f.k === 'item' ? { k: 'item', it: f.res } : { k: f.k, l: f.l }), 'Saved in your bag');
     app.found = null;
-    now();
+    finds();
   },
   judge() {
     const it = readItem();
@@ -229,7 +233,7 @@ Object.assign(act, {
       app.found.res = it;
       app.found.err = '';
     }
-    now();
+    finds();
     $('ans')?.scrollIntoView({ block: 'nearest' });
   },
   side: (d) => {
@@ -239,7 +243,7 @@ Object.assign(act, {
     const next = Stats.settle(it, a.x, a.opts[+d.o]);
     if (!mine) return change(() => (app.B.bag[+d.w].it = next), 'Saved');
     app.found.res = next;
-    now();
+    finds();
   },
   unbag: (d) => change(() => app.B.bag.splice(+d.i, 1), 'Removed from your bag'),
   nope() {

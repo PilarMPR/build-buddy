@@ -3,6 +3,7 @@ import { app } from '../core/app.js';
 import { cleanItem } from '../core/clean.js';
 import { esc, opts } from '../core/dom.js';
 import { Ideas } from '../engine/ideas.js';
+import { Loot } from '../engine/loot.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
 
@@ -34,7 +35,7 @@ export const solve = (x) =>
         ? Ideas.support(app.B, x.l)
         : x.k === 'rune'
           ? Ideas.rune(app.B, x.n)
-          : Ideas.item(app.B, x.it);
+          : Loot.judge(app.B, x.it);
 export const label = (x) =>
   x.k === 'skill'
     ? `Uncut Skill Gem, level ${x.l}`
@@ -58,8 +59,8 @@ export function card(it) {
   const free = [1, 0].map((p) => Math.max(0, Stats.cap(it) - Stats.count(it, p)));
   const open = stats.some((m) => m.p === 2 && !/^fixed /.test(m.g));
   const nums = (it.a || []).map((v, i) => (v ? `${['Armour', 'Evasion', 'Energy Shield', 'Block'][i]} ${v}${i === 3 ? '%' : ''}` : '')).filter(Boolean);
-  return `<article class="slot card1"><p class="lab">${esc([`${it.q == null ? '' : RARITY[it.q] + ' '}${x.type.toLowerCase()}`, it.b && x.base.n !== x.name && x.base.n, it.i && `item level ${it.i}`].filter(Boolean).join(', '))}</p><h3 class="${['', 'm', 'r'][it.q ?? 2]}">${esc(x.name)}</h3>${nums.length ? `<p class="lab">${nums.join(', ')}</p>` : ''}${d ? `<p class="dps">${Math.round(d * 10) / 10} damage per second</p>` : ''}
-<ul>${stats.map((m) => `<li><span>${esc(m.x)}</span><span class="lab">${side(m)}</span></li>`).join('')}</ul>${stats.length && !open && it.q != null ? `<p class="lab">${free[0] + free[1] ? `Room for ${[free[0] && plural(free[0], 'prefix'), free[1] && plural(free[1], 'suffix')].filter(Boolean).join(' and ')}` : 'No room for more stats'}</p>` : ''}</article>`;
+  return `<article class="slot card1"><p class="lab">${esc([`${it.q == null ? '' : RARITY[it.q] + ' '}${x.type.toLowerCase()}`, it.b && x.base.n !== x.name && x.base.n, it.i && `item level ${it.i}`, it.c && 'corrupted'].filter(Boolean).join(', '))}</p><h3 class="${['', 'm', 'r'][it.q ?? 2]}">${esc(x.name)}</h3>${nums.length ? `<p class="lab">${nums.join(', ')}</p>` : ''}${d ? `<p class="dps">${Math.round(d * 10) / 10} damage per second</p>` : ''}
+<ul>${stats.map((m) => `<li><span>${esc(m.x)}</span><span class="lab">${side(m)}</span></li>`).join('')}</ul>${it.c ? '<p class="lab">Nothing can be added, because it is corrupted</p>' : stats.length && !open && it.q != null ? `<p class="lab">${free[0] + free[1] ? `Room for ${[free[0] && plural(free[0], 'prefix'), free[1] && plural(free[1], 'suffix')].filter(Boolean).join(' and ')}` : 'No room for more stats'}</p>` : ''}</article>`;
 }
 // Some stats can be a prefix or a suffix. Only the game shows which, so the player says it
 export function askSide(it, where) {
@@ -140,6 +141,7 @@ export function readItem() {
   if (own) Object.assign(it, { n: t + '|' + own.n, b: 1 });
   if (val('ilvl') >= 1) it.i = Math.min(100, Math.round(val('ilvl')));
   if (/^[012]$/.test(app.found.q ?? '')) it.q = +app.found.q;
+  if (app.found.c) it.c = 1;
   for (const [k, , x] of FIELDS) if (val(k)) it.m.push(Stats.line(x.replace('+#', (val(k) < 0 ? '' : '+') + val(k)).replace('#', val(k))));
   for (const l of String(app.found.more || '').split('\n')) {
     const x = Stats.tidy(l).slice(0, 200);
@@ -190,9 +192,9 @@ export function panel() {
                 FIELDS.filter((x) => x[0] !== 'mov' || f.type === 'Boots')
                   .map((x) => inp(x[0], x[1]))
                   .join('')
-          }<label class="lab all">Other stats, one on each line<textarea id="f-more" data-fk="more" rows="3" maxlength="1500" placeholder="12% increased Rarity of Items found">${esc(f.more || '')}</textarea></label>`
+          }<label class="lab all">Other stats, one on each line<textarea id="f-more" data-fk="more" rows="3" maxlength="1500" placeholder="For example: 12% increased Rarity of Items found">${esc(f.more || '')}</textarea></label><label class="ck all"><input type="checkbox" id="f-c" data-fk="c"${f.c ? ' checked' : ''}><span>It is corrupted</span></label>`
         : ''
-    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${card(f.res)}${askSide(f.res, 'found')}${lost(f.res)}${ans(Ideas.item(app.B, f.res)) || none('item')}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
+    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${card(f.res)}${askSide(f.res, 'found')}${lost(f.res)}${ans(Loot.judge(app.B, f.res)) || none('item')}${f.res.q == null || !f.res.i ? '<p class="sub">Fill in the rarity and item level too, and I can say if it is worth crafting on.</p>' : ''}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
   const lv = f.k === 'support' ? [1, 2, 3, 4, 5] : Array.from({ length: f.k === 'spirit' ? 17 : 20 }, (_, i) => i + (f.k === 'spirit' ? 4 : 1)),
     a = solve(f);
   return `<div class="found" id="found"><h3>${f.k === 'support' ? 'Uncut Support Gem' : f.k === 'spirit' ? 'Uncut Spirit Gem' : 'Uncut Skill Gem'}</h3><p class="lab">Which level is on it?</p><div class="lvls">${lv.map((l) => `<button data-act="lv" data-l="${l}" aria-pressed="${l === f.l}">${l}</button>`).join('')}</div><div id="ans" role="status">${ans(a) || none(f.k)}</div><div class="row"><button data-act="bag">Keep it in my bag</button><button data-act="shut">Close</button></div></div>`;

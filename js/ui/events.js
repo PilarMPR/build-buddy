@@ -7,7 +7,7 @@ import { $, copy, num } from '../core/dom.js';
 import { save } from '../core/store.js';
 import { Rules } from '../engine/rules.js';
 import { Story } from '../engine/story.js';
-import { now } from '../screens/buddy.js';
+import { finds } from '../screens/loot.js';
 import { sim } from '../screens/damage.js';
 import { openBuild } from '../screens/home.js';
 import { picker } from '../screens/more.js';
@@ -133,7 +133,7 @@ export function listen() {
       if (d.pk === 'on') r.on = t.checked;
       else if (d.pk === 'l') r.l = num(t.value, 1, 40, r.l);
       else if (d.pk === 'to') r.to = t.value;
-      now();
+      finds();
       keep();
     } else if (y === 'b-cls') {
       const had = app.B.tree.length;
@@ -237,12 +237,12 @@ export function listen() {
       });
       keep();
     } else if (app.found && d.fk) {
-      app.found[d.fk] = t.value;
+      app.found[d.fk] = t.type === 'checkbox' ? t.checked : t.value;
       if (d.fk === 'type') {
         app.found.base = '';
         app.found.res = null;
         app.found.err = '';
-        now();
+        finds();
         keep();
       }
     }

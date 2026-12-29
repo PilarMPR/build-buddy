@@ -325,6 +325,7 @@ export const Rules = (() => {
       ? {
           name: it.t || base.n,
           own: !!it.t,
+          known: !it.t || !!it.b, // is the item type certain, so its level and attribute needs count
           shown: it.d || 0,
           type: base.t,
           base,
@@ -528,10 +529,11 @@ export const Rules = (() => {
     }
     for (const sl of SLOTS) {
       const x = item(b.gear[sl.id]);
-      if (!x?.base || x.own) continue;
+      if (!x?.base || (x.own && !x.known)) continue;
       const k = mart(x.type) ? (has(b, 'Manifold Master') ? 0.8 : 1) * (has(b, "Giant's Blood") ? 3 : 1) : 1,
+        less = x.own ? x.lines.reduce((t, l) => t + (+l.match(/^([\d.]+)% reduced Attribute Requirements$/i)?.[1] || 0), 0) : 0,
         B = x.base;
-      for (const a of 'sdi') want(a, Math.ceil((B['r' + a] || 0) * k), x.name);
+      for (const a of 'sdi') want(a, Math.ceil((B['r' + a] || 0) * k * (1 - less / 100)), x.name);
       const l = Math.max(B.rl || 0, x.u?.l || 0);
       if (l > b.level) out.push(`${x.name} needs character level ${l}.`);
     }

@@ -129,6 +129,12 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: 10px 44px;
 }
+#v-loot .found {
+  margin-top: 14px;
+}
+#v-loot .ib h3 {
+  margin-top: 12px;
+}
 #n-fits {
   margin-top: 32px;
 }

@@ -8,7 +8,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 - Version 1.1.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It is the parchment and crimson look on top of 1.0.0.
 - All checks passed on the released files.
-- Looting and crafting: the owner approved the plan below. **Part 1 is built on the `loot-craft` branch and is not live.** The Loot and Craft screens have a mock-up and are not built.
+- Looting and crafting: the owner approved the plan below. **Parts 1 and 2, with the Loot screen, are built on the `loot-craft` branch and are not live.** Craft has a mock-up and is not built.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
 - Never tested on a real phone, in Safari, or with a screen reader.
 
@@ -60,7 +60,7 @@ Still missing: how likely each stat is, and prices. The data has no chances, so 
 **In the code**
 
 - `js/engine/stats.js` matches typed and photo stats to their real side and group. It tries all lines together, and asks the player when the data allows more than one answer. On random items that is about 1 line in 20.
-- Item fields, all through `cleanItem()`: `i` item level, `q` rarity (0 normal, 1 magic, 2 rare), `b` the item type is known and not a guess, `h` stats that the armour or damage numbers already include. Never add `h` to the totals, or they count twice.
+- Item fields, all through `cleanItem()`: `i` item level, `q` rarity (0 normal, 1 magic, 2 rare), `b` the item type is known and not a guess, `c` corrupted, `h` stats that the armour or damage numbers already include. Never add `h` to the totals, or they count twice.
 - A stat with `p: 2` has no side. Its group starts with `own` when it is not matched, and with `fixed` when it comes with the item type, a rune or a corruption.
 - One stat can be two lines with the same group, so count places with `Stats.count()`, not by lines.
 - Items saved before part 1 are not matched yet. Run `Stats.read()` on them when Craft opens one.
@@ -100,15 +100,17 @@ Still missing: how likely each stat is, and prices. The data has no chances, so 
 Two new parts beside Buddy, as `loot` and `craft` views in the Buddy tab, so the bottom bar keeps five tabs.
 
 1. **Items the app can craft with:** save the item level, and match typed stats to their real side and group. **Built.**
-2. **Loot:** a list of what to look for with this build. After reading an item, one answer: wear it, keep it for later, craft on it, or sell or break it down. No prices.
+2. **Loot:** a list of what to look for with this build. After reading an item, one answer: wear it, keep it for later, craft on it, or sell or break it down. No prices. **Built.**
 3. **Craft:** show the free prefix and suffix places, the stats that can still land ordered by worth to this build, and one next step with its risk. Counting is fine, such as "6 of 14 possible stats help you", but it is not a chance and must not read like one.
 4. **Loot filter file:** later, and only to highlight. It should not hide anything.
 
-Next step: build part 2, then part 3.
+Next step: build part 3. In `js/engine/loot.js`, `Loot.adds()` already lists every stat that can still go on an item, ranked by real damage and toughness, and `Loot.add()` puts one on, also on typed items. The "Craft on it" answers have no button yet: give them one that opens Craft.
+
+"Craft on it" is strict on purpose: at least half of the item's stats must help, and it must beat what is worn after a few average stats that help. Without that, nearly every plain item got it.
 
 New screens must look like the ones that exist. Use `card()` in `js/screens/finds.js` for the item, `.ir` rows with a `.tagb` label for answers, and `.nx` rows with a blue effect line for stats. No large crimson blocks, and no dashed boxes for free places: a first mock-up had both and was turned down.
 
-Suggested, waiting for a yes: "Weapon or armour" and "Read a photo" on Buddy open Loot, so item answers live in one place.
+"Weapon or armour" and "Read a photo" on Buddy open Loot, so item answers live in one place. Gems, runes and unique items stay on Buddy.
 
 ## Suggested, waiting for a yes
 

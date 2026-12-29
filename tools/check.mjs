@@ -11,7 +11,7 @@ if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or u
 if (shots) mkdirSync(shots, { recursive: true });
 const PORT = (+process.env.PORT || 8732) + (part === 'use' ? 1 : 0);
 const URL0 = `http://127.0.0.1:${PORT}/`;
-const VIEWS = ['home', 'now', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
+const VIEWS = ['home', 'now', 'loot', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
 let server = await serve(PORT);
 const b = await browser(PORT + 614);
 const { run } = b;
@@ -134,14 +134,15 @@ for (const t of ['dark', 'light'])
 
 await step('every kind of find opens, and shuts', async () => {
   await view('now');
-  for (const k of ['skill', 'support', 'spirit', 'rune', 'item', 'uni', 'level']) {
+  for (const k of ['skill', 'support', 'spirit', 'rune', 'uni', 'level']) {
     await click(`.gets [data-k="${k}"]`);
     if (!(await run("!!document.querySelector('#found,.found,#v-now [data-fk]')")) && k !== 'level') throw new Error('nothing opened for ' + k);
   }
 });
 await step('a found item keeps its level, and a side can be chosen', async () => {
   await view('now');
-  await click('.gets [data-k="item"]');
+  await click('.gets [data-k="item"]', 300);
+  if ((await run('location.hash')) !== '#loot') throw new Error('Loot did not open');
   const choose = (id, v) => run(`(()=>{const e=document.getElementById('${id}');e.value='${v}';e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
   await choose('f-type', 'Ring');
   await choose('f-base', 'Iron Ring');
@@ -156,6 +157,8 @@ await step('a found item keeps its level, and a side can be chosen', async () =>
   await click('[data-act="bag"]', 200);
   const it = await saved('b.bag.at(-1).it');
   if (it.i !== 66 || it.q !== 2 || it.m.some((m) => m.p === 2)) throw new Error(JSON.stringify(it));
+  await view('now');
+  if (!(await text('.bag'))) throw new Error('not in the bag');
   await click('[data-act="unbag"]', 200);
 });
 await step('a skill can be added and removed, and the removal undone', async () => {
@@ -250,7 +253,8 @@ await step('questions are answered', async () => {
 });
 await step('a pasted photo answer fills in the build', async () => {
   await view('now');
-  await click('[data-act="photo"]');
+  await click('[data-act="photo"]', 300);
+  if ((await run('location.hash')) !== '#loot') throw new Error('Loot did not open');
   if (shots) await b.shot(`${shots}/photo.png`);
   await type('#shot-a', 'not an answer');
   await click('[data-act="pread"]');

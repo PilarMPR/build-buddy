@@ -9,7 +9,6 @@ import { Damage } from './damage-view.js';
 import { Tree } from './tree-map.js';
 import { ans, askSide, label, none, panel, solve } from './finds.js';
 import { ideas } from './ideas.js';
-import { photoBox } from './photo.js';
 import { stepNow } from './story.js';
 import { icon } from '../ui/icons.js';
 import { view } from '../ui/shell.js';
@@ -90,13 +89,13 @@ export function hero(show) {
 
 export function now() {
   if (view() !== 'now') return;
-  const { B, found, shot } = app;
+  const { B, found } = app;
   const s = stepNow();
   $('v-now').innerHTML = `<h2>What did you just get?</h2>
 <div class="gets">${FINDS.map(
     ([k, t]) =>
-      `<button data-act="${k === 'photo' ? 'photo' : 'got'}" data-k="${k}" aria-pressed="${k === 'photo' ? !!shot : found?.k === k}">${icon(k)}<span>${t}</span></button>`,
-  ).join('')}</div>${photoBox()}${panel()}
+      `<button data-act="${k === 'photo' ? 'photo' : 'got'}" data-k="${k}" aria-pressed="${found?.k === k && k !== 'item'}">${icon(k)}<span>${t}</span></button>`,
+  ).join('')}</div>${found?.k === 'item' ? '' : panel()}
 ${s ? `<h2>Next in the story</h2><div class="ir"><div><b>${esc(s.t)}</b><em>act ${esc(s.a)}, around level ${s.l}</em><small>${esc(s.d)}</small></div><button data-act="step" data-i="${s.i}">Done</button></div>` : ''}
 <h2>My bag</h2>${
     B.bag.length

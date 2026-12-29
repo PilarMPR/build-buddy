@@ -15,6 +15,7 @@ It runs in the browser on a phone or computer. There is no account, and once it 
 ## What it does
 
 - **Buddy:** pick the gem, rune or item you found and see its best use, then what to do next.
+- **Loot:** read an item from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. It also lists what to look for.
 - **Build:** skills, supports and gear, with a warning when two things do not work together.
 - **Tree:** search the whole passive tree, and take or undo points.
 - **Numbers:** a damage, life and resistance calculator you can change, and save as an Excel file with working formulas.
@@ -26,9 +27,8 @@ Game data is for patch 1.0.1. The numbers are estimates that use the average rol
 
 ## Planned
 
-These are not in the app yet:
+This is not in the app yet:
 
-- **Looting:** what to look for with your build, and whether to wear, keep, craft on or sell what you find.
 - **Crafting:** which stats can still go on an item, and a good next step for your build.
 
 ## Your builds are saved on your device
@@ -79,7 +79,7 @@ Then open http://127.0.0.1:8080.
 Before you publish a change:
 
 ```
-node tools/test.mjs     # the numbers, 1 second
+node tools/test.mjs     # the numbers, about 10 seconds
 node tools/check.mjs    # the whole app in Chrome or Edge, about a minute
 node tools/stamp.mjs    # tells phones there is a new version
 ```
