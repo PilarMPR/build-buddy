@@ -62,7 +62,8 @@ function go() {
   if (jobs.length) timer = setTimeout(go);
 }
 // The answer as HTML now, or a line that is replaced when it is ready
-export function later(id, make, draw) {
+// "wait" is the text of that line, for places too small for a paragraph
+export function later(id, make, draw, wait) {
   fresh();
   if (known.rows.has(id)) return show(id, draw);
   if (!until) {
@@ -72,7 +73,7 @@ export function later(id, make, draw) {
   if (performance.now() < until && work(id, make, until)) return show(id, draw);
   jobs.push({ n: ++count, id, make, draw });
   timer ||= setTimeout(go);
-  return `<p class="sub" data-job="${count}">Working it out.</p>`;
+  return wait ? `<span class="lab" data-job="${count}">${wait}</span>` : `<p class="sub" data-job="${count}">Working it out.</p>`;
 }
 // The answer right away, for the one item that is open
 export function atOnce(id, make) {

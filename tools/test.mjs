@@ -29,7 +29,7 @@ const { Plan } = await import('../js/engine/plan.js');
 const { Buddy } = await import('../js/engine/answers.js');
 const { cleanItem } = await import('../js/core/clean.js');
 const { Pob } = await import('../js/engine/pob.js');
-const { ITEMS, pack, xmlOf } = await import('./pobcode.mjs');
+const { ITEMS, heavy, pack, xmlOf } = await import('./pobcode.mjs');
 const { evaluate } = await import('../js/calc/formula.js');
 const { buildWorkbook } = await import('../js/calc/export.js');
 Rules.load(json('gems'), json('tree'), json('items'));
@@ -713,6 +713,58 @@ await test('bad and hostile Path of Building codes are turned down quickly', asy
   // The file itself, and a code with line breaks, work too
   assert.equal((await Pob.read(good)).b.cls, 'Duelist');
   assert.equal((await Pob.read(zip.replace(/(.{76})/g, '$1\n'))).b.cls, 'Duelist');
+});
+await test('small codes that try to keep the page busy are read quickly', async () => {
+  const xml = (items = '', skills = '') =>
+    `<PathOfBuilding2><Build level="90" className="Witch" ascendClassName="Lich"/><Skills>${skills}</Skills><Items>${items}</Items></PathOfBuilding2>`;
+  const ring = (lines, slots = 1) => xml(`<Item id="1">Rarity: RARE\nX\nAmethyst Ring\n${lines}</Item>${'<Slot name="Ring 1" itemId="1"/>'.repeat(slots)}`);
+  const life = 'Implicits: 0\n' + '+15 to maximum Life\n'.repeat(500);
+  const slow = {
+    spaces: ' '.repeat(3e6) + 'x',
+    'a row full of colons': ring('Selected ' + ':'.repeat(2e5) + '\u2028x'),
+    'one item in many places': ring(life, 2e4),
+    'one item in places the app does not have': ring(life, 2e4).replaceAll('Ring 1', 'Ring 9'),
+    'many different items': xml(
+      Array.from(
+        { length: 2e4 },
+        (_, i) => `<Item id="${i + 1}">Rarity: RARE\nX\nAmethyst Ring\n${life.slice(0, 400)}</Item><Slot name="Odd" itemId="${i + 1}"/>`,
+      ).join(''),
+    ),
+    'many passives on an item': ring('Implicits: 0\n' + 'Allocates zz\n'.repeat(2e4)),
+    'many runes': ring('Rune: zz\n'.repeat(2e4)),
+    'many stats': ring('Implicits: 0\n' + '+15 to maximum Life\n'.repeat(5e4)),
+    'a very long name': ring('').replace('RARE\nX', 'MAGIC\n' + 'a '.repeat(1e6)),
+    'many unknown gems': xml('', '<Skill>' + '<Gem nameSpec="zz"/>'.repeat(5e4) + '</Skill>'),
+    'many gems in one skill': xml('', '<Skill>' + '<Gem nameSpec="Arc"/><Gem nameSpec="Rage I"/>'.repeat(2e4) + '</Skill>'),
+    'many decimals': ring('Implicits: 0\n+(1.' + '1'.repeat(150) + '-2) to maximum Life\n'),
+  };
+  for (const [k, v] of Object.entries(slow)) {
+    const code = await pack(v);
+    const t = performance.now();
+    // Reading it or turning it down are both fine. Anything else is a fault in the app
+    await Pob.read(code).then(
+      (got) => clean(got.b),
+      (e) => assert.ok(e instanceof Pob.PobError, `${k}: ${e.stack}`),
+    );
+    const ms = performance.now() - t;
+    assert.ok(ms < 1500, `${k} took ${Math.round(ms)} ms`);
+  }
+});
+test('a build made to be slow is cut to a size the app can handle', () => {
+  const b = clean(heavy(Rules));
+  assert.ok(b.skills.length > 30 && b.tree.length > 300);
+  for (const it of Object.values(b.gear)) for (const m of [...(it.m || []), ...(it.h || [])]) assert.ok(m.x.split(' / ').length <= 4);
+  // Real stats stay whole
+  for (const m of Rules.G.mods) for (const t of m.t) assert.ok(t[1].split(' / ').length <= 4 && t[1].length <= 300, t[1]);
+  // What a part gives is the same with the shared starting point of a table
+  const c = cyclone();
+  for (const x of [
+    { op: 'gear', s: 'ring1', it: null },
+    { op: 'skill', old: c.skills[1].n, n: null },
+  ])
+    assert.deepEqual(Plan.gives(c, x, -1, Plan.basis(c)), Plan.gives(c, x));
+  assert.equal(fromCode('BUILD1:' + 'A'.repeat(5e5)), null);
+  assert.ok(fromCode(toCode(cyclone())));
 });
 test('extra data is complete', () => {
   for (const k of ['corrupted', 'flask', 'charm', 'essences', 'emotions', 'monsters', 'minions', 'areas']) assert.ok(extras[k].length, k);

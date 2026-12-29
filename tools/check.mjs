@@ -5,7 +5,7 @@
 import { mkdirSync } from 'node:fs';
 import { serve } from './serve.mjs';
 import { browser, wait } from './browser.mjs';
-import { pack, xmlOf } from './pobcode.mjs';
+import { heavy, pack, xmlOf } from './pobcode.mjs';
 
 const [part = 'all', shots] = process.argv.slice(2);
 if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or use, or nothing for everything');
@@ -559,7 +559,7 @@ await step('builds can be switched, copied, compared and deleted', async () => {
   await click('#tu', 300);
   return (await cards()) === n + 1 && (await saved('s.cur')) === other;
 });
-await step('shared links open, repeat links do not pile up, broken ones say so', async () => {
+await step('shared links ask first, repeat links do not pile up, broken ones say so', async () => {
   const count = () => run("Object.keys(JSON.parse(localStorage.getItem('build-buddy-1')).list).length");
   await view('home', 200);
   await click('[data-act="bcode"]', 200);
@@ -573,10 +573,50 @@ await step('shared links open, repeat links do not pile up, broken ones say so',
   await type('#b-lvl', '44', 'change');
   await run('location.hash=' + JSON.stringify(link.slice(link.indexOf('#'))));
   await wait(300);
-  if ((await count()) !== n + 1) throw new Error('a different version was ignored');
+  if ((await count()) !== n) throw new Error('saved without asking');
+  if (!(await text('#cd-s')).includes('level ')) throw new Error('does not say what is in the link');
+  await click('#cd-x');
+  if ((await count()) !== n) throw new Error('saved after a no');
+  await run('location.hash=' + JSON.stringify(link.slice(link.indexOf('#'))));
+  await wait(300);
+  await click('#cd-ok', 300);
+  if ((await count()) !== n + 1 || (await run('location.hash')) !== '#plan') throw new Error('not added after a yes');
+  await run("location.hash='#b='+'A'.repeat(500000)");
+  await wait(300);
+  if ((await count()) !== n + 1 || (await run("document.getElementById('cd').open"))) throw new Error('took a link that is far too long');
   await run("location.hash='#b=zzz'");
   await wait(300);
   return (await text('#toast')).includes('not complete');
+});
+await step('a build made to be slow leaves the page usable', async () => {
+  const before = await run("localStorage.getItem('build-buddy-1')");
+  await run(
+    `Promise.all([import('./js/engine/rules.js'),import('./js/core/clean.js')]).then(([r,c])=>{const s=JSON.parse(localStorage.getItem('build-buddy-1'));s.list.heavy={...c.clean((${heavy})(r.Rules)),at:1};s.cur='heavy';localStorage.setItem('build-buddy-1',JSON.stringify(s))})`,
+  );
+  await run("location.hash='plan'");
+  await b.send('Page.reload');
+  await wait(800);
+  // The longest time without an answer, while the numbers are still coming in
+  let worst = 0;
+  for (const part of ['skills', 'gear', 'points']) {
+    let t = Date.now();
+    await run(`document.querySelector('[data-act="ppart"][data-v="${part}"]').click()`);
+    worst = Math.max(worst, Date.now() - t);
+    for (let i = 0; i < 12; i++) {
+      t = Date.now();
+      await run('1');
+      worst = Math.max(worst, Date.now() - t);
+      await wait(60);
+    }
+  }
+  if (worst > 2000) throw new Error(`no answer for ${worst} ms`);
+  await view('home', 300);
+  await click('[data-act="del"][data-id="heavy"]', 300);
+  if (await saved('s.list.heavy')) throw new Error('could not be deleted');
+  await run(`localStorage.setItem('build-buddy-1',${JSON.stringify(before)})`);
+  await b.send('Page.reload');
+  await wait(1500);
+  return true;
 });
 await step('another tab never erases builds, and unreadable ones are kept', async () => {
   await run(

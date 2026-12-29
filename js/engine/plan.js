@@ -281,8 +281,12 @@ export const Plan = (() => {
   }
 
   // What one part gives: the build now against the build without it
-  function gives(b, x, i = -1) {
-    const from = start(b, i);
+  // "from" is what basis() gave for the same build, so a table works that out once and not for every row
+  const basis = (b, i = -1, m) => {
+    const at = i >= 0 && dps(b, i) ? i : (m ?? main(b));
+    return { at, dmg: dps(b, at), tough: tough(b) };
+  };
+  function gives(b, x, i = -1, from = basis(b, i)) {
     const c = apply(b, x);
     if (!c) return { dmg: 0, tough: 0 };
     const gone = x.op === 'skill' ? b.skills.findIndex((s) => s.n === x.old) : -1;
@@ -373,6 +377,7 @@ export const Plan = (() => {
     options: (...a) => all(optionsSteps(...a)),
     best: (...a) => all(bestSteps(...a)),
     gives,
+    basis,
     rooms,
     slots,
     dps,

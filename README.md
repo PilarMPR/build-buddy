@@ -44,7 +44,7 @@ Builds save automatically in the browser you use, and are not sent anywhere. The
 
 You can lose them if you clear the site's data, use a private window, or the device runs very low on space. Safari on iPhone can also delete them after about a week without a visit, unless you add the app to the Home Screen.
 
-For a backup, or to move a build to another device, press **Share** on its card and keep the link. The link includes the build's notes.
+For a backup, or to move a build to another device, press **Share** on its card and keep the link. The link includes the build's notes. Opening a link shows what is in it and asks before adding the build.
 
 ## Put it on your phone
 

@@ -1,7 +1,7 @@
 // Start here. Loads the game data, then the saved builds, then draws the first screen.
 import { act, app } from './core/app.js';
 import { $ } from './core/dom.js';
-import { clip, start, toast } from './core/change.js';
+import { clip, offer, toast } from './core/change.js';
 import { fromCode, toCode } from './core/clean.js';
 import { KEY, load, persist, sync } from './core/store.js';
 import { Rules } from './engine/rules.js';
@@ -59,23 +59,18 @@ Object.assign(act, {
   again: () => location.reload(),
 });
 
-// A link that ends in #b=code opens a copy of that build
+// A link that ends in #b=code offers a copy of that build
 function openShared() {
   if (!location.hash.startsWith('#b=')) return false;
   const b = fromCode(location.hash);
-  history.replaceState(null, '', b ? '#plan' : '#home');
-  if (!b) {
-    all();
-    toast('That link is not complete. Ask for it again');
-    return true;
-  }
-  const code = toCode(b);
-  const have = Object.keys(app.S.list).find((id) => toCode(app.S.list[id]) === code);
-  if (have) {
-    openBuild(have);
-    all();
-  } else start(b);
-  toast(have ? 'You already have this build' : `Added ${b.name} to your builds`);
+  const code = b && toCode(b);
+  const have = b && Object.keys(app.S.list).find((id) => toCode(app.S.list[id]) === code);
+  history.replaceState(null, '', have ? '#plan' : '#home');
+  if (have) openBuild(have);
+  all();
+  if (have) toast('You already have this build');
+  else if (b) offer(b);
+  else toast('That link is not complete. Ask for it again');
   return true;
 }
 

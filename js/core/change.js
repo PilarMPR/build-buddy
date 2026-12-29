@@ -113,6 +113,25 @@ export function code(title, sub, val, load) {
   $('cd').showModal();
   val ? $('cd-v').select() : $('cd-v').focus();
 }
+// A link can come from anyone, so nothing is saved before the player says yes
+export function offer(b) {
+  code('Add this build?', '', '', false);
+  const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`;
+  $('cd-s').textContent =
+    `This link holds "${b.name}": level ${b.level} ${b.sub}, with ${n(b.skills.length, 'skill')}, ${n(Object.keys(b.gear).length, 'item')} and ${n(b.tree.length, 'passive')}. It becomes a new build and changes none of yours.`;
+  $('cd-v').hidden = true;
+  $('cd-r').innerHTML = '<button class="go" id="cd-ok">Add this build</button>';
+  $('cd-r').hidden = false;
+  $('cd-ok').onclick = () => {
+    $('cd').close();
+    start(b);
+    location.hash = 'plan';
+    toast(`Added ${b.name} to your builds`);
+  };
+  $('cd-ok').focus();
+  // The page behind the window waits while it is open
+  $('cd').addEventListener('close', all, { once: true });
+}
 export async function clip(t, ok) {
   try {
     await navigator.clipboard.writeText(t);

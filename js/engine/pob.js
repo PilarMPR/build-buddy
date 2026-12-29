@@ -9,6 +9,8 @@ export const Pob = (() => {
   const CODE_MAX = 2e6;
   const TEXT_MAX = 12e6;
   const TAGS_MAX = 60000;
+  // Far more than a real build has. Without these a small code could keep the page busy for minutes
+  const MOST = { rows: 200, row: 600, lines: 30, runes: 12, ids: 50000, groups: 200, gems: 60, slots: 100, sockets: 60 };
   // Problems the player can do something about. The page shows their text as it is
   class PobError extends Error {}
   const fail = (t) => {
@@ -116,13 +118,31 @@ export const Pob = (() => {
 
   const kid = (el, tag) => el?.kids.find((k) => k.tag === tag);
   const kids = (el, tag) => el?.kids.filter((k) => k.tag === tag) || [];
-  const ids = (t) => (String(t || '').match(/\d+/g) || []).map(Number);
+  const ids = (t) =>
+    (
+      String(t || '')
+        .slice(0, MOST.ids)
+        .match(/\d+/g) || []
+    ).map(Number);
   const norm = (t) =>
     String(t || '')
       .toLowerCase()
       .replace(/[’']/g, '')
       .replace(/[^a-z0-9]+/g, ' ')
       .trim();
+  // Finds things by name without looking through all of them each time. The first one of a name counts
+  const byName = (all) => {
+    let m;
+    return (t) => {
+      if (!m) {
+        m = new Map();
+        for (const x of all()) if (!m.has(norm(x.n))) m.set(norm(x.n), x);
+      }
+      return m.get(norm(t));
+    };
+  };
+  const gemOf = byName(() => G.gems);
+  const bigOf = byName(() => [...G.node.values()].filter((z) => z.t === 'big' && !z.a));
   const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
   const list = (l, most = 4) => l.slice(0, most).join(', ') + (l.length > most ? ` and ${l.length - most} more` : '');
   // A code can hold several versions of a build. The one that is open in Path of Building is used
@@ -151,7 +171,7 @@ export const Pob = (() => {
   };
   // Its own lines about an item, which are not stats
   const INFO =
-    /^(Rarity|Unique ID|League|Unreleased|Crafted|Prefix|Suffix|Catalyst|CatalystQuality|Cluster Jewel .*|Talisman Tier|Item Level|Item Class|Version|Selected .*|Base Variant|Base Type Id|Variant|Has Alt .*|Allow Duplicate Variants|Quality|Sockets|Rune|LevelReq|Radius|Limited to|Requires Class.*|Charm Slots|Spirit|Armour|Evasion|Energy Shield|Runic Ward): ?(.*)$/;
+    /^(Rarity|Unique ID|League|Unreleased|Crafted|Prefix|Suffix|Catalyst|CatalystQuality|Cluster Jewel [^:]*|Talisman Tier|Item Level|Item Class|Version|Selected [^:]*|Base Variant|Base Type Id|Variant|Has Alt [^:]*|Allow Duplicate Variants|Quality|Sockets|Rune|LevelReq|Radius|Limited to|Requires Class[^:]*|Charm Slots|Spirit|Armour|Evasion|Energy Shield|Runic Ward): ?(.*)$/;
   const STATE = /^(Corrupted|Twice Corrupted|Mirrored|Sanctified|Split|Unidentified|Requires Class .+)$/;
 
   // "{range:0.5}+(10-20) to maximum Life" is a roll half way between 10 and 20
@@ -162,7 +182,7 @@ export const Pob = (() => {
       const r = at.length > 1 ? at[i++] : at[0];
       const v = +a + (Number.isFinite(r) ? r : 0.5) * (b - a);
       const dot = Math.max(...[a, b].map((z) => z.split('.')[1]?.length || 0));
-      return String(+v.toFixed(dot));
+      return String(+v.toFixed(Math.min(dot, 4)));
     });
   }
   const sum = (lines, re) => lines.reduce((t, l) => t + (+l.match(re)?.[1] || 0), 0);
@@ -187,9 +207,10 @@ export const Pob = (() => {
   // One item from its text. Gives back the item, or its name when the app does not know it
   function item(text) {
     const rows = text
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
+      .split('\n', MOST.rows * 2)
+      .map((l) => l.trim().slice(0, MOST.row))
+      .filter(Boolean)
+      .slice(0, MOST.rows);
     const rarity = rows[0]?.match(/^Rarity: ?(\w+)/i)?.[1].toUpperCase();
     if (!rarity || !rows[1]) return { lost: rows[0]?.slice(0, 60) || 'An empty item' };
     const uniq = rarity === 'UNIQUE' || rarity === 'RELIC';
@@ -234,11 +255,11 @@ export const Pob = (() => {
       const l = rolled(l0, tags.match(/\{range:([\d.,]+)\}/)?.[1]).slice(0, 300);
       const a = l.match(/^Allocates (.+)$/);
       if (a) {
-        const n = [...G.node.values()].find((z) => z.t === 'big' && !z.a && norm(z.n) === norm(a[1]));
+        const n = bigOf(a[1]);
         if (n) an = n.i;
         continue;
       }
-      (with0 || /\{(rune|enchant)\}/.test(tags) ? fixed : own).push(l);
+      if (fixed.length + own.length < MOST.lines) (with0 || /\{(rune|enchant)\}/.test(tags) ? fixed : own).push(l);
     }
     if (uniq) {
       const u = G.uni.get(`${rows[1]}|${base?.n}`) || G.uniques.find((x) => norm(x.n) === norm(rows[1]));
@@ -272,6 +293,7 @@ export const Pob = (() => {
   }
   const runesOf = (l, t) =>
     l
+      .slice(0, MOST.runes)
       .map((n) => G.runes.find((r) => norm(r.n) === norm(n) && R.okRune(r, t))?.n)
       .filter(Boolean)
       .slice(0, 4);
@@ -315,11 +337,13 @@ export const Pob = (() => {
     const lost = [];
     const given = [];
     let off = 0;
-    const gem = (el) => G.gem.get(el.at.nameSpec) || G.gems.find((g) => norm(g.n) === norm(el.at.nameSpec));
+    const gem = (el) => G.gem.get(el.at.nameSpec) || gemOf(String(el.at.nameSpec || '').slice(0, 100));
     // Older codes have no sets
-    const groups = kids(set, 'Skill').filter((s) => s.at.removed !== 'true');
+    const groups = kids(set, 'Skill')
+      .filter((s) => s.at.removed !== 'true')
+      .slice(0, MOST.groups);
     for (const s of groups) {
-      const gems = kids(s, 'Gem');
+      const gems = kids(s, 'Gem').slice(0, MOST.gems);
       if (s.at.source) {
         given.push(...gems.slice(0, 1).map((x) => x.at.nameSpec || x.at.skillId || 'A skill'));
         continue;
@@ -379,32 +403,41 @@ export const Pob = (() => {
     const cat = [];
     const worn = new Set();
     let uniq = 0;
+    // One item can be in many places, so each is read once
+    const read1 = new Map();
+    const itemOf = (id) => {
+      if (!read1.has(id)) read1.set(id, item(text.get(id)));
+      return read1.get(id);
+    };
+    const used = new Set();
     const put = (slot, id) => {
-      if (!text.has(id)) return;
+      if (!text.has(id) || used.has(slot)) return;
+      used.add(slot);
       worn.add(id);
-      const x = item(text.get(id));
+      const x = itemOf(id);
       if (!x.it) return void lost.push(x.lost);
       const s = R.SLOTS.find((z) => z.id === slot);
       if (!s?.types.includes(x.type)) return void other.push(R.item(x.it).name);
-      b.gear[slot] = x.it;
+      b.gear[slot] = structuredClone(x.it);
       if (x.it.k === 'u') uniq++;
       if (x.catalyst) cat.push(R.item(x.it).name);
     };
-    for (const s of kids(set, 'Slot')) {
+    const full = kids(set, 'Slot').filter((s) => s.at.itemId && s.at.itemId !== '0' && text.has(s.at.itemId));
+    for (const s of full.slice(0, MOST.slots)) {
       const id = s.at.itemId;
-      if (!id || id === '0' || !text.has(id)) continue;
       const slot = PLACE[s.at.name];
       if (slot) put(slot, id);
       else if (!/Jewel|Rune|Abyssal/.test(s.at.name || '')) {
         worn.add(id);
-        other.push(item(text.get(id)).it ? R.item(item(text.get(id)).it).name : s.at.name);
+        const x = itemOf(id);
+        other.push(x.it ? R.item(x.it).name : String(s.at.name || 'one more item').slice(0, 60));
       }
     }
     const own = new Set(b.tree);
     let j = 0;
     let shut = 0;
-    for (const s of kids(kid(spec, 'Sockets'), 'Socket')) {
-      if (!text.has(s.at.itemId)) continue;
+    const sockets = kids(kid(spec, 'Sockets'), 'Socket').filter((s) => text.has(s.at.itemId));
+    for (const s of sockets.slice(0, MOST.sockets)) {
       worn.add(s.at.itemId);
       if (!own.has(+s.at.nodeId) || j >= 8) shut++;
       else put('jewel' + ++j, s.at.itemId);
@@ -496,7 +529,7 @@ export const Pob = (() => {
       if (!/^[\w+/-]{20,}=*$/.test(code)) fail(BROKEN);
       xml = await unzip(code);
     } else if (t.length > TEXT_MAX) fail('That is too big to be a build.');
-    if (/^\s*(<\?xml[^>]*>)?\s*<PathOfBuilding>/.test(xml)) fail('That build is for the first Path of Exile. This app is for Path of Exile 2 only.');
+    if (/^(<\?xml[^>]*>\s*)?<PathOfBuilding>/.test(xml.trimStart())) fail('That build is for the first Path of Exile. This app is for Path of Exile 2 only.');
     const root = parse(xml).find((x) => x.tag === 'PathOfBuilding2');
     if (!root) fail(BROKEN);
     return build(root);

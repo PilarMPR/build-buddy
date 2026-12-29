@@ -70,13 +70,31 @@ function choices(b, id) {
     },
   );
 }
-// One place in the table
-function line(b, o) {
-  const g = o.has ? Plan.gives(b, o.out, o.i ?? -1) : { dmg: 0, tough: 0 };
+// What each part gives is compared with the whole build. That is the same for a whole table, so it is worked out once
+function compared(b) {
+  const known = new Map();
+  let m;
+  return (i) => {
+    if (!known.has(i)) known.set(i, Plan.basis(b, i, (m ??= Plan.main(b))));
+    return known.get(i);
+  };
+}
+// One place in the table. A build from a stranger can be slow to work out, so the numbers may come a moment later
+function line(b, o, from) {
+  const i = o.i ?? -1;
+  const give = (draw) =>
+    later(
+      `gives ${o.id} ${tried()}`,
+      function* () {
+        return Plan.gives(b, o.out, i, from(i));
+      },
+      draw,
+      '…',
+    );
   const open = st.open === o.id;
   return `<tr><th scope="row"><small>${esc(o.place)}</small>${esc(o.has || 'Empty')}${o.now ? ' <span class="tagb">Changed</span>' : ''}${o.d ? `<small>${esc(o.d)}</small>` : ''}</th><td>${
-    g.needed ? '<b class="up">Needed</b>' : cell(g.dmg)
-  }</td><td>${cell(g.tough)}</td><td><button data-act="popen" data-v="${o.id}" aria-expanded="${open}" aria-label="${o.has ? 'Switch' : 'Choose'} ${esc(o.place)}">${o.has ? 'Switch' : 'Choose'}</button></td></tr>${
+    o.has ? give((g) => (g.needed ? '<b class="up">Needed</b>' : cell(g.dmg))) : cell(0)
+  }</td><td>${o.has ? give((g) => cell(g.tough)) : cell(0)}</td><td><button data-act="popen" data-v="${o.id}" aria-expanded="${open}" aria-label="${o.has ? 'Switch' : 'Choose'} ${esc(o.place)}">${o.has ? 'Switch' : 'Choose'}</button></td></tr>${
     open ? `<tr class="opt"><td colspan="4">${choices(b, o.id)}</td></tr>` : ''
   }`;
 }
@@ -85,6 +103,7 @@ const table = (rows, name) =>
 
 function skillPart(b) {
   const main = Plan.main(b);
+  const from = compared(b);
   const was = app.B.skills;
   return (
     b.skills
@@ -92,19 +111,23 @@ function skillPart(b) {
         const g = G.gem.get(s.n);
         const old = was.find((x) => x.n === s.n);
         const d = Plan.dps(b, i);
-        const rows = [line(b, { id: `skill:${i}`, place: g?.sp ? 'Always on' : 'Skill', has: s.n, out: { op: 'skill', old: s.n, n: null }, now: !old })];
+        const rows = [line(b, { id: `skill:${i}`, place: g?.sp ? 'Always on' : 'Skill', has: s.n, out: { op: 'skill', old: s.n, n: null }, now: !old }, from)];
         for (let j = 0; j < Math.min(5, Plan.rooms(b, s)); j++) {
           const n = s.sup[j];
           if (!n && j > s.sup.length) break; // one empty place is enough to choose from
           rows.push(
-            line(b, {
-              id: `sup:${i}:${j}`,
-              place: `Support ${j + 1}`,
-              has: n,
-              i,
-              out: { op: 'sup', i, sk: s.n, old: n, n: null },
-              now: n && !old?.sup.includes(n),
-            }),
+            line(
+              b,
+              {
+                id: `sup:${i}:${j}`,
+                place: `Support ${j + 1}`,
+                has: n,
+                i,
+                out: { op: 'sup', i, sk: s.n, old: n, n: null },
+                now: n && !old?.sup.includes(n),
+              },
+              from,
+            ),
           );
         }
         return `<h3>${esc(s.n)}${i === main ? ', your main skill' : ''}</h3><p class="lab">Gem level ${s.l}${d ? `, ${num(d)} damage per second` : ''}</p>${table(rows, s.n)}`;
@@ -112,19 +135,23 @@ function skillPart(b) {
       .join('') + `<h3>One more skill</h3>${table([line(b, { id: `skill:${b.skills.length}`, place: 'New skill' })], 'One more skill')}`
   );
 }
-const gearPart = (b) =>
+const gearPart = (b, from = compared(b)) =>
   table(
     Plan.slots(b).map((s) => {
       const it = b.gear[s.id];
       const x = R.item(it);
-      return line(b, {
-        id: `gear:${s.id}`,
-        place: s.name,
-        has: x?.name,
-        d: x?.lines.slice(0, 4).map(R.mid).join(', '),
-        out: { op: 'gear', s: s.id, it: null },
-        now: x && JSON.stringify(it) !== JSON.stringify(app.B.gear[s.id]),
-      });
+      return line(
+        b,
+        {
+          id: `gear:${s.id}`,
+          place: s.name,
+          has: x?.name,
+          d: x?.lines.slice(0, 4).map(R.mid).join(', '),
+          out: { op: 'gear', s: s.id, it: null },
+          now: x && JSON.stringify(it) !== JSON.stringify(app.B.gear[s.id]),
+        },
+        from,
+      );
     }),
     'Gear',
   ) + '<p class="sub">Flasks and charms only work now and then, so these numbers leave them out. The button above has them.</p>';
@@ -132,27 +159,38 @@ function pointPart(b) {
   const T = R.totals(b);
   const attr = wantAttr(b);
   const had = new Set(app.B.tree);
-  const mine = b.tree
-    .map((id) => G.node.get(id))
-    .filter((n) => n.t === 'big' || n.t === 'key')
-    .map((n) => ({ n, g: Plan.gives(b, { op: 'drop', id: n.i }) }))
-    .filter((x) => x.g.freed)
-    .map((x) => ({ ...x, s: (x.g.dmg / 4 + x.g.tough / 3) / x.g.freed, shown: seen(x.g.dmg) || seen(x.g.tough) }))
-    .sort((p, q) => q.shown - p.shown || p.s - q.s);
+  const own = b.tree.map((id) => G.node.get(id)).filter((n) => n.t === 'big' || n.t === 'key');
+  function* worth() {
+    const from = Plan.basis(b);
+    const l = [];
+    for (const n of own) {
+      l.push({ n, g: Plan.gives(b, { op: 'drop', id: n.i }, -1, from) });
+      yield;
+    }
+    return l
+      .filter((x) => x.g.freed)
+      .map((x) => ({ ...x, s: (x.g.dmg / 4 + x.g.tough / 3) / x.g.freed, shown: seen(x.g.dmg) || seen(x.g.tough) }))
+      .sort((p, q) => q.shown - p.shown || p.s - q.s);
+  }
   return `<p class="sub">${T.pts} of ${T.ptsMax} points used.${T.pts >= T.ptsMax ? ' To try another one, first free some points below.' : ''}</p><h3>Best for each point, close to you</h3>${later(
     `plan points ${attr} ${tried()}`,
     () => Plan.optionsSteps(b, 'points', attr),
     (l) => l.map((o) => option({ ...o, tag: many(o.c, 'point') }, 'Take')).join('') || '<p class="sub">Nothing within 6 points changes these numbers.</p>',
   )}${
-    mine.length
-      ? `<h3>What yours give</h3><p class="sub">The one that gives least for its points comes first. Taking one out also removes what only connects through it.</p><table class="plan"><caption class="vh">Your passives</caption><thead><tr><th scope="col">Passive</th><th scope="col">Damage</th><th scope="col">Toughness</th><td></td></tr></thead><tbody>${mine
-          .map(({ n, g }) => {
-            const t = R.nodeText(b, n);
-            return `<tr><th scope="row">${esc(t.name)}${had.has(n.i) ? '' : ' <span class="tagb">Changed</span>'}<small>${esc(t.s.join('. '))}</small></th><td>${cell(g.dmg)}</td><td>${cell(g.tough)}</td><td><button data-act="ptry" data-j="${
-              app.ACTS.push({ t: t.name, out: true, do: { op: 'drop', id: n.i } }) - 1
-            }" aria-label="Take out ${esc(t.name)}">Free ${g.freed}</button></td></tr>`;
-          })
-          .join('')}</tbody></table>`
+    own.length
+      ? `<h3>What yours give</h3>${later(
+          `plan own ${tried()}`,
+          worth,
+          (mine) =>
+            `<p class="sub">The one that gives least for its points comes first. Taking one out also removes what only connects through it.</p><table class="plan"><caption class="vh">Your passives</caption><thead><tr><th scope="col">Passive</th><th scope="col">Damage</th><th scope="col">Toughness</th><td></td></tr></thead><tbody>${mine
+              .map(({ n, g }) => {
+                const t = R.nodeText(b, n);
+                return `<tr><th scope="row">${esc(t.name)}${had.has(n.i) ? '' : ' <span class="tagb">Changed</span>'}<small>${esc(t.s.join('. '))}</small></th><td>${cell(g.dmg)}</td><td>${cell(g.tough)}</td><td><button data-act="ptry" data-j="${
+                  app.ACTS.push({ t: t.name, out: true, do: { op: 'drop', id: n.i } }) - 1
+                }" aria-label="Take out ${esc(t.name)}">Free ${g.freed}</button></td></tr>`;
+              })
+              .join('')}</tbody></table>`,
+        )}`
       : ''
   }`;
 }

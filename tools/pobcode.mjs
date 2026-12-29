@@ -129,3 +129,32 @@ export const xmlOf = (b, more = {}) => `<?xml version="1.0" encoding="UTF-8"?>
 	</Items>
 	<Config activeConfigSet="1"><ConfigSet id="1"/></Config>
 </PathOfBuilding2>`;
+
+// A build made to be as slow as possible: 40 skills, a full tree, and every item full of made-up stats.
+// It stands alone, because the browser check also runs it inside the page
+export function heavy(R) {
+  const G = R.G;
+  const b = { name: 'Heavy', cls: 'Warrior', sub: 'Titan', level: 100, quest: true, tree: [], opt: {}, gear: {} };
+  for (const n of G.node.values()) if (!n.a && n.t === 'big' && b.tree.length < 390) R.take(b, n.i, 0);
+  b.skills = G.gems
+    .filter((g) => !g.s && !g.sp)
+    .filter((_, i) => i % 9 === 0)
+    .slice(0, 40)
+    .map((g) => ({
+      n: g.n,
+      l: 40,
+      q: 50,
+      k: 5,
+      sup: G.gems
+        .filter((u) => u.s && R.works(u, g))
+        .slice(0, 5)
+        .map((u) => u.n),
+    }));
+  const stats = Array.from({ length: 14 }, (_, i) => ({ x: Array(60).fill('+1 to').join(' / '), p: 2, g: 'own ' + i }));
+  for (const s of R.SLOTS) {
+    const x = G.bases.find((z) => s.types.includes(z.t));
+    b.gear[s.id] = { k: 'r', n: `${x.t}|${x.n}`, t: 'Heavy', b: 1, m: stats, h: stats };
+  }
+  b.bag = Array(60).fill({ k: 'item', it: b.gear.ring1 });
+  return b;
+}

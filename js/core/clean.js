@@ -6,6 +6,7 @@ import { Damage } from '../screens/damage-view.js';
 const G = Rules.G;
 const R = Rules;
 export const BAG_MAX = 60;
+const CODE_MAX = 4e5; // characters in a code or link. A full build with a full bag stays far below
 export const BAG = ['skill', 'support', 'spirit', 'rune', 'item'];
 export function cleanItem(it) {
   const str = (v, n) => String(v ?? '').slice(0, n);
@@ -13,7 +14,9 @@ export function cleanItem(it) {
   const c = { k: it.k === 'u' ? 'u' : 'r', n: str(it.n, 120), r: (Array.isArray(it.r) ? it.r : []).slice(0, 4).map((x) => str(x, 120)) };
   if (c.k === 'u') c.v = num(it.v, 0, 30, 0);
   else {
-    const stats = (l) => l.slice(0, 14).map((m) => ({ x: str(m?.x, 300), p: num(m?.p, 0, 2, 2), g: str(m?.g, 80) }));
+    // The longest stat in the game has 3 parts. A made-up one with 60 would slow every screen down
+    const few = (x) => x.split(' / ').slice(0, 4).join(' / ');
+    const stats = (l) => l.slice(0, 14).map((m) => ({ x: few(str(m?.x, 300)), p: num(m?.p, 0, 2, 2), g: str(m?.g, 80) }));
     c.m = stats(Array.isArray(it.m) ? it.m : []);
     if (Array.isArray(it.h) && it.h.length) c.h = stats(it.h); // stats its armour or damage numbers already include
     if (+it.i >= 1) c.i = num(it.i, 1, 100, 1); // item level
@@ -112,6 +115,7 @@ export const toCode = (b) => {
 // The same code as a web address. The part after # never leaves the device that opens it
 export const toLink = (b) => `${location.origin}${location.pathname}#b=${toCode(b).slice(7).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 export const fromCode = (t) => {
+  if (t.length > CODE_MAX) return null;
   const link = t.match(/#b=([\w-]+)/);
   if (link) t = 'BUILD1:' + link[1].replace(/-/g, '+').replace(/_/g, '/');
   const m = t.trim().match(/^BUILD1:([A-Za-z0-9+/=\s]+)$/);
