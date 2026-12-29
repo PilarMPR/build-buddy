@@ -6,9 +6,9 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 ## Where things stand (2026-12-29)
 
-- Version 1.1.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It is the parchment and crimson look on top of 1.0.0.
+- Version 1.2.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds the Loot and Craft screens to the parchment and crimson look of 1.1.0.
 - All checks passed on the released files.
-- Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are built on the `loot-craft` branch and are not live.** Part 4, the loot filter file, is not started.
+- Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are live.** A security check in a fresh session came before the release, and what it found is fixed. Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
 - Never tested on a real phone, in Safari, or with a screen reader.
 
@@ -104,7 +104,7 @@ Two new parts beside Buddy, as `loot` and `craft` views in the Buddy tab, so the
 3. **Craft:** show the free prefix and suffix places, the stats that can still land ordered by worth to this build, and one next step with its risk. Counting is fine, such as "6 of 14 possible stats help you", but it is not a chance and must not read like one. **Built.**
 4. **Loot filter file:** later, and only to highlight. It should not hide anything.
 
-Next step: ask the owner about publishing parts 1 to 3, or part 4.
+Next step: try Loot and Craft in the real game and on a phone. Part 4 waits for the owner's yes.
 
 How Craft works:
 
