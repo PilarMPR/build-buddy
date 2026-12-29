@@ -6,6 +6,7 @@ import { Ideas } from '../engine/ideas.js';
 import { Loot } from '../engine/loot.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
+import { atOnce } from './later.js';
 
 const G = Rules.G;
 const R = Rules;
@@ -35,7 +36,13 @@ export const solve = (x) =>
         ? Ideas.support(app.B, x.l)
         : x.k === 'rune'
           ? Ideas.rune(app.B, x.n)
-          : Loot.judge(app.B, x.it);
+          : judged(x.it);
+// Every answer for the item that is open
+export const judged = (it) => atOnce('all ' + JSON.stringify(it), () => Loot.judge(app.B, it));
+// Only the first answer, for lists. See later.js
+export function* firstOf(x) {
+  return x.k === 'item' ? yield* Loot.judgeSteps(app.B, x.it, true) : solve(x).slice(0, 1);
+}
 export const label = (x) =>
   x.k === 'skill'
     ? `Uncut Skill Gem, level ${x.l}`
@@ -195,7 +202,7 @@ export function panel() {
                   .join('')
           }<label class="lab all">Other stats, one on each line<textarea id="f-more" data-fk="more" rows="3" maxlength="1500" placeholder="For example: 12% increased Rarity of Items found">${esc(f.more || '')}</textarea></label><label class="ck all"><input type="checkbox" id="f-c" data-fk="c"${f.c ? ' checked' : ''}><span>It is corrupted</span></label>`
         : ''
-    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${card(f.res)}${askSide(f.res, 'found')}${lost(f.res)}${ans(Loot.judge(app.B, f.res)) || none('item')}${f.res.q == null || !f.res.i ? '<p class="sub">Fill in the rarity and item level too, and I can say if it is worth crafting on.</p>' : ''}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
+    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${card(f.res)}${askSide(f.res, 'found')}${lost(f.res)}${ans(judged(f.res)) || none('item')}${f.res.q == null || !f.res.i ? '<p class="sub">Fill in the rarity and item level too, and I can say if it is worth crafting on.</p>' : ''}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
   const lv = f.k === 'support' ? [1, 2, 3, 4, 5] : Array.from({ length: f.k === 'spirit' ? 17 : 20 }, (_, i) => i + (f.k === 'spirit' ? 4 : 1)),
     a = solve(f);
   return `<div class="found" id="found"><h3>${f.k === 'support' ? 'Uncut Support Gem' : f.k === 'spirit' ? 'Uncut Spirit Gem' : 'Uncut Skill Gem'}</h3><p class="lab">Which level is on it?</p><div class="lvls">${lv.map((l) => `<button data-act="lv" data-l="${l}" aria-pressed="${l === f.l}">${l}</button>`).join('')}</div><div id="ans" role="status">${ans(a) || none(f.k)}</div><div class="row"><button data-act="bag">Keep it in my bag</button><button data-act="shut">Close</button></div></div>`;

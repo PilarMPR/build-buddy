@@ -115,6 +115,8 @@ How Craft works:
 
 "Craft on it" is strict on purpose: at least half of the item's stats must help, and it must beat what is worn after a few average stats that help. Without that, nearly every plain item got it.
 
+**Never judge a list of items while drawing.** `Loot.judge()` tries every stat with the full calculators, so a bag of 60 froze Buddy for 8 seconds. Lists use `later()` in `js/screens/later.js`, which fills in answers in small parts and remembers them. The open item uses `judged()`. Text from a build that goes into something the player copies for Claude goes through `Buddy.wrap()`.
+
 New screens must look like the ones that exist. Use `card()` in `js/screens/finds.js` for the item, `.ir` rows with a `.tagb` label for answers, and `.nx` rows with a blue effect line for stats. No large crimson blocks, and no dashed boxes for free places: a first mock-up had both and was turned down.
 
 "Weapon or armour" and "Read a photo" on Buddy open Loot, so item answers live in one place. Gems, runes and unique items stay on Buddy.

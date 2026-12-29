@@ -31,7 +31,7 @@ const TABS = [
 ];
 const lastView = {}; // each tab opens where you left it
 
-export const view = () => (SCREENS[location.hash.slice(1)] ? location.hash.slice(1) : 'home');
+export const view = () => (Object.hasOwn(SCREENS, location.hash.slice(1)) ? location.hash.slice(1) : 'home');
 
 function tabs(v) {
   const tab = TABS.find((t) => v in t.views);

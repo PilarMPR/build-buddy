@@ -69,7 +69,12 @@ Rules:
 - "elemental" has one [low, high] pair for each fire, cold or lightning damage line of a weapon.
 - "skills" is for skill gems the character has. "supports" lists the support gems socketed in that skill, [] if you can see that there are none, and null if the picture does not show them.
 - "uncut_gems" is for Uncut Skill Gems, Uncut Support Gems and Uncut Spirit Gems.
-The player's skills so far, only to help you read names: ${b.skills.map((s) => s.n).join(', ') || 'none'}. Class: ${b.cls}.`;
+The player's skills so far, only to help you read names: ${
+    b.skills
+      .map((s) => s.n)
+      .filter((n) => R.G.gem.has(n)) // a shared build can hold any text here
+      .join(', ') || 'none'
+  }. Class: ${b.cls}.`;
 
   // Small reading mistakes are allowed: the closest name in the game data wins if it is close enough
   const norm = (t) =>

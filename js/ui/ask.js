@@ -103,7 +103,7 @@ Object.assign(act, {
   },
   chcopy(d) {
     const q = turns()[+d.i - 1]?.t || '';
-    clip(`${Buddy.RULES}\n\n# Data from the app\n${Buddy.context(app.B, q, asText())}\n\n# The question\n${q}`, 'Copied. Paste it into Claude');
+    clip(Buddy.wrap(Buddy.context(app.B, q, asText()), q), 'Copied. Paste it into Claude');
   },
   chdo(d) {
     const o = acts[+d.j];

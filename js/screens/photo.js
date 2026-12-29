@@ -3,11 +3,11 @@ import { app } from '../core/app.js';
 import { change, lastUndo, toast } from '../core/change.js';
 import { BAG_MAX, cleanItem } from '../core/clean.js';
 import { $, esc, opts } from '../core/dom.js';
-import { Loot } from '../engine/loot.js';
 import { Photo } from '../engine/photo.js';
 import { Rules } from '../engine/rules.js';
 import { finds } from './loot.js';
-import { FIELDS } from './finds.js';
+import { FIELDS, firstOf } from './finds.js';
+import { later } from './later.js';
 
 const G = Rules.G;
 const R = Rules;
@@ -30,7 +30,21 @@ export function photoBox() {
     todo = r.rows.filter((x) => x.k !== 'same'),
     same = r.rows.filter((x) => x.k === 'same'),
     on = todo.filter((x) => x.on).length;
-  return `<div class="found" id="shotr"><h3>${todo.length ? 'Is this right?' : same.length ? 'Your build already has this' : 'I found nothing to fill in'}</h3>${r.sum ? `<p class="sub">${esc(r.sum)}</p>` : ''}${r.rows.map((x, i) => (x.k === 'same' ? '' : `<div class="pr"><label class="ck"><input type="checkbox" id="p-${i}" data-pr="${i}" data-pk="on"${x.on ? ' checked' : ''}><span><b>${esc(x.t)}</b>${x.e ? `<em>${esc(x.e)}</em>` : ''}<small>${esc(x.d)}</small></span></label>${x.k === 'skill' ? `<label class="lab pl">Gem level<input type="number" inputmode="numeric" min="1" max="40" id="pl-${i}" data-pr="${i}" data-pk="l" value="${x.l || Math.min(20, R.bestLevel(x.n, app.B.level))}"></label>` : ''}${x.k === 'item' ? `<div class="po"><label class="lab">Where does it go?<select id="pt-${i}" data-pr="${i}" data-pk="to">${opts(TO(x), x.to)}</select></label>${x.it.k === 'r' && x.it.t ? `<button data-act="pedit" data-i="${i}">Correct the numbers</button>` : ''}</div>${((a) => (a ? `<p class="pv">${esc(a.t)}. ${esc(a.d)}</p>` : ''))(Loot.judge(app.B, x.it)[0])}` : ''}</div>`)).join('')}
+  return `<div class="found" id="shotr"><h3>${todo.length ? 'Is this right?' : same.length ? 'Your build already has this' : 'I found nothing to fill in'}</h3>${r.sum ? `<p class="sub">${esc(r.sum)}</p>` : ''}${r.rows
+    .map((x, i) =>
+      x.k === 'same'
+        ? ''
+        : `<div class="pr"><label class="ck"><input type="checkbox" id="p-${i}" data-pr="${i}" data-pk="on"${x.on ? ' checked' : ''}><span><b>${esc(x.t)}</b>${x.e ? `<em>${esc(x.e)}</em>` : ''}<small>${esc(x.d)}</small></span></label>${x.k === 'skill' ? `<label class="lab pl">Gem level<input type="number" inputmode="numeric" min="1" max="40" id="pl-${i}" data-pr="${i}" data-pk="l" value="${x.l || Math.min(20, R.bestLevel(x.n, app.B.level))}"></label>` : ''}${
+            x.k === 'item'
+              ? `<div class="po"><label class="lab">Where does it go?<select id="pt-${i}" data-pr="${i}" data-pk="to">${opts(TO(x), x.to)}</select></label>${x.it.k === 'r' && x.it.t ? `<button data-act="pedit" data-i="${i}">Correct the numbers</button>` : ''}</div>${later(
+                  JSON.stringify({ k: 'item', it: x.it }),
+                  () => firstOf(x),
+                  ([a]) => (a ? `<p class="pv">${esc(a.t)}. ${esc(a.d)}</p>` : ''),
+                )}`
+              : ''
+          }</div>`,
+    )
+    .join('')}
 ${same.length ? `<p class="sub">Already in your build: ${esc(same.map((x) => x.t).join(', '))}.</p>` : ''}${r.miss.length ? `<p class="sub">I could not match these to the game data, so I left them out: ${esc(r.miss.join(', '))}.</p>` : ''}${r.unclear.length ? `<p class="sub">Hard to read: ${esc(r.unclear.join('. '))}</p>` : ''}${r.notes.map((x) => `<p class="sub">${esc(x)}</p>`).join('')}
 <div class="row">${todo.length ? `<button class="go" data-act="pfill"${on ? '' : ' disabled'}>${on ? `Fill in ${on === 1 ? 'this one' : `these ${on}`}` : 'Tick something first'}</button>` : ''}${again}<button data-act="pshut">Close</button></div></div>`;
 }

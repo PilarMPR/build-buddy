@@ -210,6 +210,53 @@ await step('an item can be crafted on, step by step', async () => {
   await view('now');
   await click('[data-act="unbag"]', 200);
 });
+await step('a full bag never blocks the page', async () => {
+  await view('home');
+  // 60 rare rings that all need the slow answer
+  const ms = await run(`(async () => {
+    const { app } = await import('./js/core/app.js');
+    const { Rules: R } = await import('./js/engine/rules.js');
+    const { all } = await import('./js/ui/shell.js');
+    const rings = R.G.bases.filter((x) => x.t === 'Ring');
+    window.was = app.B.bag;
+    app.B.bag = Array.from({ length: 60 }, (_, k) => {
+      const x = rings[k % rings.length], ms = R.G.mods.filter((m) => R.okMod(m, x)), of = (p) => ms.filter((m) => m.p === p);
+      const m = [of(1)[k % of(1).length], of(0)[k % of(0).length]].map((m) => ({ x: m.t[0][1], p: m.p, g: m.g }));
+      return { k: 'item', it: { k: 'r', n: x.t + '|' + x.n, t: 'Ring ' + k, b: 1, i: 80, q: 2, m, r: [] } };
+    });
+    history.replaceState(null, '', '#now');
+    window.gap = 0;
+    let last = performance.now();
+    window.tick = setInterval(() => { const n = performance.now(); window.gap = Math.max(window.gap, n - last); last = n; }, 5);
+    const t = performance.now();
+    all();
+    return Math.round(performance.now() - t);
+  })()`);
+  // Leaving stops the work, and coming back goes on with it
+  await view('story', 100);
+  const answers = () => run("document.querySelectorAll('.bag .ir').length");
+  const early = await answers();
+  await wait(400);
+  if (early === 60 || (await answers()) !== early) throw new Error('it went on after the screen was left');
+  await view('now', 50);
+  let left = 1;
+  for (let i = 0; i < 150 && left; i++) {
+    await wait(200);
+    left = await run("document.querySelectorAll('[data-job]').length");
+  }
+  const n = await run("document.querySelectorAll('.bag .ir').length");
+  const gap = Math.round(await run('(clearInterval(tick),gap)'));
+  await run("(async()=>{const {app}=await import('./js/core/app.js');app.B.bag=window.was;(await import('./js/ui/shell.js')).all()})()");
+  if (left || n !== 60) throw new Error(`${n} answers, ${left} missing`);
+  if (ms > 1500 || gap > 1500) throw new Error(`blocked for ${ms} and ${gap} ms`);
+  return `drawn in ${ms} ms, longest pause ${gap} ms`;
+});
+await step('an address with a built-in name opens the front page', async () => {
+  await view('constructor');
+  const ok = await run("!document.getElementById('v-home').hidden");
+  await view('now');
+  return ok;
+});
 await step('a skill can be added and removed, and the removal undone', async () => {
   await view('skills');
   const n = await saved('b.skills.length');

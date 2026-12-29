@@ -8,7 +8,7 @@ import { Dmg } from '../engine/damage-engine.js';
 import { Loot } from '../engine/loot.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
-import { RARITY, ans, askSide, card, lost } from './finds.js';
+import { RARITY, ans, askSide, card, judged, lost } from './finds.js';
 import { view } from '../ui/shell.js';
 
 const R = Rules;
@@ -125,7 +125,7 @@ function next(it) {
   if (!Dmg.ready() && !app.dFail) return '<p class="sub">Loading the numbers.</p>';
   const p = plan(it);
   if (p.stop) {
-    const wear = app.craft.s == null && p.full ? Loot.judge(app.B, it).filter((x) => x.do && !x.later) : [];
+    const wear = app.craft.s == null && p.full ? judged(it).filter((x) => x.do && !x.later) : [];
     return `<h2>${esc(p.stop.t)}</h2><p class="sub">${esc(p.stop.d)}</p>${wear.length ? ans(wear.slice(0, 1), app.craft.w) : ''}`;
   }
   const show = app.craft.all ? p.adds : p.adds.slice(0, FEW);

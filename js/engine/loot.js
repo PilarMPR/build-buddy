@@ -106,6 +106,14 @@ export const Loot = (() => {
     );
   }
 
+  // Slow work is written in small steps, so a screen can stay usable in between. This does all steps at once
+  const all = (steps) => {
+    let r;
+    do r = steps.next();
+    while (!r.done);
+    return r.value;
+  };
+
   // What one more stat does for this build. s is one number to rank by
   function value(b, it, slot) {
     const worn = { ...b, gear: { ...b.gear, [slot]: it } };
@@ -122,7 +130,8 @@ export const Loot = (() => {
   }
 
   // Every stat that can still be added, best first. Each counts as an average one, or with top as the best this item level allows
-  function adds(b, it, slot, o = {}) {
+  const adds = (...a) => all(addsSteps(...a));
+  function* addsSteps(b, it, slot, o = {}) {
     const lvl = it.i || b.level;
     const free = o.free || room(it);
     const have = new Set([...(it.m || []), ...(it.h || [])].map((m) => m.g));
@@ -136,16 +145,17 @@ export const Loot = (() => {
       by.set(k, { p: m.p, g: m.g, t: [...(by.get(k)?.t || []), ...t].sort((p, q) => p[0] - q[0]) });
     }
     const worth = value(b, it, slot);
-    return [...by.values()]
-      .map((m) => {
-        const x = m.t.at(o.top ? -1 : m.t.length >> 1)[1];
-        return { ...m, x, ...worth({ x, p: m.p, g: m.g }) };
-      })
-      .sort((p, q) => q.s - p.s);
+    const l = [];
+    for (const m of by.values()) {
+      const x = m.t.at(o.top ? -1 : m.t.length >> 1)[1];
+      l.push({ ...m, x, ...worth({ x, p: m.p, g: m.g }) });
+      yield;
+    }
+    return l.sort((p, q) => q.s - p.s);
   }
 
   // Would a few average stats make it better than what you wear? Only for items that start well, or every plain item would qualify
-  function craft(b, it, slot) {
+  function* craft(b, it, slot) {
     if (it.q == null || !it.i || it.c || it.k !== 'r') return null;
     const x = R.item(it);
     if (/Flask|Charm|Quiver/.test(x.type)) return null;
@@ -160,10 +170,10 @@ export const Loot = (() => {
       if (!it.b || G.bases.some((z) => same(z) && z.rl > x.base.rl && !/^Runeforged/.test(z.n))) return null;
     } else {
       // At least half of what it has must help this build
-      const [n, all] = good(b, it, slot);
-      if (!n || n < all / 2) return null;
+      const [n, of] = yield* goodSteps(b, it, slot);
+      if (!n || n < of / 2) return null;
     }
-    const l = adds(b, it, slot).filter((z) => z.s > 0.05);
+    const l = (yield* addsSteps(b, it, slot)).filter((z) => z.s > 0.05);
     if (!l.length) return null;
     let made = it;
     const left = [...free];
@@ -181,9 +191,15 @@ export const Loot = (() => {
     return n ? { made, n, free } : null;
   }
   // How many of its stats help this build, and how many it has
-  function good(b, it, slot) {
+  const good = (...a) => all(goodSteps(...a));
+  function* goodSteps(b, it, slot) {
     const stats = [...(it.m || []), ...(it.h || [])].filter((m) => m.p < 2);
-    return [stats.filter((m) => Ideas.worth(R.mid(m.x), Ideas.profile(b))[0] > 1 || helps(b, it, m, slot)).length, stats.length];
+    let n = 0;
+    for (const m of stats) {
+      if (Ideas.worth(R.mid(m.x), Ideas.profile(b))[0] > 1 || helps(b, it, m, slot)) n++;
+      yield;
+    }
+    return [n, stats.length];
   }
   const helps = (b, it, m, slot) => {
     if ((it.h || []).includes(m)) return true;
@@ -197,22 +213,26 @@ export const Loot = (() => {
   // A magic item holds fewer stats, so this says that it counts the room it gets as a rare item
   const roomFor = (it, free) => `${it.q === 2 ? 'It has' : 'Once it is rare, it has'} room for ${roomText(free)}${it.q === 2 ? '' : ' more'}`;
   const PRICE = 'The app does not know prices, so look up similar items before you let it go.';
-  function judge(b, it) {
+  const judge = (...a) => all(judgeSteps(...a));
+  // With one, only the first answer is needed, so the slow part is left out when it cannot be the first
+  function* judgeSteps(b, it, one) {
     const x = R.item(it);
     if (!x) return [];
     const rows = Ideas.item(b, it);
+    yield;
     const useful = uses(b, x.type);
     const wear = useful ? rows.filter((r) => r.do && !r.later) : [];
     const at = place(b, it);
     const can = useful && at && !at.bad.length;
-    const c = can ? craft(b, it, at.s) : null;
+    const later = !wear.length && useful && rows.find((r) => r.later);
+    if (later) return [later];
+    if (wear.length && one) return wear.slice(0, 1);
+    const c = can ? yield* craft(b, it, at.s) : null;
     if (wear.length) {
       const out = wear.slice(0, x.base?.w ? 2 : 1);
       if (c) out.push({ t: 'Craft on it', d: `${roomFor(it, c.free)}, so it can still get better.`, craft: true });
       return out;
     }
-    const later = useful && rows.find((r) => r.later);
-    if (later) return [later];
     if (c) {
       const r = Ideas.item(b, c.made).find((z) => z.do && !z.later);
       const old = R.item(b.gear[at.s]);
@@ -271,5 +291,5 @@ export const Loot = (() => {
       leave.push({ t: `Shields${no.includes('Focus') ? '' : ' and foci'}`, d: `Your ${two.name} needs both hands.` });
     return { gear: Ideas.all(b).gear.now, orbs, leave };
   }
-  return { judge, look, adds, add, drop, value, good, room, uses, place };
+  return { judge, judgeSteps, look, adds, add, drop, value, good, room, uses, place };
 })();
