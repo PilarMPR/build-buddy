@@ -16,8 +16,8 @@ export const Tree = (() => {
       key: 't-key',
       jewel: 't-jewel',
       attr: 't-node',
-      ink: 'ink',
-      mark: 'warn',
+      ink: 't-ink',
+      mark: 't-key',
       bg: 'map',
       fill: 't-fill',
     }))

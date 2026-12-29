@@ -1,28 +1,21 @@
-// Light or dark. A plain script in the head, so the right colours are there before the first paint.
+// Parchment, or dark by candlelight. A plain script in the head, so the right colours are there before the first paint.
 (() => {
   const KEY = 'build-buddy-theme';
-  const light = matchMedia('(prefers-color-scheme: light)');
-  const saved = () => {
-    try {
-      return localStorage.getItem(KEY) || 'auto';
-    } catch {
-      return 'auto';
-    }
-  };
-  let choice = saved();
+  let choice = 'light';
+  try {
+    if (localStorage.getItem(KEY) === 'dark') choice = 'dark';
+  } catch {}
   const apply = () => {
-    const theme = choice === 'light' || choice === 'dark' ? choice : light.matches ? 'light' : 'dark';
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#ffffff' : '#0b1722');
-    dispatchEvent(new Event('themechange'));
+    document.documentElement.dataset.theme = choice;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', choice === 'dark' ? '#0f0706' : '#e4d3ae');
+    window.dispatchEvent(new Event('themechange'));
   };
-  light.addEventListener('change', apply);
   window.theme = {
     get: () => choice,
     set(t) {
-      choice = t;
+      choice = t === 'dark' ? 'dark' : 'light';
       try {
-        t === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, t);
+        localStorage.setItem(KEY, choice);
       } catch {}
       apply();
     },

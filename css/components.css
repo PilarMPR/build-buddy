@@ -6,6 +6,18 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+.go,
+.combo,
+.vd,
+.msg.me,
+#c-res,
+.end,
+#info,
+#toast,
+[aria-pressed='true'],
+[aria-current] {
+  --word: currentColor; /* on crimson and on the sheet, words keep the colour around them */
+}
 .go {
   background: var(--accent);
   color: var(--on-accent);
@@ -70,12 +82,21 @@
   display: flex;
   gap: 6px;
 }
+/* The brand font draws × and ↑ very small, so these use the system font */
+.un,
+.sock button,
+.gh .mv button {
+  font:
+    25px/1 system-ui,
+    sans-serif;
+}
 .un {
   border: 0;
   background: none;
   width: var(--tap);
   padding: 0;
   flex: none;
+  color: var(--dim);
 }
 .bh {
   display: flex;
@@ -149,7 +170,7 @@
 }
 .ir em {
   font-style: normal;
-  color: var(--accent);
+  color: var(--word);
   font-size: var(--small);
   margin-left: 10px;
 }
@@ -350,7 +371,7 @@
 }
 .tPh,
 .aD {
-  background: #d9c7a3;
+  background: #b08f5c;
 }
 .tFi {
   background: #ff7a4d;
@@ -360,7 +381,7 @@
   background: #7fb8ff;
 }
 .tLi {
-  background: #ffe066;
+  background: #dba716;
 }
 .tCh {
   background: #c77dff;
@@ -511,8 +532,9 @@
 
 /* Words you can tap for an explanation */
 .w {
+  color: var(--word);
   text-decoration: underline dotted;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
   text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
   cursor: pointer;
@@ -587,7 +609,7 @@ dialog::backdrop {
 }
 .hit em {
   font-style: normal;
-  color: var(--accent);
+  color: var(--word);
   margin-left: 10px;
 }
 .big-p {

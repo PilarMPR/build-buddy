@@ -2,23 +2,23 @@
 
 /* Buddy */
 #hero {
-  background: var(--deep);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
   padding-bottom: 18px;
 }
 #sky2 {
   display: block;
   width: calc(100% + 2 * var(--page));
   margin-inline: calc(-1 * var(--page));
-  height: clamp(190px, 28vh, 300px);
+  height: clamp(150px, 20vh, 240px);
+  background: var(--map);
 }
 #vit {
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
-  margin: -26px calc(-1 * var(--page)) 0;
-  padding: 16px var(--page) 0;
-  background: linear-gradient(transparent, var(--deep) 18px);
+  padding-top: 14px;
 }
 #vit a {
   color: inherit;
@@ -60,7 +60,7 @@
   max-width: 64ch;
 }
 #fix button {
-  background: var(--deep);
+  background: var(--pan);
   color: var(--ink);
   font-weight: 700;
 }
@@ -247,7 +247,7 @@
   padding-block: 8px;
 }
 .dl span {
-  color: var(--accent);
+  color: var(--word);
   font-weight: 500;
   font-size: var(--small);
 }
@@ -261,6 +261,7 @@
   align-items: start;
 }
 .slot {
+  border: 1px solid var(--line);
   background: var(--pan);
   border-radius: var(--r);
   padding: 12px 14px;
@@ -305,9 +306,11 @@
   font-weight: 700;
   margin-top: 6px;
 }
-.slot .row button,
-.slot header button:not(.un) {
-  background: var(--bg);
+.slot .row button:not(:first-child) {
+  border-color: transparent;
+  background: none;
+  padding: 0 8px;
+  color: var(--word);
 }
 
 /* Tree */
@@ -389,7 +392,9 @@
   max-height: 62%;
   overflow-y: auto;
   background: var(--sheet);
+  --ink: var(--on-sheet);
   color: var(--on-sheet);
+  border-top: 3px double var(--line);
   border-radius: 14px 14px 0 0;
   padding: 16px var(--page);
   pointer-events: none;
@@ -401,14 +406,14 @@
 }
 #info button,
 #info select {
-  background: var(--sheet-btn);
+  background: var(--pan);
   color: var(--on-sheet);
   border-color: var(--on-sheet-dim);
 }
 #info .go {
   background: var(--accent);
   color: var(--on-accent);
-  border-color: var(--accent);
+  border-color: var(--word);
 }
 #info ul {
   margin-top: 6px;
@@ -650,7 +655,7 @@
   width: 92px;
 }
 .calc [aria-selected] > * {
-  background: color-mix(in srgb, var(--accent) 22%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
 }
 .calc .end > * {
   background: var(--accent);

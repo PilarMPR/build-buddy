@@ -25,134 +25,91 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Grounds, from the back to the front */
-  --deep: #0b1722;
-  --bg: #12222f;
-  --pan: #1d3344;
-  --cell: #2b4a62; /* cells you can change */
-  --line: #365369;
-  --map: #0b1722;
+  /* Parchment, from the back to the front */
+  --deep: #e4d3ae; /* header, tabs and foot */
+  --bg: #f1e6cd; /* the page */
+  --pan: #faf3e2; /* cards and buttons */
+  --cell: #fffdf6; /* cells you can change */
+  --line: #bfa274;
 
-  /* Text */
-  --ink: #f3f7fa;
-  --dim: #b9cad7;
+  /* Ink */
+  --ink: #2a1712;
+  --dim: #5c4334;
 
-  /* Each part of the app has its own colour. --accent is the one in use, --on-accent is text on top of it */
-  --sky: #86c5ff;
-  --lilac: #cbb0ff;
-  --teal: #63d8c0;
-  --gold: #f7c95c;
-  --rose: #ff9fc6;
-  --accent: var(--sky);
-  --on-accent: #0b1722;
+  /* Crimson, and only for what matters: words with an explanation, links, the main button, what is chosen */
+  --word: #960f20;
+  --accent: #8e1121;
+  --on-accent: #fff4de;
 
-  /* Meaning. Blue against orange, so nobody has to tell red from green, and there is always a word or a sign too */
-  --warn: #ffa36b;
-  --warn-pan: #46301f;
-  --ok: #79dcf2;
+  /* Meaning. Worse is burnt orange with a sign, better is blue, so nobody has to tell red from green */
+  --warn: #9a3500;
+  --warn-pan: #f3cfa6;
+  --ok: #1a5474;
 
-  /* A sheet laid on top of the map, and short messages */
-  --sheet: #f3f7fa;
-  --on-sheet: #12222f;
-  --on-sheet-dim: #45596a;
-  --sheet-btn: #ffffff;
+  /* A sheet laid on the map, and short messages */
+  --sheet: #faf3e2;
+  --on-sheet: #2a1712;
+  --on-sheet-dim: #5c4334;
 
-  /* Items, attributes and the tree drawing */
-  --unique: #ffab7a;
-  --rare: #f7dc7c;
-  --str: #ff8f7a;
-  --dex: #7fdca0;
-  --int: #86b8ff;
-  --any: #b9cad7;
-  --t-line: #3d5b72;
-  --t-node: #7492a8;
-  --t-fill: #1a2f3f;
-  --t-big: #cfdde8;
-  --t-mine: #ffc94d;
-  --t-key: #ff9fc6;
-  --t-jewel: #63d8c0;
-  --t-path: #86c5ff;
+  /* Items and attributes */
+  --unique: #9c420c;
+  --rare: #725400;
+  --str: #b3261a;
+  --dex: #2c7a3d;
+  --int: #2c5fb3;
+  --any: #7a6250;
+
+  /* The passive tree is a dark painting in both themes */
+  --map: #150b0a;
+  --t-ink: #f6e9cc;
+  --t-line: #5b3d31;
+  --t-node: #96745c;
+  --t-fill: #2b1713;
+  --t-big: #dcc59c;
+  --t-mine: #ff5a4d;
+  --t-key: #f2c14e;
+  --t-jewel: #7fd0c4;
+  --t-path: #fff4de;
 
   /* Type */
-  --brand: Grenze, Georgia, serif; /* the name and the front page */
-  --title: 'Alegreya Sans', system-ui, sans-serif;
+  --brand: Grenze, Georgia, serif; /* titles */
+  --title: 'Alegreya Sans', system-ui, sans-serif; /* numbers and small headings */
   --text: 'Alegreya Sans', system-ui, sans-serif;
   --small: 15px;
 
   /* Space and shape */
   --g: 18px; /* gap inside windows and cards */
   --page: 18px; /* gap to the edge of the screen */
-  --r: 10px;
+  --r: 5px;
   --tap: 44px; /* the smallest thing you can tap */
   --bar: 64px; /* tab bar at the bottom of a phone */
   --head: 64px;
   --safe: env(safe-area-inset-bottom, 0px);
 }
-:root[data-theme='light'] {
-  color-scheme: light;
-  --deep: #ffffff;
-  --bg: #edf4f9;
-  --pan: #d9e6ef;
-  --cell: #fff3c9;
-  --line: #a9bfce;
-  --map: #f8fbfd;
-  --ink: #12222f;
-  --dim: #435868;
-  --sky: #0f5ca8;
-  --lilac: #6237b5;
-  --teal: #04665a;
-  --gold: #7d5200;
-  --rose: #a31f62;
-  --on-accent: #ffffff;
-  --warn: #a83a08;
-  --warn-pan: #ffe3d3;
-  --ok: #06617f;
-  --sheet: #12222f;
-  --on-sheet: #f3f7fa;
-  --on-sheet-dim: #b9cad7;
-  --sheet-btn: #2b4a62;
-  --unique: #a03f06;
-  --rare: #735600;
-  --str: #c23b22;
-  --dex: #1c7d41;
-  --int: #2462c4;
-  --any: #5d7383;
-  --t-line: #b4c7d4;
-  --t-node: #7d95a6;
-  --t-fill: #ffffff;
-  --t-big: #38505f;
-  --t-mine: #c26a00;
-  --t-key: #a31f62;
-  --t-jewel: #04796a;
-  --t-path: #0f5ca8;
-}
-/* The colour of each part */
-[data-view='skills'],
-[data-view='gear'],
-[data-view='more'],
-.c-build {
-  --accent: var(--lilac);
-}
-[data-view='tree'],
-.c-tree {
-  --accent: var(--teal);
-}
-[data-view='damage'],
-[data-view='defence'],
-[data-view='calc'],
-[data-view='totals'],
-.c-numbers {
-  --accent: var(--gold);
-}
-[data-view='story'],
-.c-story {
-  --accent: var(--rose);
-}
-.c-buddy,
-.c-look {
-  --accent: var(--sky);
+/* The same page by candlelight */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --deep: #0f0706;
+  --bg: #190e0c;
+  --pan: #291814;
+  --cell: #40241d;
+  --line: #6a4836;
+  --ink: #f4e8cc;
+  --dim: #d0bb98;
+  --word: #ff9184;
+  --accent: #a81a2c;
+  --on-accent: #fff4de;
+  --warn: #ffae66;
+  --warn-pan: #4a2814;
+  --ok: #92d3ee;
+  --unique: #ffa06c;
+  --rare: #f2dc84;
+  --str: #ff8f7a;
+  --dex: #7fdca0;
+  --int: #8fbcff;
+  --any: #d0bb98;
 }
 @media (min-width: 1024px) {
   :root {

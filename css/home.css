@@ -5,14 +5,15 @@
 .lead {
   position: relative;
   overflow: hidden;
-  background: var(--map);
-  padding: 270px var(--page) 40px;
+  border-bottom: 3px double var(--line);
+  padding: 286px var(--page) 36px;
 }
 #sky {
   position: absolute;
   inset: 0 0 auto;
   width: 100%;
-  height: 290px;
+  height: 262px;
+  background: var(--map);
 }
 .lead > div {
   position: relative;
@@ -53,14 +54,15 @@
 }
 .card {
   background: var(--pan);
-  border: 2px solid transparent;
-  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 .card.open {
-  border-color: var(--accent);
+  border-color: var(--word);
+  box-shadow: 0 0 0 2px var(--word);
 }
 .card canvas {
   display: block;
@@ -112,7 +114,7 @@
 .card.new span {
   font-size: 44px;
   line-height: 1;
-  color: var(--accent);
+  color: var(--word);
 }
 #h-parts {
   display: grid;
@@ -133,7 +135,7 @@
   width: 52px;
   height: 52px;
   padding: 13px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: var(--accent);
   color: var(--on-accent);
 }

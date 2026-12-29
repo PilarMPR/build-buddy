@@ -22,18 +22,21 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--title);
+  font-family: var(--brand);
   font-weight: 600;
   line-height: 1.08;
   margin: 0;
 }
 h1 {
-  font-size: 34px;
+  color: var(--word);
+  font-size: 38px;
 }
 h2 {
-  font-size: 27px;
+  font-size: 30px;
 }
 h3 {
+  font-family: var(--title);
+  font-weight: 700;
   font-size: 21px;
 }
 p,
@@ -42,7 +45,7 @@ ol {
   margin: 0;
 }
 a {
-  color: var(--accent);
+  color: var(--word);
 }
 small {
   display: block;
@@ -60,7 +63,7 @@ button,
 select,
 .btn {
   min-height: var(--tap);
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--pan);
   padding: 0 14px;
@@ -73,7 +76,7 @@ button:disabled {
 @media (hover: hover) {
   button:not(:disabled):hover,
   .btn:hover {
-    border-color: var(--accent);
+    border-color: var(--word);
   }
 }
 select {
@@ -105,12 +108,12 @@ textarea {
   resize: vertical;
 }
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--word);
   outline-offset: 2px;
 }
 summary {
   cursor: pointer;
-  color: var(--accent);
+  color: var(--word);
   padding: 10px 0;
 }
 table {
@@ -135,7 +138,7 @@ svg.i {
   z-index: 4;
   min-height: var(--head);
   background: var(--deep);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 3px double var(--line);
   padding: max(6px, env(safe-area-inset-top)) var(--page) 6px;
   display: flex;
   gap: 8px;
@@ -186,6 +189,7 @@ svg.i {
   width: 54px;
   min-height: 50px;
   padding: 0;
+  border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--pan);
   color: var(--ink);
@@ -206,7 +210,7 @@ svg.i {
   height: calc(var(--bar) + var(--safe));
   padding-bottom: var(--safe);
   background: var(--deep);
-  border-top: 1px solid var(--line);
+  border-top: 3px double var(--line);
   display: flex;
 }
 #tabs a {
@@ -275,7 +279,7 @@ section {
   #tabs .i {
     width: 20px;
     height: 20px;
-    color: var(--accent);
+    color: var(--word);
   }
   #tabs [aria-current] .i {
     color: inherit;
