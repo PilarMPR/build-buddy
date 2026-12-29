@@ -5,6 +5,7 @@
 import { mkdirSync } from 'node:fs';
 import { serve } from './serve.mjs';
 import { browser, wait } from './browser.mjs';
+import { pack, xmlOf } from './pobcode.mjs';
 
 const [part = 'all', shots] = process.argv.slice(2);
 if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or use, or nothing for everything');
@@ -430,6 +431,36 @@ await step('a pasted photo answer fills in the build', async () => {
   await click('[data-act="pread"]', 200);
   await click('[data-act="pfill"]', 300);
   return (await saved('b.level')) === 33 && (await saved("b.skills.some(s=>s.n==='Sword Slash'&&s.l===5)"));
+});
+await step('a Path of Building code becomes a new build', async () => {
+  const all = async () => JSON.parse(await run("localStorage.getItem('build-buddy-1')"));
+  const was = await all();
+  const count = async () => Object.keys((await all()).list).length;
+  const n = await count();
+  await view('more');
+  await click('#v-more [data-act="import"]');
+  await type('#cd-v', 'eNoBroken_code-that-is-not-complete');
+  await click('#cd-go', 300);
+  if (!/not a complete/.test(await text('#cd-e')) || (await count()) !== n) throw new Error('a broken code: ' + (await text('#cd-e')));
+  const lich = { cls: 'Witch', sub: 'Lich', level: 61, tree: [], opt: {}, skills: [{ n: 'Fireball', l: 9, w: 0, q: 1, sup: [] }] };
+  await type('#cd-v', await pack(xmlOf(lich, { stats: { Str: 77 } })));
+  await click('#cd-go', 900);
+  if ((await count()) !== n + 1) throw new Error('it did not come in: ' + (await text('#cd-e')));
+  if ((await saved('b.cls+b.sub+b.level+b.skills[0].n')) !== 'WitchLich61Fireball') throw new Error('wrong build');
+  if (!/Your build is in/.test(await text('#cd')) || !/Strength 77/.test(await text('#cd-r'))) throw new Error('no summary: ' + (await text('#cd')));
+  if (shots) await b.shot(`${shots}/import.png`);
+  await click('#cd-ok', 300);
+  if ((await run('location.hash')) !== '#plan' || (await run("document.getElementById('cd').open"))) throw new Error('the window stays');
+  for (const v of VIEWS) await view(v, 120);
+  if (await run("!!window.hacked||!!document.querySelector('img[src=x]')")) throw new Error('its text ran as code');
+  // The other builds are as they were, and a second import starts with an empty window
+  const now = await all();
+  for (const [id, x] of Object.entries(was.list)) if (JSON.stringify(now.list[id]) !== JSON.stringify(x)) throw new Error('another build changed');
+  await view('more');
+  await click('#v-more [data-act="import"]');
+  if (!(await run("(({hidden:a,value:v},r)=>!a&&!v&&r)(document.getElementById('cd-v'),document.getElementById('cd-r').hidden)")))
+    throw new Error('the window is not empty');
+  await click('#cd-x');
 });
 await step('text from outside is never run as code', async () => {
   const evil = '<img src="x" onerror=window.hacked=1>';

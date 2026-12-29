@@ -1,4 +1,7 @@
-// Checks the numbers without a browser. Run: node tools/test.mjs
+// Checks the numbers without a browser.
+// Run: node tools/test.mjs         everything
+//      node tools/test.mjs 1/3     one of three parts, which can run at the same time
+//      node tools/test.mjs "code"  only the checks with that word in their name
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -25,6 +28,8 @@ const { Craft } = await import('../js/engine/craft.js');
 const { Plan } = await import('../js/engine/plan.js');
 const { Buddy } = await import('../js/engine/answers.js');
 const { cleanItem } = await import('../js/core/clean.js');
+const { Pob } = await import('../js/engine/pob.js');
+const { ITEMS, pack, xmlOf } = await import('./pobcode.mjs');
 const { evaluate } = await import('../js/calc/formula.js');
 const { buildWorkbook } = await import('../js/calc/export.js');
 Rules.load(json('gems'), json('tree'), json('items'));
@@ -67,7 +72,15 @@ function randomBuild() {
 }
 
 let failed = 0;
+let count = 0;
+let ran = 0;
+const only = process.argv[2] || '';
+const [, share, shares] = only.match(/^(\d+)\/(\d+)$/) || [];
 async function test(name, f) {
+  const i = count++;
+  if (share ? i % shares !== share % shares : !name.toLowerCase().includes(only.toLowerCase())) return;
+  ran++;
+  seed = 7 + i; // so a check gets the same builds when it runs alone
   try {
     const more = await f();
     console.log('ok   ' + name + (more ? `: ${more}` : ''));
@@ -581,6 +594,126 @@ test('changes in a plan can be done again on a build that moved on', () => {
     ['Ring|Iron Ring'],
   );
 });
+await test('a Path of Building code brings in the whole build', async () => {
+  for (const b of [cyclone(), ...Array.from({ length: 20 }, randomBuild)]) {
+    const { b: raw, notes } = await Pob.read(await pack(xmlOf(b)));
+    const c = clean(raw);
+    assert.deepEqual([c.cls, c.sub, c.level], [b.cls, b.sub, b.level]);
+    assert.deepEqual(new Set(c.tree), new Set(b.tree));
+    assert.deepEqual(c.opt, b.opt);
+    assert.equal(c.skills.length, b.skills.length);
+    b.skills.forEach((s, i) => assert.deepEqual([c.skills[i].n, c.skills[i].l, c.skills[i].w, c.skills[i].q], [s.n, s.l, s.w, s.q]));
+    b.skills.forEach((s, i) => assert.deepEqual(new Set(c.skills[i].sup), new Set(s.sup)));
+    assert.equal(c.notes, 'Red and white & <b>');
+    assert.equal(Object.keys(c.gear).length, 6);
+    assert.equal(c.gear.w2m.t, 'Test Bite');
+    // Cleaning, saving and sharing it changes nothing
+    assert.deepEqual(fromCode(toCode(c)), { ...c, at: 0 });
+    for (const want of [
+      'Unheard Of',
+      'Odd Thing',
+      'switched off',
+      'Storm Caster',
+      'average roll',
+      'more than one version',
+      'no place for Test Loop',
+      'catalyst',
+    ])
+      assert.ok(
+        notes.some((x) => x.includes(want)),
+        want + ' is not in: ' + notes.join(' '),
+      );
+  }
+});
+test('items from Path of Building get the right numbers', () => {
+  const it = (k) => cleanItem(Pob.item(ITEMS[k]).it);
+  const base = G.base.get('One Hand Sword|Shortsword');
+  const w = it('sword');
+  // (base + the middle roll) x 1.5 x 1.2 quality
+  assert.deepEqual(w.w.slice(0, 2), [Math.round((base.w[0] + 5) * 1.8), Math.round((base.w[1] + 10) * 1.8)]);
+  assert.equal(w.w[4], +(base.w[3] * 1.1).toFixed(2));
+  assert.deepEqual([w.i, w.q, w.b], [40, 2, 1]);
+  assert.deepEqual(
+    w.m.map((m) => m.x),
+    ['+12 to Dexterity'],
+  );
+  assert.ok(w.h.length === 3 && w.h.every((m) => m.p < 2), JSON.stringify(w.h));
+  const r = it('ring');
+  assert.deepEqual(
+    r.m.map((m) => m.x),
+    ['+13% to Chaos Resistance', '+15 to maximum Life', '+25% to Fire Resistance'],
+  );
+  assert.ok(r.c && r.m[0].g.startsWith('fixed') && r.m[1].p === 1 && r.m[2].p === 0);
+  const h = it('helmet');
+  assert.deepEqual([h.n, h.a, h.q], ['Helmet|Shabby Hood', [0, 44, 0, 0], 1]);
+  assert.equal(it('unique').v, 1);
+  assert.equal(G.node.get(it('amulet').an)?.n, 'Efficient Killing');
+  assert.equal(Pob.item(ITEMS.odd).it, undefined);
+  // Every item type is found again from its own name
+  for (const x of G.bases) {
+    assert.equal(Pob.item(`Rarity: RARE\nName\n${x.n}\nImplicits: 0`).it?.n, `${x.t}|${x.n}`);
+    assert.equal(Pob.item(`Rarity: MAGIC\nBurning ${x.n} of Skill\nImplicits: 0`).it?.n, `${x.t}|${x.n}`);
+  }
+  for (const u of G.uniques) assert.equal(Pob.item(`Rarity: UNIQUE\n${u.n}\n${u.b}\nImplicits: 0`).it?.n, `${u.n}|${u.b}`);
+});
+await test("Path of Building's own numbers win, and what does not fit is said", async () => {
+  const b = cyclone();
+  const T = Rules.totals(clean((await Pob.read(await pack(xmlOf(b)))).b));
+  const far = [...G.node.values()].find(
+    (n) => n.t === 'big' && !n.a && !b.tree.includes(n.i) && !Rules.G.near.get(n.i).some((x) => b.tree.includes(x)) && Rules.path(b, n.i)?.length > 6,
+  );
+  const { b: c, notes } = await Pob.read(await pack(xmlOf(b, { stats: { Str: T.s + 20, Dex: T.d, Int: 'x', Life: 9999 }, nodes: [far.i, 999999] })));
+  assert.deepEqual(c.fix, { s: 20 });
+  assert.equal(Rules.totals(c).s, T.s + 20);
+  const all = notes.join(' ');
+  assert.match(all, new RegExp(far.n));
+  assert.match(all, /1 passive is not in the tree/);
+  assert.match(all, /9,999 life/);
+  // Passives for weapon set 2 stay out
+  const leaf = b.tree.find((x) => clean({ ...b, tree: b.tree.filter((y) => y !== x) }).tree.length === b.tree.length - 1);
+  const d = await Pob.read(await pack(xmlOf(b, { set2: [leaf] })));
+  assert.equal(d.b.tree.length, b.tree.length - 1);
+  assert.ok(!d.b.tree.includes(leaf) && d.notes.join().includes('weapon set 2'));
+});
+await test('bad and hostile Path of Building codes are turned down quickly', async () => {
+  const good = xmlOf(cyclone());
+  const zip = await pack(good);
+  const bad = {
+    'cut short': zip.slice(0, 900),
+    noise: 'a'.repeat(400),
+    'not a code': 'hello there, this is not a code',
+    'web link': 'https://pobb.in/abc123',
+    'first game': await pack(good.replaceAll('PathOfBuilding2', 'PathOfBuilding')),
+    'unknown class': await pack(good.replace(/className="\w+"/, 'className="__proto__"')),
+    'other XML': await pack('<a><b/></a>'),
+    'open tag': await pack(good.slice(0, -10)),
+    'zip bomb': await pack(' '.repeat(4e7)),
+    'many tags': await pack('<PathOfBuilding2>' + '<a/>'.repeat(1e6)),
+    'deep tags': await pack('<a>'.repeat(1e6)),
+    'open quotes': await pack('<a b="'.repeat(1e6)),
+    'open comments': await pack('<!--'.repeat(1e6)),
+    'own entities': await pack('<!DOCTYPE x [<!ENTITY a "aaaa">]>' + good),
+    long: 'A'.repeat(3e6),
+  };
+  for (const [k, v] of Object.entries(bad)) {
+    const t = performance.now();
+    await assert.rejects(Pob.read(v), (e) => e instanceof Pob.PobError && e.message.length > 20, k);
+    assert.ok(performance.now() - t < 1500, k + ' is slow');
+  }
+  assert.match(await Pob.read(bad['first game']).catch((e) => e.message), /first Path of Exile/);
+  assert.match(await Pob.read(bad['web link']).catch((e) => e.message), /web links/);
+  // Wrong values inside a sound code never get through
+  const odd = good
+    .replace(/level="\d+"/g, 'level="-1e99"')
+    .replace(/count="\d+"/g, 'count="NaN"')
+    .replace(/nodes="[^"]*"/g, 'nodes="constructor,-5,1e400"');
+  const c = clean((await Pob.read(await pack(odd))).b);
+  assert.equal(c.level, 1);
+  assert.ok(c.skills.every((s) => s.l >= 1 && s.q >= 1) && !c.tree.length);
+  // The file itself, and a code with line breaks, work too
+  assert.equal((await Pob.read(good)).b.cls, 'Duelist');
+  assert.equal((await Pob.read(zip.replace(/(.{76})/g, '$1\n'))).b.cls, 'Duelist');
+});
 test('extra data is complete', () => {
   for (const k of ['corrupted', 'flask', 'charm', 'essences', 'emotions', 'monsters', 'minions', 'areas']) assert.ok(extras[k].length, k);
   for (const [k, t] of Object.entries(extras.table)) assert.ok(t.length >= 100 && t.every(Number.isFinite), k);
@@ -593,5 +726,5 @@ await test('the Excel file is a sound zip', async () => {
   assert.match(text, /<f>/);
   assert.doesNotMatch(text, /NaN|undefined|Infinity/);
 });
-console.log(failed ? `${failed} failed` : 'All passed');
-process.exitCode = failed ? 1 : 0;
+console.log(failed ? `${failed} failed` : ran ? `All ${ran} passed` : 'No check has that name');
+process.exitCode = failed || !ran ? 1 : 0;

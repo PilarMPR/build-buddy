@@ -108,6 +108,8 @@ export function code(title, sub, val, load) {
   $('cd-v').value = val;
   $('cd-e').textContent = '';
   $('cd-go').hidden = !load;
+  $('cd-v').hidden = false;
+  $('cd-r').hidden = true;
   $('cd').showModal();
   val ? $('cd-v').select() : $('cd-v').focus();
 }

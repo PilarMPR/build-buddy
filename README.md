@@ -24,6 +24,7 @@ It runs in the browser on a phone or computer. There is no account, and once it 
 - **Story:** the steps in each act, so you do not miss a permanent reward.
 - **Look up:** gems, items, stats, monsters, areas, essences and more in one search.
 - **Several builds:** keep as many as you like, compare them, and share one with a link.
+- **Import:** press **Import a build** and paste a code from Path of Building for Path of Exile 2. You get a new build with its level, passives, skills and gear, and a list of anything that could not be brought in.
 
 Game data is for patch 1.0.1. The numbers are estimates that use the average roll of each stat. Named bosses have no numbers yet.
 
@@ -81,10 +82,12 @@ Then open http://127.0.0.1:8080.
 Before you publish a change:
 
 ```
-node tools/test.mjs     # the numbers, about 10 seconds
+node tools/test.mjs     # the numbers, about 35 seconds
 node tools/check.mjs    # the whole app in Chrome or Edge, about a minute
 node tools/stamp.mjs    # tells phones there is a new version
 ```
+
+To save time, run the parts side by side: `test.mjs 1/3`, `test.mjs 2/3`, `test.mjs 3/3`, `check.mjs screens` and `check.mjs use`. While you work, `test.mjs "word"` runs only the checks with that word in their name.
 
 If you forget `stamp.mjs`, phones that already have the app keep the old version.
 

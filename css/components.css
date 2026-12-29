@@ -588,6 +588,13 @@ dialog::backdrop {
 #cd-go {
   margin-top: 12px;
 }
+#cd-r ul {
+  padding-left: 20px;
+  margin-bottom: 18px;
+}
+#cd-r li {
+  margin-top: 8px;
+}
 .pkh {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -49,7 +49,7 @@
                 Build buddy is a free companion for Path of Exile 2. Tell it what you found, and it shows where that works best and what it does to your damage
                 and life.
               </p>
-              <div class="row"><button class="go" data-act="new">New build</button><button data-act="import">Load a build code</button></div>
+              <div class="row"><button class="go" data-act="new">New build</button><button data-act="import">Import a build</button></div>
             </div>
           </div>
           <div class="hs" id="h-builds"></div>
@@ -147,7 +147,7 @@
             <h2>Share or copy</h2>
             <p class="sub">A build code holds the whole build. Keep one as a backup, or use it to move to another phone or computer.</p>
             <div class="row">
-              <button class="go" data-act="code">Copy build code</button><button data-act="import">Load a build code</button>
+              <button class="go" data-act="code">Copy build code</button><button data-act="import">Import a build</button>
               <button data-act="text">Copy as text</button><button data-act="cxlsx">Save as Excel file</button> <button data-act="dup">Duplicate</button
               ><button data-act="del">Delete this build</button>
             </div>
@@ -208,6 +208,7 @@
         <p class="sub" id="cd-s"></p>
         <textarea id="cd-v" rows="8" aria-label="Build code or text"></textarea>
         <p id="cd-e" class="err" role="alert"></p>
+        <div id="cd-r" hidden></div>
         <button class="go" id="cd-go">Load this build</button>
       </div>
     </dialog>

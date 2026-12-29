@@ -1,10 +1,11 @@
 // Listens for taps and typing, and sends them to the right place.
 import { act, app } from '../core/app.js';
 import { change, hideToast, start, undo } from '../core/change.js';
-import { LINK, fromCode } from '../core/clean.js';
+import { LINK, clean, fromCode } from '../core/clean.js';
 import { cyclone } from '../core/cyclone.js';
-import { $, copy, num } from '../core/dom.js';
+import { $, copy, esc, num } from '../core/dom.js';
 import { save } from '../core/store.js';
+import { Pob } from '../engine/pob.js';
 import { Rules } from '../engine/rules.js';
 import { Story } from '../engine/story.js';
 import { finds } from '../screens/loot.js';
@@ -20,6 +21,37 @@ import { all, strip, view } from './shell.js';
 
 const G = Rules.G;
 const R = Rules;
+// A Path of Building code becomes a new build. The window then says what came in and what did not
+async function fromPob(typed) {
+  $('cd-e').textContent = '';
+  $('cd-go').disabled = true;
+  let got;
+  try {
+    got = await Pob.read(typed);
+  } catch (e) {
+    if (!(e instanceof Pob.PobError)) console.error(e);
+    $('cd-e').textContent = e instanceof Pob.PobError ? e.message : 'Something in that code could not be read. Nothing was changed.';
+    return;
+  } finally {
+    $('cd-go').disabled = false;
+  }
+  // The window was closed or changed in the meantime
+  if (!$('cd').open || $('cd-v').value !== typed) return;
+  start(clean(got.b));
+  location.hash = 'plan';
+  const { B } = app;
+  const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`;
+  $('cd-t').textContent = 'Your build is in';
+  $('cd-s').textContent =
+    `Level ${B.level} ${B.sub}, with ${n(B.skills.length, 'skill')}, ${n(Object.keys(B.gear).length, 'item')} and ${n(B.tree.length, 'passive')}.`;
+  $('cd-v').hidden = $('cd-go').hidden = true;
+  $('cd-r').innerHTML =
+    `${got.notes.length ? `<h3>Good to know</h3><ul>${got.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<button class="go" id="cd-ok">See my build</button>`;
+  $('cd-r').hidden = false;
+  $('cd-ok').onclick = () => $('cd').close();
+  $('cd-ok').focus({ preventScroll: true }); // the notes start at the top
+}
+
 export function listen() {
   // A message shown inside a window moves back to the page when the window closes
   document.addEventListener('close', (e) => e.target.contains($('toast')) && document.body.append($('toast')), true);
@@ -67,8 +99,10 @@ export function listen() {
     });
   $('q').oninput = $('f').onchange = listPick;
   $('tu').onclick = undo;
-  $('cd-go').onclick = () => {
-    const b = fromCode($('cd-v').value);
+  $('cd-go').onclick = async () => {
+    const typed = $('cd-v').value;
+    if (typed.trim() && Pob.looks(typed)) return fromPob(typed);
+    const b = fromCode(typed);
     if (!b) {
       $('cd-e').textContent = 'That is not a complete build code or link. Copy all of it and try again.';
       return;

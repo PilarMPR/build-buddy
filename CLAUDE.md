@@ -127,7 +127,7 @@ The owner finds the app confusing and wants alternatives, character numbers and 
 
 1. **Gems that fit, and the player's own numbers.** Built on the local branch `planner`, not online.
 2. **Plan:** one table of gems, gear and passives. Each row can be switched, the totals stay in view, and the buddy sits beside it with other options and "Not for me". Built on `planner`, not online. It is the first screen of the Build tab.
-3. **Path of Building import:** its code is base64url over deflated XML, so the browser can read it. Needs a real code to test with, which stays out of this repo. Importing from a game account needs approval from the game's makers, and they take no new applications now.
+3. **Path of Building import.** Built on `planner`, not online. **Not tried with a real code yet**, only with self-made ones. A real code stays out of this repo. Importing from a game account needs approval from the game's makers, and they take no new applications now.
 4. **Simpler menu:** Plan, Loot, Tree, Story and Look up, once Plan does what Buddy, Build and Numbers do.
 
 How step 1 works:
@@ -146,6 +146,16 @@ How Plan works:
 - The buddy never leads with things the player does not have: unique items are only in the lists you open, and example items come last.
 - Example items use average stats from `Loot.addsSteps()`, the same ranking as Craft.
 - `b.no` holds the names from "Not for me". `Ideas` leaves them out too.
+
+How the import works:
+
+- `js/engine/pob.js` reads the code, `fromPob()` in `js/ui/events.js` shows the result. The code is base64url over zlib over XML, with `PathOfBuilding2` as its root. A first-game code has `PathOfBuilding` and is turned down.
+- Codes come from strangers. The unpacked size, the number of tags and the depth have limits, the XML reader is our own so it runs in Node too, and the result still goes through `clean()`.
+- It always makes a new build. Anything left out is said in the window, so add a note when you skip something new.
+- Passive ids and the choices on passives are the same as in our tree data. Passives for weapon set 2 or 3 only are left out, because the app has one tree.
+- Path of Building saves finished armour but not finished damage, so `weapon()` works that out with quality. Unique items lose their exact rolls.
+- Its saved attributes and Spirit become `b.fix` when the app gets something else. A big difference there means the import missed something.
+- `tools/pobcode.mjs` makes the codes for the checks, from the format in the public source. If a real code fails, add the same shape there, never the code itself.
 
 ## Suggested, waiting for a yes
 

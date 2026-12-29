@@ -66,7 +66,12 @@ Object.assign(act, {
     clip(Damage.tsv(r, r.name), 'Copied. Paste it into Google Sheets or Excel');
   },
   import() {
-    code('Load a build code', 'Paste a code that starts with BUILD1. It becomes a new build and changes none of yours.', '', true);
+    code(
+      'Import a build',
+      'Paste a code from this app, or from Path of Building for Path of Exile 2 (Import/Export Build, then Generate and Copy). It becomes a new build and changes none of yours.',
+      '',
+      true,
+    );
   },
   up: (d) =>
     change(() => {
