@@ -1,23 +1,49 @@
 # Build buddy
 
-A companion for Path of Exile 2. Tell it what you found and it says where that works best. It also has a damage and life calculator, the passive tree, your gear, a story tracker and a search of all the game data.
+A free companion for Path of Exile 2. Tell it what just dropped, and it shows where that works best in your build and what it does to your damage and life.
 
-It is a web app that installs on a phone and works without internet. Builds stay in your browser.
+**[Open Build buddy](https://pilarmpr.github.io/build-buddy/)** · [Latest release](https://github.com/PilarMPR/build-buddy/releases/latest)
 
-This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+It runs in the browser on a phone or computer. There is no account, and once it has loaded it works without internet.
+
+![The front page: cream parchment with the passive tree shown as a dark picture](docs/img/home.png)
+
+| Buddy | Gear | Tree | Calculator |
+| --- | --- | --- | --- |
+| ![What to do next for a build](docs/img/buddy.png) | ![Gear slots with their stats](docs/img/gear.png) | ![A passive opened on the tree](docs/img/tree.png) | ![Damage worked out row by row](docs/img/calculator.png) |
+
+## What it does
+
+- **Buddy:** pick the gem, rune or item you found and see its best use, then what to do next.
+- **Build:** skills, supports and gear, with a warning when two things do not work together.
+- **Tree:** search the whole passive tree, and take or undo points.
+- **Numbers:** a damage, life and resistance calculator you can change, and save as an Excel file with working formulas.
+- **Story:** the steps in each act, so you do not miss a permanent reward.
+- **Look up:** gems, items, stats, monsters, areas, essences and more in one search.
+- **Several builds:** keep as many as you like, compare them, and share one with a link.
+
+Game data is for patch 1.0.1. The numbers are estimates that use the average roll of each stat. Named bosses have no numbers yet.
+
+## Your builds are saved on your device
+
+Builds save automatically in the browser you use, and are not sent anywhere. They are still there after you close the browser, go offline, or get an update.
+
+You can lose them if you clear the site's data, use a private window, or the device runs very low on space. Safari on iPhone can also delete them after about a week without a visit, unless you add the app to the Home Screen.
+
+For a backup, or to move a build to another device, press **Share** on its card and keep the link. The link includes the build's notes.
 
 ## Put it on your phone
 
 1. Open https://pilarmpr.github.io/build-buddy/ in Chrome (Android) or Safari (iPhone).
 2. Android: press **Install on this device** on the front page, or open the menu and choose **Add to Home screen**. iPhone: press Share, then **Add to Home Screen**.
 
-You can keep as many builds as you like. To move one to another device, press **Share** on its card and open the link there.
-
 ## Run it on a computer
 
 You need [Node.js](https://nodejs.org) 22 or newer. There is nothing to install and no build step.
 
 ```
+git clone https://github.com/PilarMPR/build-buddy.git
+cd build-buddy
 node tools/serve.mjs
 ```
 
@@ -53,6 +79,10 @@ node tools/stamp.mjs    # tells phones there is a new version
 
 If you forget `stamp.mjs`, phones that already have the app keep the old version.
 
-## Licences
+[CLAUDE.md](CLAUDE.md) has the current state of the project and what comes next.
 
-See [THIRD-PARTY.md](THIRD-PARTY.md).
+## Licences and credits
+
+Game data comes from [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2). See [THIRD-PARTY.md](THIRD-PARTY.md).
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
