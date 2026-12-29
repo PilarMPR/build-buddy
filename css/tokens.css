@@ -1,0 +1,163 @@
+/* The look of the whole app. Change a colour, font or size here and it changes everywhere. */
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/alegreya-sans-400.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 500;
+  font-display: swap;
+  src: url(../fonts/alegreya-sans-500.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 700;
+  font-display: swap;
+  src: url(../fonts/alegreya-sans-700.woff2) format('woff2');
+}
+@font-face {
+  font-family: Grenze;
+  font-weight: 600;
+  font-display: swap;
+  src: url(../fonts/grenze-600.woff2) format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Grounds, from the back to the front */
+  --deep: #0b1722;
+  --bg: #12222f;
+  --pan: #1d3344;
+  --cell: #2b4a62; /* cells you can change */
+  --line: #365369;
+  --map: #0b1722;
+
+  /* Text */
+  --ink: #f3f7fa;
+  --dim: #b9cad7;
+
+  /* Each part of the app has its own colour. --accent is the one in use, --on-accent is text on top of it */
+  --sky: #86c5ff;
+  --lilac: #cbb0ff;
+  --teal: #63d8c0;
+  --gold: #f7c95c;
+  --rose: #ff9fc6;
+  --accent: var(--sky);
+  --on-accent: #0b1722;
+
+  /* Meaning. Blue against orange, so nobody has to tell red from green, and there is always a word or a sign too */
+  --warn: #ffa36b;
+  --warn-pan: #46301f;
+  --ok: #79dcf2;
+
+  /* A sheet laid on top of the map, and short messages */
+  --sheet: #f3f7fa;
+  --on-sheet: #12222f;
+  --on-sheet-dim: #45596a;
+  --sheet-btn: #ffffff;
+
+  /* Items, attributes and the tree drawing */
+  --unique: #ffab7a;
+  --rare: #f7dc7c;
+  --str: #ff8f7a;
+  --dex: #7fdca0;
+  --int: #86b8ff;
+  --any: #b9cad7;
+  --t-line: #3d5b72;
+  --t-node: #7492a8;
+  --t-fill: #1a2f3f;
+  --t-big: #cfdde8;
+  --t-mine: #ffc94d;
+  --t-key: #ff9fc6;
+  --t-jewel: #63d8c0;
+  --t-path: #86c5ff;
+
+  /* Type */
+  --brand: Grenze, Georgia, serif; /* the name and the front page */
+  --title: 'Alegreya Sans', system-ui, sans-serif;
+  --text: 'Alegreya Sans', system-ui, sans-serif;
+  --small: 15px;
+
+  /* Space and shape */
+  --g: 18px; /* gap inside windows and cards */
+  --page: 18px; /* gap to the edge of the screen */
+  --r: 10px;
+  --tap: 44px; /* the smallest thing you can tap */
+  --bar: 64px; /* tab bar at the bottom of a phone */
+  --head: 64px;
+  --safe: env(safe-area-inset-bottom, 0px);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --deep: #ffffff;
+  --bg: #edf4f9;
+  --pan: #d9e6ef;
+  --cell: #fff3c9;
+  --line: #a9bfce;
+  --map: #f8fbfd;
+  --ink: #12222f;
+  --dim: #435868;
+  --sky: #0f5ca8;
+  --lilac: #6237b5;
+  --teal: #04665a;
+  --gold: #7d5200;
+  --rose: #a31f62;
+  --on-accent: #ffffff;
+  --warn: #a83a08;
+  --warn-pan: #ffe3d3;
+  --ok: #06617f;
+  --sheet: #12222f;
+  --on-sheet: #f3f7fa;
+  --on-sheet-dim: #b9cad7;
+  --sheet-btn: #2b4a62;
+  --unique: #a03f06;
+  --rare: #735600;
+  --str: #c23b22;
+  --dex: #1c7d41;
+  --int: #2462c4;
+  --any: #5d7383;
+  --t-line: #b4c7d4;
+  --t-node: #7d95a6;
+  --t-fill: #ffffff;
+  --t-big: #38505f;
+  --t-mine: #c26a00;
+  --t-key: #a31f62;
+  --t-jewel: #04796a;
+  --t-path: #0f5ca8;
+}
+/* The colour of each part */
+[data-view='skills'],
+[data-view='gear'],
+[data-view='more'],
+.c-build {
+  --accent: var(--lilac);
+}
+[data-view='tree'],
+.c-tree {
+  --accent: var(--teal);
+}
+[data-view='damage'],
+[data-view='defence'],
+[data-view='calc'],
+[data-view='totals'],
+.c-numbers {
+  --accent: var(--gold);
+}
+[data-view='story'],
+.c-story {
+  --accent: var(--rose);
+}
+.c-buddy,
+.c-look {
+  --accent: var(--sky);
+}
+@media (min-width: 1024px) {
+  :root {
+    --g: 26px;
+    --page: max(32px, calc(50vw - 620px));
+    --bar: 0px;
+  }
+}

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Build buddy</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="A companion for Path of Exile 2. Tell it what you found and it says where that works best, with a damage and life calculator, passive tree, gear and story tracker."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#0b1722" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="preload" href="fonts/grenze-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/screens.css" />
+    <link rel="stylesheet" href="css/home.css" />
+    <script src="js/theme.js"></script>
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body data-view="home">
+    <div id="wait" role="status"><p>Loading the game data</p></div>
+
+    <div id="site" hidden>
+      <header id="top">
+        <a id="brand" href="#home" aria-label="Build buddy, front page"><img src="icons/icon.svg" alt="" width="38" height="38" /><span>Build buddy</span></a>
+        <nav id="tabs" aria-label="Screens"></nav>
+        <div id="me"><select id="which" aria-label="Which build is open"></select></div>
+        <a class="ic" href="#look" data-icon="look"><span>Look up</span></a>
+        <button class="ic" data-act="chat" data-icon="ask"><span>Ask</span></button>
+      </header>
+      <p id="me-s"></p>
+
+      <main>
+        <section id="v-home" hidden>
+          <div class="lead">
+            <canvas id="sky" aria-hidden="true"></canvas>
+            <div>
+              <h1>Know what every drop is worth to your build</h1>
+              <p>
+                Build buddy is a free companion for Path of Exile 2. Tell it what you found, and it shows where that works best and what it does to your damage
+                and life.
+              </p>
+              <div class="row"><button class="go" data-act="new">New build</button><button data-act="import">Load a build code</button></div>
+            </div>
+          </div>
+          <div class="hs" id="h-builds"></div>
+          <div class="hs">
+            <h2>What it does</h2>
+            <div id="h-parts"></div>
+          </div>
+          <div class="hs">
+            <h2>Put it on your phone</h2>
+            <p class="sub">It then opens like any app, also without internet.</p>
+            <ol>
+              <li><b>Android:</b> open this page in Chrome, open the menu and choose Add to Home screen.</li>
+              <li><b>iPhone:</b> open this page in Safari, press Share and choose Add to Home Screen.</li>
+            </ol>
+            <div class="row"><button id="inst" class="go" data-act="install" hidden>Install on this device</button></div>
+          </div>
+        </section>
+
+        <div id="edit" hidden>
+          <nav id="sub" class="seg" aria-label="Parts of this screen" hidden></nav>
+          <section id="hero" hidden>
+            <canvas id="sky2" aria-hidden="true"></canvas>
+            <div id="vit"></div>
+          </section>
+          <section id="fix" hidden></section>
+          <section id="next" aria-live="polite" hidden></section>
+
+          <section id="v-now" hidden></section>
+          <section id="v-skills" hidden>
+            <div class="ttl">
+              <h1>Skills</h1>
+              <button class="go" data-pick="skill">Add a skill</button>
+            </div>
+            <div id="s-list"></div>
+          </section>
+          <section id="v-gear" hidden>
+            <h1>Gear</h1>
+            <div id="g-list"></div>
+          </section>
+          <section id="v-tree" hidden>
+            <h1 class="vh">Passive tree</h1>
+            <div id="map">
+              <canvas id="cv" aria-label="Passive tree map. Use the search box to take passives with the keyboard."></canvas>
+              <div id="t-top">
+                <input type="search" id="tq" placeholder="Find a passive" aria-label="Find a passive" autocomplete="off" />
+                <div class="seg" role="group" aria-label="Which tree"><button id="t-main">Main</button><button id="t-sub">Subclass</button></div>
+                <div id="tres"></div>
+              </div>
+              <div id="zoom"><button data-z="1.5" aria-label="Zoom in">+</button><button data-z=".667" aria-label="Zoom out">−</button></div>
+              <div id="info" hidden></div>
+            </div>
+            <div id="tip"></div>
+            <div class="row">
+              <button data-act="home">Show my build</button>
+              <button data-act="tundo" id="tundo">Undo</button>
+              <button data-act="tclear">Clear this tree</button>
+              <label class="lab" for="t-attr"
+                >New attribute points give<select id="t-attr">
+                  <option value="0">Strength</option>
+                  <option value="1">Dexterity</option>
+                  <option value="2">Intelligence</option>
+                </select></label
+              >
+            </div>
+          </section>
+          <section id="v-damage" hidden></section>
+          <section id="v-defence" hidden></section>
+          <section id="v-calc" hidden></section>
+          <section id="v-totals" hidden>
+            <div id="out" role="status"></div>
+            <div id="tot"></div>
+            <label class="chk"
+              ><input type="checkbox" id="quest" />
+              <span
+                >Count every permanent reward from the story: 24 passive points, 100 Spirit, 15% to each elemental resistance and some life. You can also tick
+                them one by one under Story.</span
+              ></label
+            >
+            <div id="cmp"></div>
+            <h2>Everything your passives give</h2>
+            <div id="sums"></div>
+          </section>
+          <section id="v-story" hidden></section>
+          <section id="v-look" hidden></section>
+          <section id="v-more" hidden>
+            <h1>Details</h1>
+            <div id="head" class="fg"></div>
+            <label class="lab" for="notes">Notes</label>
+            <textarea id="notes" rows="5" maxlength="8000" placeholder="How you play it, what to change next"></textarea>
+            <h2>Share or copy</h2>
+            <p class="sub">A build code holds the whole build. Keep one as a backup, or use it to move to another phone or computer.</p>
+            <div class="row">
+              <button class="go" data-act="code">Copy build code</button><button data-act="import">Load a build code</button>
+              <button data-act="text">Copy as text</button><button data-act="cxlsx">Save as Excel file</button> <button data-act="dup">Duplicate</button
+              ><button data-act="del">Delete this build</button>
+            </div>
+          </section>
+        </div>
+      </main>
+      <footer id="foot">
+        <label class="lab" for="theme"
+          >Colours<select id="theme">
+            <option value="auto">Same as my device</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select></label
+        >
+        <nav aria-label="About this site">
+          <a href="#home">Front page</a><a href="legal.html">Legal notice, privacy and terms</a
+          ><a href="https://github.com/PilarMPR/build-buddy" rel="noopener">Code on GitHub</a>
+        </nav>
+        <p>
+          Your builds stay in this browser. Nothing is sent anywhere. Game data is for patch 1.0.1, from
+          <a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2" rel="noopener">Path of Building</a>, and numbers use the average roll of each
+          stat.
+        </p>
+        <p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Item, skill and passive text belongs to Grinding Gear Games.</p>
+      </footer>
+    </div>
+
+    <dialog id="nb" aria-labelledby="nb-t">
+      <div class="pkh">
+        <h2 id="nb-t">New build</h2>
+        <button id="nb-x">Close</button>
+      </div>
+      <form id="nb-f" class="cdb">
+        <div class="fg">
+          <label class="lab wide2">Name<input type="text" id="n-name" maxlength="60" autocomplete="off" placeholder="You can leave this empty" /></label
+          ><label class="lab">Level<input type="number" id="n-lvl" min="1" max="100" inputmode="numeric" value="1" /></label
+          ><label class="lab">Class<select id="n-cls"></select></label><label class="lab">Subclass<select id="n-sub"></select></label>
+        </div>
+        <div class="row"><button class="go">Create build</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="pk" aria-labelledby="pk-t">
+      <div class="pkh">
+        <h2 id="pk-t"></h2>
+        <button id="pk-x">Done</button><input type="search" id="q" placeholder="Search by name or effect" aria-label="Search" autocomplete="off" /><select
+          id="f"
+          aria-label="Filter"
+        ></select>
+      </div>
+      <div id="res"></div>
+    </dialog>
+    <dialog id="cd" aria-labelledby="cd-t">
+      <div class="pkh">
+        <h2 id="cd-t"></h2>
+        <button id="cd-x">Close</button>
+      </div>
+      <div class="cdb">
+        <p class="sub" id="cd-s"></p>
+        <textarea id="cd-v" rows="8" aria-label="Build code or text"></textarea>
+        <p id="cd-e" class="err" role="alert"></p>
+        <button class="go" id="cd-go">Load this build</button>
+      </div>
+    </dialog>
+    <dialog id="ch" aria-labelledby="ch-t">
+      <div class="pkh">
+        <h2 id="ch-t">Ask your buddy</h2>
+        <div class="mv"><button id="ch-c" hidden>Clear</button><button id="ch-x">Close</button></div>
+      </div>
+      <div id="log" role="log" aria-live="polite"></div>
+      <form id="cf">
+        <div class="qs" id="cqs"></div>
+        <div class="aw">
+          <input
+            type="text"
+            id="cq"
+            maxlength="600"
+            aria-label="Your question"
+            placeholder="Ask about your build"
+            autocomplete="off"
+            enterkeyhint="send"
+          /><button class="go">Ask</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="wd" aria-labelledby="wd-t">
+      <div class="pkh">
+        <h2 id="wd-t"></h2>
+        <button id="wd-x">Close</button>
+      </div>
+      <div class="wdb" id="wd-b"></div>
+    </dialog>
+    <div id="toast" role="status" hidden><span id="tm"></span><button id="tn" hidden>What next?</button><button id="tu">Undo</button></div>
+  </body>
+</html>

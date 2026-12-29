@@ -1,0 +1,385 @@
+// Opens the app in a real browser and uses it: every screen, every kind of button, and no internet.
+// Run: node tools/check.mjs                      everything
+//      node tools/check.mjs screens|use [folder]  one half, with screenshots in that folder
+// The two halves can run at the same time. Needs Chrome or Edge.
+import { mkdirSync } from 'node:fs';
+import { serve } from './serve.mjs';
+import { browser, wait } from './browser.mjs';
+
+const [part = 'all', shots] = process.argv.slice(2);
+if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or use, or nothing for everything');
+if (shots) mkdirSync(shots, { recursive: true });
+const PORT = (+process.env.PORT || 8732) + (part === 'use' ? 1 : 0);
+const URL0 = `http://127.0.0.1:${PORT}/`;
+const VIEWS = ['home', 'now', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
+let server = await serve(PORT);
+const b = await browser(PORT + 614);
+const { run } = b;
+let failed = 0;
+const say = (ok, name, more = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more ? ': ' + more : ''}`);
+};
+async function step(name, f, only = 'use') {
+  if (part !== 'all' && only && part !== only) return;
+  const before = b.errors.length;
+  try {
+    const r = await f();
+    const e = b.errors.slice(before);
+    say(!e.length && r !== false, name, e.length ? e[0].slice(0, 300) : typeof r === 'string' ? r : '');
+  } catch (e) {
+    say(false, name, e.message.slice(0, 900));
+  }
+}
+const view = async (v, ms = 220) => {
+  await run(`location.hash='${v}'`);
+  await wait(ms);
+};
+const click = async (selector, ms = 120) => {
+  if (!(await run(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;e.click();return true})()`)))
+    throw new Error('No button ' + selector);
+  await wait(ms);
+};
+const type = async (selector, text, event = 'input', ms = 250) => {
+  await run(
+    `(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.value=${JSON.stringify(text)};e.dispatchEvent(new Event('${event}',{bubbles:true}))})()`,
+  );
+  await wait(ms);
+};
+const saved = (code) => run(`(()=>{const s=JSON.parse(localStorage.getItem('build-buddy-1'));const b=s.list[s.cur];return ${code}})()`);
+const text = (selector) => run(`document.querySelector(${JSON.stringify(selector)})?.innerText||''`);
+
+await b.size(400, 860);
+await step(
+  'first visit',
+  async () => {
+    await b.go(URL0, 1500);
+    if (shots) await b.shot(`${shots}/empty.png`);
+    return (await text('#v-home h1')).startsWith('Know');
+  },
+  '',
+);
+await step(
+  'a new build can be made',
+  async () => {
+    await click('[data-act="new"]');
+    await type('#n-cls', 'Witch', 'change');
+    await type('#n-lvl', '12');
+    await run("document.getElementById('nb-f').requestSubmit()");
+    await wait(400);
+    return (await run('location.hash')) === '#now' && (await saved('b.cls+b.level')) === 'Witch12';
+  },
+  '',
+);
+await step(
+  'the example build opens',
+  async () => {
+    await run("Promise.all([import('./js/core/change.js'),import('./js/core/cyclone.js')]).then(([c,x])=>c.start(x.cyclone()))");
+    await wait(900);
+    return (await saved('b.skills.length')) > 2;
+  },
+  '',
+);
+
+for (const v of VIEWS)
+  await step(
+    `screen ${v}`,
+    async () => {
+      const bad = [];
+      for (const w of [360, 400, 1280]) {
+        await b.size(w, 820);
+        await view(v, w === 360 ? 350 : 180);
+        bad.push(
+          ...(await run(`(()=>{const out=[],w=innerWidth,see=e=>e.checkVisibility({visibilityProperty:true});
+if(document.documentElement.scrollWidth>w)out.push('${w}px: the page scrolls sideways');
+for(const e of document.querySelectorAll('main *'))if(see(e)&&!e.closest('.scrl,.chips,#map,svg')&&e.getBoundingClientRect().right>w+1){out.push('${w}px: too wide '+e.tagName+'.'+e.className);break}
+for(const e of document.querySelectorAll('button,select,input,textarea,#tabs a,#sub a,.btn')){if(!see(e))continue;const r=e.getBoundingClientRect(),box=e.type==='checkbox'?e.closest('label').getBoundingClientRect():r;
+if(box.height<43.5||box.width<43.5)out.push('small target '+(e.id||e.dataset.act||e.className||e.innerText)+' '+Math.round(box.width)+'x'+Math.round(box.height));
+const name=e.getAttribute('aria-label')||e.innerText||e.labels?.[0]?.innerText||'';if(!name.trim())out.push('no name '+e.outerHTML.slice(0,90))}
+const ids=[...document.querySelectorAll('[id]')].map(e=>e.id),twice=ids.filter((x,i)=>ids.indexOf(x)!==i);if(twice.length)out.push('id used twice '+twice.slice(0,3));
+return [...new Set(out)].slice(0,4)})()`)),
+        );
+        if (shots && w !== 360) await b.shot(`${shots}/${w}-${v}.png`);
+      }
+      await b.size(400, 860);
+      if (bad.length) throw new Error([...new Set(bad)].join(' | '));
+      return run(`(()=>{const e=document.getElementById('v-${v}');return e.checkVisibility()&&(e.innerText.length>20||${v === 'tree'})})()`);
+    },
+    'screens',
+  );
+
+// Text against what is behind it, in both themes. WCAG asks for 4.5, or 3 for large text
+const CONTRAST = `(()=>{const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+const rgb=s=>{c.clearRect(0,0,1,1);c.fillStyle=s;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data]};
+const lum=p=>{const f=v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4;return .2126*f(p[0])+.7152*f(p[1])+.0722*f(p[2])};
+const out=new Set();for(const e of document.querySelectorAll('#site *')){if(!e.checkVisibility()||e.disabled||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;
+let b=e,bg;while(b&&(bg=rgb(getComputedStyle(b).backgroundColor))[3]<250)b=b.parentElement;if(!b)bg=rgb(getComputedStyle(document.body).backgroundColor);
+const s=getComputedStyle(e),t=rgb(s.color),[x,y]=[lum(t),lum(bg)].sort((p,q)=>q-p),v=(x+.05)/(y+.05),px=parseFloat(s.fontSize),big=px>=24||(px>=18.6&&+s.fontWeight>=700);
+if(v<(big?3:4.5))out.add(e.tagName+'.'+e.className+' '+e.innerText.slice(0,20)+' '+v.toFixed(1))}return [...out].slice(0,4)})()`;
+for (const t of ['dark', 'light'])
+  await step(
+    `text is easy to read in the ${t} theme`,
+    async () => {
+      const bad = [];
+      await run(`theme.set('${t}')`);
+      for (const v of VIEWS) {
+        await view(v, 260);
+        for (const x of await run(CONTRAST)) bad.push(`${v}: ${x}`);
+        if (shots && t === 'light') await b.shot(`${shots}/light-${v}.png`);
+      }
+      if (bad.length) throw new Error(bad.join(' | '));
+    },
+    'screens',
+  );
+
+await step('every kind of find opens, and shuts', async () => {
+  await view('now');
+  for (const k of ['skill', 'support', 'spirit', 'rune', 'item', 'uni', 'level']) {
+    await click(`.gets [data-k="${k}"]`);
+    if (!(await run("!!document.querySelector('#found,.found,#v-now [data-fk]')")) && k !== 'level') throw new Error('nothing opened for ' + k);
+  }
+});
+await step('a skill can be added and removed, and the removal undone', async () => {
+  await view('skills');
+  const n = await saved('b.skills.length');
+  await click('[data-pick="skill"]');
+  await type('#q', 'sword slash');
+  await click('#res [data-hit]', 200);
+  if ((await saved('b.skills.length')) !== n + 1) throw new Error('not added');
+  await click(`[data-act="rms"][data-i="${n}"]`, 200);
+  if ((await saved('b.skills.length')) !== n) throw new Error('not removed');
+  await click('#tu', 200);
+  return (await saved('b.skills.length')) === n + 1;
+});
+await step('gear, stats, corrupted stats and runes can be added', async () => {
+  await view('gear');
+  await click('[data-pick="item"][data-s="body"]');
+  await type('#q', 'Quilted Vest');
+  await run("[...document.querySelectorAll('#res .hit')].find(x=>x.querySelector('b').innerText==='Quilted Vest').click()");
+  await wait(200);
+  await click('[data-pick="mod"][data-s="body"]');
+  await click('#res [data-hit]', 200);
+  await click('#pk-x');
+  await click('[data-pick="corrupt"][data-s="body"]');
+  await click('#res [data-hit]', 200);
+  const m = await saved('b.gear.body.m.length');
+  if (await run('!!document.querySelector(\'[data-pick="rune"][data-s="body"]\')')) {
+    await click('[data-pick="rune"][data-s="body"]');
+    await click('#res [data-hit]', 200);
+  }
+  if (await run("document.getElementById('pk').open")) await click('#pk-x');
+  if (m !== 2) throw new Error(`${m} stats instead of 2`);
+});
+await step('a passive can be found, taken and undone', async () => {
+  await view('tree', 400);
+  const n = await saved('b.tree.length');
+  await type('#tq', 'life');
+  const id = await run("[...document.querySelectorAll('#tres [data-act=\"node\"]')].find(x=>x.innerText.startsWith('Take'))?.dataset.n");
+  await click(`#tres [data-act="show"][data-n="${id}"]`, 500);
+  if (await run("document.getElementById('info').hidden")) throw new Error('no details');
+  const seen = await run(
+    `(()=>{const e=document.querySelector('#info [data-act="node"]'),r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e})()`,
+  );
+  if (!seen) throw new Error('the Take button is covered or off the screen');
+  if (shots) await b.shot(`${shots}/tree-info.png`);
+  await click('#info [data-act="node"]', 200);
+  if ((await saved('b.tree.length')) <= n) throw new Error('not taken');
+  await click('#tundo', 200);
+  await type('#tq', '');
+  await click('#t-sub', 200);
+  await click('#t-main', 200);
+  return (await saved('b.tree.length')) === n;
+});
+await step('the calculator follows a changed cell', async () => {
+  await view('calc', 400);
+  const was = await text('#c-res b');
+  await type('#c-tb input[data-c="sk"]', '500');
+  const now = await text('#c-res b');
+  if (was === now) throw new Error('the result did not change');
+  await click('#c-back');
+  if ((await text('#c-res b')) !== was) throw new Error('did not go back');
+  await type('#c-what', 'life', 'change');
+  await type('#c-foe', 'Bloodthief Lady', 'input');
+  await click('[data-act="cfoe"]', 200);
+  await click('[data-act="cxlsx"]', 200);
+  return `${was} became ${now}`;
+});
+await step('look up finds every kind of thing', async () => {
+  await view('look', 300);
+  const kinds = await run("[...document.querySelectorAll('.chip')].map(x=>x.dataset.k)");
+  const found = [];
+  for (const k of kinds) {
+    await click(`.chip[data-k="${k}"]`, 60);
+    const n = parseInt((await text('#l-list .lab')).replace(/\D/g, ''));
+    if (!n) throw new Error('nothing under ' + (k || 'everything'));
+    found.push(`${k || 'all'} ${n}`);
+  }
+  return found.join(', ');
+});
+await step('questions are answered', async () => {
+  await click('[data-act="chat"]', 200);
+  await click('#cqs button', 300);
+  for (const q of ['what does evasion do', 'how do I beat a boss', 'zzz qqq']) {
+    await type('#cq', q);
+    await run("document.getElementById('cf').requestSubmit()");
+    await wait(200);
+  }
+  if (shots) await b.shot(`${shots}/chat.png`);
+  const n = await run("document.querySelectorAll('#log .msg').length");
+  await click('#ch-x');
+  return n === 8;
+});
+await step('a pasted photo answer fills in the build', async () => {
+  await view('now');
+  await click('[data-act="photo"]');
+  if (shots) await b.shot(`${shots}/photo.png`);
+  await type('#shot-a', 'not an answer');
+  await click('[data-act="pread"]');
+  if (!(await text('#shotr .err'))) throw new Error('no message for a bad answer');
+  const answer = {
+    summary: 'A <img src="x" onerror=window.hacked=1> screen',
+    character: { level: 33 },
+    items: [],
+    skills: [{ name: 'Sword Slash', level: 5, supports: null }],
+  };
+  await type('#shot-a', 'Here it is: ' + JSON.stringify(answer));
+  await click('[data-act="pread"]', 200);
+  await click('[data-act="pfill"]', 300);
+  return (await saved('b.level')) === 33 && (await saved("b.skills.some(s=>s.n==='Sword Slash'&&s.l===5)"));
+});
+await step('text from outside is never run as code', async () => {
+  const evil = '<img src="x" onerror=window.hacked=1>';
+  const code = await run(
+    `(()=>{const s=JSON.parse(localStorage.getItem('build-buddy-1'));const b=s.list[s.cur];b.name=b.notes=${JSON.stringify(evil)};b.gear.helmet={k:'r',n:'Helmet|Shabby Hood',t:${JSON.stringify(evil)},m:[{x:${JSON.stringify(evil)},p:1,g:'x'}],r:[${JSON.stringify(evil)}]};delete b.at;return 'BUILD1:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(b))))})()`,
+  );
+  await view('more');
+  await click('#v-more [data-act="import"]');
+  await type('#cd-v', 'BUILD1:zzz');
+  await click('#cd-go');
+  if (!(await text('#cd-e'))) throw new Error('no message for a bad code');
+  await type('#cd-v', code);
+  await click('#cd-go', 500);
+  for (const v of VIEWS) await view(v, 120);
+  await click('[data-act="chat"]', 200);
+  await click('#ch-x');
+  if (await run("!!window.hacked||!!document.querySelector('img[src=x]')")) throw new Error('it ran');
+  return (await saved('b.name')).startsWith('<img');
+});
+await step('every other button works', async () => {
+  // Presses one button of every kind on every screen. Undo, dialogs and new screens may follow, so each press starts clean
+  const skip = ['del', 'install', 'ccopy', 'cxlsx'];
+  const done = new Set();
+  for (const v of VIEWS) {
+    for (let i = 0; i < 40; i++) {
+      await view(v, 90);
+      const k =
+        await run(`(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();for(const d of document.querySelectorAll('main details'))d.open=true;
+const done=new Set(${JSON.stringify([...done])});for(const e of document.querySelectorAll('main button[data-act],main button[data-pick]')){const k=(e.dataset.act||'pick '+e.dataset.pick);if(!e.offsetParent||e.disabled||done.has(k)||${JSON.stringify(skip)}.includes(k))continue;e.click();return k}return ''})()`);
+      if (!k) break;
+      done.add(k);
+      await wait(70);
+    }
+  }
+  await run("for(const d of document.querySelectorAll('dialog[open]'))d.close()");
+  return `${done.size} kinds: ${[...done].join(', ')}`;
+});
+await step('a build can be deleted, and brought back', async () => {
+  await view('more', 200);
+  const count = () => run("Object.keys(JSON.parse(localStorage.getItem('build-buddy-1')).list).length");
+  const n = await count();
+  await click('[data-act="del"]', 200);
+  if ((await count()) !== n - 1) throw new Error('not deleted');
+  await click('#tu', 200);
+  return (await count()) === n;
+});
+await step('builds can be switched, copied, compared and deleted', async () => {
+  await view('home', 300);
+  const cards = () => run("document.querySelectorAll('.card:not(.new)').length");
+  const n = await cards();
+  await click('[data-act="bdup"]', 300);
+  if ((await cards()) !== n + 1) throw new Error('not copied');
+  const other = await run('[...document.querySelectorAll(\'.card:not(.open) [data-act="bopen"]\')].at(-1).dataset.id');
+  await click(`[data-act="bcmp"][data-id="${other}"]`, 400);
+  if ((await run('location.hash')) !== '#totals' || !(await run("!!document.querySelector('#cmp table')"))) throw new Error('no comparison');
+  await type('#which', other, 'change');
+  if ((await saved('s.cur')) !== other || (await run('location.hash')) !== '#totals') throw new Error('not switched');
+  await view('home', 300);
+  await click(`[data-act="del"][data-id="${other}"]`, 300);
+  if ((await cards()) !== n) throw new Error('not deleted');
+  await click('#tu', 300);
+  return (await cards()) === n + 1 && (await saved('s.cur')) === other;
+});
+await step('shared links open, repeat links do not pile up, broken ones say so', async () => {
+  const count = () => run("Object.keys(JSON.parse(localStorage.getItem('build-buddy-1')).list).length");
+  await view('home', 200);
+  await click('[data-act="bcode"]', 200);
+  const link = await run("document.getElementById('cd-v').value");
+  await click('#cd-x');
+  const n = await count();
+  await run('location.hash=' + JSON.stringify(link.slice(link.indexOf('#'))));
+  await wait(300);
+  if ((await count()) !== n) throw new Error('made a second copy');
+  await view('more', 200);
+  await type('#b-lvl', '44', 'change');
+  await run('location.hash=' + JSON.stringify(link.slice(link.indexOf('#'))));
+  await wait(300);
+  if ((await count()) !== n + 1) throw new Error('a different version was ignored');
+  await run("location.hash='#b=zzz'");
+  await wait(300);
+  return (await text('#toast')).includes('not complete');
+});
+await step('another tab never erases builds, and unreadable ones are kept', async () => {
+  await run(
+    "(()=>{const s=JSON.parse(localStorage.getItem('build-buddy-1'));s.list.other={...s.list[s.cur],name:'From another tab',at:1};localStorage.setItem('build-buddy-1',JSON.stringify(s))})()",
+  );
+  await view('more', 200);
+  await type('#notes', 'hello');
+  if (!(await saved("s.list.other&&b.notes==='hello'"))) throw new Error('lost the other build');
+  const whole = await run("localStorage.getItem('build-buddy-1')");
+  await run("localStorage.setItem('build-buddy-1',localStorage.getItem('build-buddy-1').slice(0,-1))");
+  await b.send('Page.reload');
+  await wait(1500);
+  const kept = await run("localStorage.getItem('build-buddy-broken')?.length");
+  await run(`localStorage.setItem('build-buddy-1',${JSON.stringify(whole)})`);
+  await b.send('Page.reload');
+  await wait(1500);
+  return kept === whole.length - 1;
+});
+await step('odd words and typed-in supports do not break a screen', async () => {
+  await run(
+    "(()=>{const s=JSON.parse(localStorage.getItem('build-buddy-1')),b=s.list[s.cur];b.at=Date.now();b.bag=[{k:'support',l:2}];b.skills[0].sup=['My support','constructor'];b.skills.push({n:'__proto__',l:1,w:0,q:1,sup:[]},{n:'constructor',l:1,w:0,q:1,sup:[]});b.gear.ring1={k:'r',n:Object.values(b.gear)[0].n,m:[{x:'constructor',p:1,g:'x'},{x:'toString',p:1,g:'y'}],r:[]};localStorage.setItem('build-buddy-1',JSON.stringify(s))})()",
+  );
+  await b.send('Page.reload');
+  await wait(1800);
+  for (const v of VIEWS) await view(v, 200);
+});
+await step('light and dark can be chosen', async () => {
+  for (const t of ['light', 'dark']) {
+    await type('#theme', t, 'change');
+    if ((await run('document.documentElement.dataset.theme')) !== t) throw new Error(t);
+  }
+});
+await step('it opens without internet', async () => {
+  const kept = await run("Object.keys(JSON.parse(localStorage.getItem('build-buddy-1')).list).length");
+  await run("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>1)");
+  await wait(600);
+  await new Promise((r) => {
+    server.close(r);
+    server.closeAllConnections();
+  });
+  await b.go(URL0 + '#calc', 200);
+  await b.send('Page.reload');
+  await wait(2000);
+  const res = await text('#c-res b');
+  const now = await run("Object.keys(JSON.parse(localStorage.getItem('build-buddy-1')).list).length");
+  await b.go(URL0 + 'legal.html', 500);
+  const legal = await text('h1');
+  server = null;
+  if (!res || !legal.startsWith('Legal')) throw new Error(`calculator "${res}", legal page "${legal}"`);
+  return now === kept;
+});
+
+await b.close();
+server?.close();
+console.log(failed ? `${failed} failed` : 'All passed');
+process.exit(failed ? 1 : 0);
