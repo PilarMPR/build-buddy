@@ -121,6 +121,22 @@ New screens must look like the ones that exist. Use `card()` in `js/screens/find
 
 "Weapon or armour" and "Read a photo" on Buddy open Loot, so item answers live in one place. Gems, runes and unique items stay on Buddy.
 
+## Next: a build planner with the buddy inside
+
+The owner finds the app confusing and wants alternatives, character numbers and one table where you switch options and see every number change. Order, with only step 1 approved so far:
+
+1. **Gems that fit, and the player's own numbers.** Built on the local branch `planner`, not online.
+2. **Plan:** one table of gems, gear and passives. Each row can be switched, the totals stay in view, and the buddy sits beside it with other options and "Not for me".
+3. **Path of Building import:** its code is base64url over deflated XML, so the browser can read it. Needs a real code to test with, which stays out of this repo. Importing from a game account needs approval from the game's makers, and they take no new applications now.
+4. **Simpler menu:** Plan, Loot, Tree, Story and Look up, once Plan does what Buddy, Build and Numbers do.
+
+How step 1 works:
+
+- `b.fix` holds how far the game's numbers are from the app's, for `s`, `d`, `i` and `spirit`. Saving the difference keeps it right when gear changes. `R.totals()` adds it, so damage and defence follow. `T.own` is the number without it.
+- `s.k` on a skill is its support sockets, when the player filled them in. Without it, `roomOf()` in `js/engine/ideas.js` guesses from the level.
+- `R.lacks()` says what is missing for a gem. Every new gem suggestion must ask it first. A suggestion that cannot be used yet says what it needs.
+- A support has no need of its own, but each one adds 5 to the attribute of its colour that you need in total. The game text ("Support Requirements: +5 Str") and Path of Building agree. 29 supports have no colour in the source, so they are `x` in `gems.json` and are not counted.
+
 ## Suggested, waiting for a yes
 
 - One file that backs up all builds and can be loaded again.

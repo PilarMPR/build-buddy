@@ -76,7 +76,9 @@ function fix() {
   return `<h2>${plural(P.out.length, 'thing')} to fix</h2><ul>${P.out
     .slice(0, 4)
     .map((x) => `<li>${esc(x)}</li>`)
-    .join('')}</ul>${rest(P.out.slice(0, 4))}`;
+    .join(
+      '',
+    )}</ul>${P.out.some((x) => / (Strength|Dexterity|Intelligence|Spirit) and you have /.test(x)) ? '<div class="row"><a class="btn" href="#more">My game shows other numbers</a></div>' : ''}${rest(P.out.slice(0, 4))}`;
 }
 
 export function hero(show) {

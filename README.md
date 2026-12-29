@@ -17,7 +17,7 @@ It runs in the browser on a phone or computer. There is no account, and once it 
 - **Buddy:** pick the gem, rune or item you found and see its best use, then what to do next.
 - **Loot:** read an item from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. It also lists what to look for.
 - **Craft:** open an item and see its free places, the next orb to use and its risk, and which stats would help your build most.
-- **Build:** skills, supports and gear, with a warning when two things do not work together.
+- **Build:** skills, supports and gear, with a warning when two things do not work together. If your game shows other attributes or Spirit than the app works out, type them under **Details**, and set your support sockets on each skill.
 - **Tree:** search the whole passive tree, and take or undo points.
 - **Numbers:** a damage, life and resistance calculator you can change, and save as an Excel file with working formulas.
 - **Story:** the steps in each act, so you do not miss a permanent reward.

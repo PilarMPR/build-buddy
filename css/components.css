@@ -179,6 +179,16 @@
   color: var(--ok);
   font-weight: 700;
 }
+#spec {
+  margin-bottom: 22px;
+}
+.ir em.low {
+  color: var(--warn);
+  font-weight: 700;
+}
+.ir input {
+  width: 92px;
+}
 .ir.one {
   grid-template-columns: minmax(0, 1fr);
 }

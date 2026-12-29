@@ -106,7 +106,7 @@ export const Buddy = (() => {
     );
     sec(
       'Skills later',
-      o.skills.later.map((x) => `${x.n}, level ${x.lv}: ${x.why}`),
+      o.skills.later.map((x) => `${x.n}, ${x.when}: ${x.why}`),
     );
     sec(
       'Supports that fit now',
@@ -399,7 +399,7 @@ How to answer:
             'skills',
             s.now.slice(0, 2).map((x) => ({ t: `Add ${x.n}`, do: { op: 'skill', n: x.n, l: 0 } })),
           )
-        : A(['Nothing new fits at this level.', s.later[0] && `Look forward to **${s.later[0].n}** at level ${s.later[0].lv}. ${s.later[0].why}`], 'skills');
+        : A(['Nothing new fits right now.', s.later[0] && `Look forward to **${s.later[0].n}**: ${s.later[0].when}. ${s.later[0].why}`], 'skills');
     }
     if (has('aim', 'goal', 'later', 'plan', 'future', 'towards', 'end')) {
       const s = o(),
@@ -408,7 +408,10 @@ How to answer:
         [
           'What is coming for you:',
           ...n.map((x) => `- Around level ${x.l}: ${x.t}.`),
-          ...s.skills.later.slice(0, 2).map((x) => `- Level ${x.lv}: the skill **${x.n}**.`),
+          ...s.skills.later
+            .filter((x) => !x.wait)
+            .slice(0, 2)
+            .map((x) => `- Level ${x.lv}: the skill **${x.n}**.`),
         ],
         'story',
       );

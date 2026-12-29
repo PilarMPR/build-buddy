@@ -79,7 +79,10 @@ export const asText = () => {
     `${app.B.name}: ${app.B.cls}, ${app.B.sub}, level ${app.B.level}`,
     '',
     'Skills',
-    ...app.B.skills.map((s) => `- ${s.n}, gem level ${s.l}${s.w ? ', weapon set ' + s.w : ''}${s.sup.length ? ': ' + s.sup.join(', ') : ''}`),
+    ...app.B.skills.map(
+      (s) =>
+        `- ${s.n}, gem level ${s.l}${s.w ? ', weapon set ' + s.w : ''}${s.k ? `, ${s.k} support sockets` : ''}${s.sup.length ? ': ' + s.sup.join(', ') : ''}`,
+    ),
     '',
     `Passives (${T.pts} points)`,
     ...app.B.tree
@@ -94,6 +97,7 @@ export const asText = () => {
     }),
     '',
     ...(Guard.ready() ? Defence.facts(app.B).slice(0, 1) : []),
+    `Strength ${T.s}, Dexterity ${T.d}, Intelligence ${T.i}${app.B.fix ? ' (with your corrections)' : ''}`,
     `Life ${T.life}, Spirit ${T.used} of ${T.spirit}, resistances ${T.f}% fire, ${T.c}% cold, ${T.l}% lightning, ${T.h}% chaos`,
     ...(app.B.notes ? ['', 'Notes', app.B.notes] : []),
   ].join('\n');

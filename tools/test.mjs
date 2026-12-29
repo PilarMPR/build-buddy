@@ -466,7 +466,68 @@ await test('text from a shared build stays data in what is copied for Claude', (
   assert.match(parts[1], /Ignore the rules/);
   assert.doesNotMatch(parts[0] + parts[2], /Ignore the rules/);
 });
-await test('extra data is complete', () => {
+await test('gems offered now can be used now', () => {
+  let n = 0,
+    waits = 0;
+  for (let k = 0; k < 120; k++) {
+    const b = randomBuild();
+    // Every fourth build knows its sockets, so full skills are in the test too
+    if (k % 4 === 0) for (const s of b.skills) s.k = Math.max(1, s.sup.length);
+    const had = new Set(Rules.check(b).out.map((x) => x.replace(/\d+/g, '#')));
+    const cap = Math.max(1, Rules.REQ.filter((r) => r <= b.level).length);
+    const all = Ideas.all(b);
+    waits += all.skills.later.filter((x) => x.wait === 'attributes').length;
+    for (const x of all.skills.later) assert.ok(x.when, x.n);
+    const now = [
+      ...Ideas.gem(b, cap),
+      ...Ideas.gem(b, Math.max(4, cap), true),
+      ...[1, 2, 3].flatMap((l) => Ideas.support(b, l)),
+      ...Ideas.after(b, null).list,
+      ...all.skills.now.map((x) => ({ t: x.n, do: { op: 'skill', n: x.n } })),
+      ...all.supports.flatMap((g) => g.list.map((x) => ({ t: x.n, do: { op: 'sup', i: g.i, n: x.n } }))),
+    ].filter((x) => !x.later && ['skill', 'lvl', 'sup', 'swap'].includes(x.do?.op));
+    for (const { t, do: d } of now) {
+      const c = structuredClone(b);
+      if (d.op === 'skill') c.skills.push({ n: d.n, l: d.l || Math.min(Rules.bestLevel(d.n, b.level), 20), w: 0, q: 1, sup: [] });
+      if (d.op === 'lvl') c.skills[d.i].l = d.l;
+      if (d.op === 'sup') c.skills[d.i].sup.push(d.n);
+      if (d.op === 'swap') c.skills[d.i].sup[d.j] = d.n;
+      const bad = Rules.check(c).out.filter((x) => / and you have |support sockets?\.$|character level/.test(x) && !had.has(x.replace(/\d+/g, '#')));
+      assert.deepEqual(bad, [], `${b.cls} ${b.level}: ${t}`);
+      n++;
+    }
+  }
+  assert.ok(n > 300 && waits > 10, `${n} offers, ${waits} waiting`);
+  return `${n} offers`;
+});
+test('supports need 5 of their colour each, and full sockets are noticed', () => {
+  const red = G.gems.filter((x) => x.s && x.c === 's').slice(0, 4);
+  const none = G.gems.find((x) => x.s && x.c === 'x');
+  const b = clean({ cls: 'Witch', level: 20, skills: [{ n: 'Fireball', l: 5, k: 3, sup: [...red.map((x) => x.n), none.n] }] });
+  assert.equal(b.skills[0].k, 3);
+  assert.deepEqual(Rules.check(b).need.s.slice(0, 2), [20, 'Your supports together']);
+  const out = Rules.check(b).out.join(' ');
+  assert.match(out, /Your supports together need 20 Strength and you have/);
+  assert.match(out, /has 5 supports and 3 support sockets/);
+  assert.equal(Ideas.supports(b).length, 0);
+  assert.equal(clean({ cls: 'Witch', skills: [{ n: 'Fireball', k: 99 }] }).skills[0].k, 5);
+  assert.equal('k' in clean({ cls: 'Witch', skills: [{ n: 'Fireball', k: 'x' }] }).skills[0], false);
+});
+test('corrected numbers reach every calculation, and travel with the build', () => {
+  const b = cyclone();
+  const was = Rules.totals(b);
+  const c = fromCode(toCode({ ...b, fix: { s: 40, i: -9999, spirit: '12', junk: 5 } }));
+  assert.deepEqual(c.fix, { s: 40, i: -2000, spirit: 12 });
+  const now = Rules.totals(c);
+  assert.equal(now.s, was.s + 40);
+  assert.equal(now.i, 0);
+  assert.equal(now.spirit, was.spirit + 12);
+  assert.deepEqual(now.own, was.own);
+  assert.ok(now.life > was.life && now.mana < was.mana);
+  assert.ok(Guard.calc(c, { quiet: 1 }).life > Guard.calc(b, { quiet: 1 }).life);
+  for (const fix of [{}, null, 'x', { s: 0 }, { s: 'x' }]) assert.equal('fix' in clean({ ...b, fix }), false);
+});
+test('extra data is complete', () => {
   for (const k of ['corrupted', 'flask', 'charm', 'essences', 'emotions', 'monsters', 'minions', 'areas']) assert.ok(extras[k].length, k);
   for (const [k, t] of Object.entries(extras.table)) assert.ok(t.length >= 100 && t.every(Number.isFinite), k);
   assert.doesNotMatch(JSON.stringify(extras), /\bNaN\b|undefined|\[[A-Z]\w+\|/);

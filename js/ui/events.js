@@ -186,9 +186,22 @@ export function listen() {
     } else if (d.f)
       change(() => {
         const s = app.B.skills[+d.i];
-        s[d.f] = d.f === 'w' ? +t.value : num(t.value, 1, d.f === 'l' ? 40 : 50, s[d.f]);
+        if (d.f === 'k') {
+          if (+t.value) s.k = +t.value;
+          else delete s.k;
+        } else s[d.f] = d.f === 'w' ? +t.value : num(t.value, 1, d.f === 'l' ? 40 : 50, s[d.f]);
       });
-    else if (d.on)
+    else if (d.fix) {
+      // Only the difference is saved, so it stays right when gear or passives change
+      const own = app.T.own[d.fix],
+        v = t.value.trim() === '' ? 0 : num(t.value, 0, 2000, app.T[d.fix]) - own;
+      change(() => {
+        app.B.fix = { ...app.B.fix, [d.fix]: v };
+        if (!v) delete app.B.fix[d.fix];
+        if (!Object.keys(app.B.fix).length) delete app.B.fix;
+      });
+      keep();
+    } else if (d.on)
       sim((s) => {
         s.on = t.checked ? [...s.on, d.on] : s.on.filter((x) => x !== d.on);
       }, y);

@@ -35,8 +35,11 @@ export function openPick(kind, d) {
         f: ['k' + g.k],
         v: g.n,
       }));
+    const T = R.totals(app.B);
     for (const r of rows) {
-      if (r.lv <= lvl) r.f.push('ok');
+      const miss = r.lv <= lvl ? R.lacks(app.B, r.v, Math.min(20, R.bestLevel(r.v, lvl)), T) : [];
+      if (r.lv <= lvl && !miss.length) r.f.push('ok');
+      if (miss.length) r.e = [r.e, 'needs ' + R.needs(miss, true)].filter(Boolean).join('. ');
       if (!G.gem.get(r.v).t) r.e = [r.e, 'from an item or subclass'].filter(Boolean).join('. ');
     }
     rows.sort((a, b) => a.lv - b.lv || a.t.localeCompare(b.t));
@@ -44,7 +47,9 @@ export function openPick(kind, d) {
   }
   if (kind === 'sup') {
     const s = app.B.skills[i],
-      g = G.gem.get(s.n);
+      g = G.gem.get(s.n),
+      T = R.totals(app.B),
+      miss = (u) => R.needs(R.lacks(app.B, u.n, 1, T, s), true);
     K.t = 'Support for ' + s.n;
     F = [
       ['ok', 'Works with it'],
@@ -52,7 +57,16 @@ export function openPick(kind, d) {
     ];
     rows = G.gems
       .filter((u) => u.s && !s.sup.includes(u.n))
-      .map((u) => ({ t: u.n, e: u.t ? 'tier ' + u.t : '', d: u.d, s: u.g || '', c: u.c, lv: 0, f: R.works(u, g) ? ['ok'] : [], v: u.n }));
+      .map((u) => ({
+        t: u.n,
+        e: [u.t && 'tier ' + u.t, miss(u) && 'you would need ' + miss(u)].filter(Boolean).join('. '),
+        d: u.d,
+        s: u.g || '',
+        c: u.c,
+        lv: 0,
+        f: R.works(u, g) ? ['ok'] : [],
+        v: u.n,
+      }));
     rows.sort((a, b) => a.t.localeCompare(b.t, undefined, { numeric: true }));
     K.any = 'support';
   }
@@ -230,7 +244,7 @@ export function choose(v, own) {
       if (kind === 'skill') app.B.skills.push({ n: v, l: G.gem.has(v) ? Math.min(R.bestLevel(v, app.B.level), 20) : 1, w: 0, q: 1, sup: [] });
       if (kind === 'sup') {
         app.B.skills[i].sup.push(v);
-        more = app.B.skills[i].sup.length < 5;
+        more = app.B.skills[i].sup.length < (app.B.skills[i].k || 5);
       }
       if (kind === 'bagrune') app.B.bag.push({ k: 'rune', n: v });
       if (kind === 'bagitem') {

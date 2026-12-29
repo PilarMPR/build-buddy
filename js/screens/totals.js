@@ -29,7 +29,7 @@ export function totals() {
               : 'Enough',
         k !== 'h' && T[k] < want,
       ),
-    at = (k, t) => box(t, T[k], P.need[k][0] ? `${esc(P.need[k][1])} needs ${P.need[k][0]}` : 'Nothing needs it', P.need[k][0] > T[k]);
+    at = (k, t) => box(t, T[k], P.need[k][0] ? `${esc(P.need[k][1])} ${P.need[k][2]} ${P.need[k][0]}` : 'Nothing needs it', P.need[k][0] > T[k]);
   $('out').innerHTML = P.out.length
     ? `<h3>${P.out.length === 1 ? 'One thing to fix' : P.out.length + ' things to fix'}</h3><ul>${P.out.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
     : `<h3>Everything fits together</h3><p class="sub">Your skills, supports, weapons, attributes, Spirit and points all work at this level.${['f', 'c', 'l'].some((k) => T[k] < want) ? ` Next, bring your resistances to ${want}% with armour, rings and a belt.` : ''}</p>`;

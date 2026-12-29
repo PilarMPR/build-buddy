@@ -85,7 +85,7 @@ ${sec('Gear to look for now', o.gear.now.map(gr))}</div></details>
 <details class="big-d" id="d-aim"><summary>What to aim for</summary><div class="row">${o.next ? `<button data-act="iplan" data-l="${o.next}">Plan a level ${o.next} copy</button>` : ''}</div>
 <div class="ig">${sec(
     'Skills coming up',
-    o.skills.later.map((x) => row(x.n, x.why, '', x.wait && x.lv <= app.B.level ? `needs ${x.sp} Spirit` : lv(x.lv))),
+    o.skills.later.map((x) => row(x.n, x.why, '', x.when)),
   )}
 ${sec('Passives to work towards', o.passives.far.map(pas))}
 ${sec('Weapons to watch for', o.gear.later.map(gr))}

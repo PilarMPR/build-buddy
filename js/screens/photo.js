@@ -104,6 +104,7 @@ export function fillShot() {
           if (o) {
             o.l = lv;
             if (x.sup) o.sup = [...x.sup];
+            if (o.k < o.sup.length) o.k = o.sup.length; // the game shows more sockets than were filled in
           } else app.B.skills.push({ n: x.n, l: lv, w: 0, q: 1, sup: [...(x.sup || [])] });
         }
         if (x.k === 'bag') app.B.bag.push({ ...x.b });

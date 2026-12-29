@@ -161,6 +161,26 @@ await step('a found item keeps its level, and a side can be chosen', async () =>
   if (!(await text('.bag'))) throw new Error('not in the bag');
   await click('[data-act="unbag"]', 200);
 });
+await step('the game’s own numbers and sockets can be filled in', async () => {
+  await view('more');
+  const own = +(await run("document.getElementById('x-s').value"));
+  await type('#x-s', String(own + 19), 'change');
+  await wait(200);
+  if ((await saved('b.fix.s')) !== 19) throw new Error('the correction was not saved');
+  if (!(await run("document.getElementById('spec').innerText.includes('19 higher')"))) throw new Error('the screen does not say so');
+  if (shots) await b.shot(`${shots}/character.png`, { captureBeyondViewport: true });
+  await click('#spec [data-act="unfix"]', 200);
+  if (await saved('!!b.fix')) throw new Error('the correction stayed');
+  await view('skills');
+  const n = await saved('b.skills[0].sup.length');
+  await type('#sk0', String(n), 'change');
+  await wait(200);
+  if ((await saved('b.skills[0].k')) !== n) throw new Error('the sockets were not saved');
+  if (await run('!!document.querySelector(\'#s-list article [data-pick=sup][data-i="0"]\')')) throw new Error('a full skill still takes supports');
+  await type('#sk0', '0', 'change');
+  await wait(200);
+  if (await saved("'k' in b.skills[0]")) throw new Error('the sockets stayed');
+});
 await step('an item can be crafted on, step by step', async () => {
   await view('now');
   await click('.gets [data-k="item"]', 300);

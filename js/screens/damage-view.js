@@ -208,9 +208,10 @@ export const Damage = (() => {
       tier = b.level < 16 ? 1 : b.level < 33 ? 2 : b.level < 53 ? 3 : 5,
       fam = new Set(s.sup.map((n) => G.gem.get(n)?.f)),
       sup = [];
-    if (s.sup.length < 5)
+    const T = R.totals(b);
+    if (s.sup.length < (s.k || 5))
       for (const u of G.gems)
-        if (u.s && u.t && u.t <= tier && !fam.has(u.f) && R.works(u, g)) {
+        if (u.s && u.t && u.t <= tier && !fam.has(u.f) && R.works(u, g) && !R.lacks(b, u.n, 1, T, s).length) {
           const p = pct(
             b,
             withSkill(b, i, (z) => ({ sup: [...z.sup, u.n] })),
@@ -520,7 +521,7 @@ ${r.passes.some((p) => p.x.guess) ? '<p class="sub">Your weapon was saved withou
       mx = Math.max(1, ...o.sup.map((z) => z.p)),
       mp = Math.max(1, ...o.pas.map((z) => z.each)),
       bar = (p, m) => `<i class="gb" style="--w:${Math.round((100 * p) / m)}%"></i>`;
-    return `<div class="ig"><div class="ib"><h3>Supports</h3>${o.sup.map((z) => `<div class="ir"><div><b>${esc(z.n)}</b><em class="up">+${f1(z.p)}%</em>${bar(z.p, mx)}<small>${esc(z.d.split('. ')[0].replace(/\.$/, ''))}.</small></div>${btn({ do: { op: 'sup', i, n: z.n } }, 'Add')}</div>`).join('') || `<p class="sub">${s.sup.length > 4 ? 'All five sockets are used.' : 'No support you can get now raises it.'}</p>`}</div><div class="ib"><h3>Passives, best for each point</h3>${
+    return `<div class="ig"><div class="ib"><h3>Supports</h3>${o.sup.map((z) => `<div class="ir"><div><b>${esc(z.n)}</b><em class="up">+${f1(z.p)}%</em>${bar(z.p, mx)}<small>${esc(z.d.split('. ')[0].replace(/\.$/, ''))}.</small></div>${btn({ do: { op: 'sup', i, n: z.n } }, 'Add')}</div>`).join('') || `<p class="sub">${s.sup.length >= (s.k || 5) ? 'All its support sockets are used.' : 'No support you can get now raises it.'}</p>`}</div><div class="ib"><h3>Passives, best for each point</h3>${
       o.pas
         .map((z) => {
           const t = R.nodeText(b, G.node.get(z.id)),

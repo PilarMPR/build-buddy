@@ -1,7 +1,7 @@
 // Your builds: name, level and class, notes, sharing, and about the app.
 import { act, app } from '../core/app.js';
 import { $, esc, opts } from '../core/dom.js';
-import { hideToast } from '../core/change.js';
+import { change, hideToast } from '../core/change.js';
 import { save } from '../core/store.js';
 import { strip } from '../ui/shell.js';
 import { Rules } from '../engine/rules.js';
@@ -38,9 +38,27 @@ export function more() {
     Rules.CLASSES[B.cls].map((x) => [x, x]),
     B.sub,
   )}</select></label>`;
+  spec();
   const el = $('notes');
   if (document.activeElement !== el || el.dataset.of !== app.S.cur) el.value = B.notes;
   el.dataset.of = app.S.cur;
+}
+// What the character has. The player can type what the game shows, and everything else follows it
+function spec() {
+  const { B, T, P } = app;
+  const row = (k, t, need, bad) => {
+    const diff = T[k] - T.own[k];
+    return `<div class="ir"><div><b>${t}</b><em${bad ? ' class="low"' : ''}>${esc(need)}</em>${
+      diff ? `<small>The app works out ${T.own[k]}. Your number is ${Math.abs(diff)} ${diff > 0 ? 'higher' : 'lower'}.</small>` : ''
+    }</div><div class="mv">${diff ? `<button data-act="unfix" data-k="${k}">Use ${T.own[k]}</button>` : ''}<input type="number" data-fix="${k}" id="x-${k}" min="0" max="2000" inputmode="numeric" aria-label="${t}" value="${T[k]}"></div></div>`;
+  };
+  const attr = (k, t) => {
+    const [n, who, verb] = P.need[k];
+    return row(k, t, n ? `${who} ${verb} ${n}` : 'nothing needs it', n > T[k]);
+  };
+  $('spec').innerHTML =
+    `<p class="sub">If your game shows another number, type it here. Suggestions, damage and defence then use yours.</p>${attr('s', 'Strength')}${attr('d', 'Dexterity')}${attr('i', 'Intelligence')}${row('spirit', 'Spirit', T.used + ' in use', T.used > T.spirit)}
+<p class="sub">${T.life.toLocaleString('en')} life. Resistances: ${T.f}% fire, ${T.c}% cold, ${T.l}% lightning, ${T.h}% chaos.</p>`;
 }
 export function notes(t) {
   app.B.notes = t;
@@ -49,6 +67,11 @@ export function notes(t) {
   strip();
 }
 Object.assign(act, {
+  unfix: (d) =>
+    change(() => {
+      delete app.B.fix[d.k];
+      if (!Object.keys(app.B.fix).length) delete app.B.fix;
+    }, 'Back to the number the app works out'),
   async install() {
     install?.prompt();
     install = null;

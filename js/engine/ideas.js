@@ -381,13 +381,15 @@ export const Ideas = (() => {
     ['Vitality I', (g) => has(g, 'Persistent'), 'You heal slowly while it is on'],
     ['Execute I', (g) => ['Attack', 'Spell'].includes(g.k), 'It finishes off weak enemies faster'],
   ];
-  const roomOf = (b) => (b.level < 30 ? 2 : b.level < 65 ? 3 : 4);
+  // The player's own number of sockets, or a guess from the level
+  const roomOf = (b, s) => s.k || (b.level < 30 ? 2 : b.level < 65 ? 3 : 4);
   function supports(b, want) {
-    const room = want ? 9 : roomOf(b),
+    const T = R.totals(b),
       tier = want || (b.level < 16 ? 1 : b.level < 33 ? 2 : 3),
       out = [];
     b.skills.forEach((s, i) => {
-      const g = G.gem.get(s.n);
+      const g = G.gem.get(s.n),
+        room = want ? 9 : roomOf(b, s);
       if (!g || (!g.t && g.n !== 'Parry') || s.sup.length >= room) return;
       const fam = new Set(s.sup.map((n) => G.gem.get(n)?.f)),
         seen = new Set(s.sup),
@@ -396,6 +398,7 @@ export const Ideas = (() => {
         const u = G.gem.get(n);
         if (!u || seen.has(n) || u.t > tier || fam.has(u.f) || !R.works(u, g) || (s.sup.includes('Brutality I') && /Elemental|Shock|Ignite|Freeze/.test(n)))
           return;
+        if (!want && R.lacks(b, n, 1, T, s).length) return;
         seen.add(n);
         l.push({ skill: s.n, i, n, why, guide });
       };
@@ -485,20 +488,19 @@ export const Ideas = (() => {
         o = { n: g.n, lv, s, why: why + (swap ? ' It needs a two-hand sword, so keep one in weapon set 2.' : '') };
       const cost = typeof g.sp === 'number' ? g.sp : Array.isArray(g.sp) ? g.sp[0] : 0;
       if (cost) o.sp = cost;
-      if (lv <= b.level) {
-        if (!cost || T.used + cost <= T.spirit) now.push(o);
-        else later.push({ ...o, wait: 'Spirit' });
-      } else later.push(o);
+      const miss = R.lacks(b, g.n, Math.min(20, R.bestLevel(g.n, b.level)), T);
+      if (lv > b.level) later.push({ ...o, when: 'level ' + lv });
+      else if (cost && T.used + cost > T.spirit) later.push({ ...o, wait: 'Spirit', when: `needs ${cost} Spirit` });
+      else if (miss.length) later.push({ ...o, wait: 'attributes', when: 'needs ' + R.needs(miss, true) });
+      else now.push(o);
     }
     const top = (l, k) => l.sort((a, c) => c.s - a.s || a.lv - c.lv).slice(0, k);
+    const weak = later.filter((x) => x.wait === 'attributes');
     return {
-      all: now.sort((a, c) => c.s - a.s),
-      wait: later.filter((x) => x.wait),
+      all: [...now, ...weak].sort((a, c) => c.s - a.s),
+      wait: later.filter((x) => x.wait === 'Spirit'),
       now: top(now.slice(), 3),
-      later: top(
-        later.filter((x) => x.lv <= Math.max(b.level + 32, 45)),
-        6,
-      ).sort((a, c) => a.lv - c.lv),
+      later: top([...later.filter((x) => !weak.includes(x) && x.lv <= Math.max(b.level + 32, 45)), ...top(weak.slice(), 2)], 6).sort((a, c) => a.lv - c.lv),
     };
   }
 
@@ -679,12 +681,6 @@ export const Ideas = (() => {
     return cut[0]?.i ?? -1;
   };
   const allowed = (b) => R.REQ.filter((r) => r <= b.level).length;
-  const short = (g, l, T) =>
-    (g.a || [])
-      .map((m, i) => [R.gemAttr(l, m) - T['sdi'[i]], R.gemAttr(l, m), ['Strength', 'Dexterity', 'Intelligence'][i]])
-      .filter((x) => x[0] > 0)
-      .map((x) => `${x[1]} ${x[2]}`)
-      .join(' and ');
   function gem(b, N, spirit) {
     const T = R.totals(b),
       p = profile(b);
@@ -700,7 +696,7 @@ export const Ideas = (() => {
     b.skills.forEach((s, i) => {
       const g = G.gem.get(s.n);
       if (!g?.t || !!g.sp !== !!spirit || s.l >= N) return;
-      const miss = short(g, N, T),
+      const miss = R.needs(R.lacks(b, g.n, N, T, s), true),
         late = N > cap;
       out.push({
         t: `Raise ${s.n} to level ${N}`,
@@ -718,7 +714,7 @@ export const Ideas = (() => {
       const g = G.gem.get(x.n);
       if (!!g.sp !== !!spirit || g.t > N) continue;
       const l = Math.min(N, 20),
-        miss = short(g, l, T),
+        miss = R.needs(R.lacks(b, g.n, l, T), true),
         late = l > cap;
       out.push({
         t: `Make ${x.n}`,
@@ -752,7 +748,10 @@ export const Ideas = (() => {
   function support(b, N) {
     const m = mainOf(b),
       T = R.totals(b),
-      room = roomOf(b),
+      poor = (n, s, old) => {
+        const l = R.lacks(b, n, 1, T, s, old);
+        return l.length ? ` You would then need ${R.needs(l, true)}.` : '';
+      },
       out = [],
       used = new Set(b.skills.flatMap((s) => s.sup)),
       base = (i) => (i === m ? 6 : 3 - Math.min(2, i * 0.3)),
@@ -768,27 +767,32 @@ export const Ideas = (() => {
     b.skills.forEach((s, i) =>
       s.sup.forEach((n, j) => {
         const u = best(n);
-        if (u !== n && G.gem.get(u).t > G.gem.get(n).t)
+        if (u !== n && G.gem.get(u).t > G.gem.get(n).t) {
+          const miss = poor(u, s, n);
           out.push({
             t: `Upgrade ${n} to ${u} in ${s.n}`,
-            d: 'It is the same support, only stronger, and it needs no extra socket.',
-            s: base(i) + 2.5,
+            d: 'It is the same support, only stronger, and it needs no extra socket.' + miss,
+            s: base(i) + 2.5 - (miss ? 6 : 0),
             do: { op: 'swap', i, j, n: u },
             btn: 'Upgrade it',
+            later: !!miss,
           });
+        }
       }),
     );
     for (const g of supports(b, N)) {
-      const full = b.skills[g.i].sup.length >= room;
+      const s = b.skills[g.i],
+        full = s.sup.length >= roomOf(b, s);
       g.list.forEach((x, j) => {
-        const n = best(x.n);
+        const n = best(x.n),
+          miss = poor(n, s);
         out.push({
           t: `${n} in ${g.skill}`,
-          d: `${x.why}.${x.guide ? ' Duelist guides use it here.' : ''}${full ? ` ${g.skill} probably has no empty support socket yet. A Jeweller's Orb adds one.` : ''}`,
-          s: base(g.i) + (x.guide ? 1.5 : 0) - j * 0.6 - (used.has(x.n) ? 1.5 : 0) - (full ? 4 : 0) + (G.gem.get(n).t - 1) * 0.3,
+          d: `${x.why}.${x.guide ? ' Duelist guides use it here.' : ''}${full ? ` ${g.skill} ${s.k ? 'has' : 'probably has'} no empty support socket. A Jeweller's Orb adds one.` : ''}${miss}`,
+          s: base(g.i) + (x.guide ? 1.5 : 0) - j * 0.6 - (used.has(x.n) ? 1.5 : 0) - (full ? 4 : 0) - (miss ? 6 : 0) + (G.gem.get(n).t - 1) * 0.3,
           do: { op: 'sup', i: g.i, n },
           btn: 'Put it here',
-          later: full,
+          later: full || !!miss,
         });
       });
     }
@@ -1042,7 +1046,7 @@ export const Ideas = (() => {
       const g = o.supports.find((g) => g.skill === L.n);
       if (g) g.list.slice(0, 2).forEach((x) => out.push(su(g, x)));
       const me = G.gem.get(L.n),
-        q = me && o.skills.all.find((x) => links(me, G.gem.get(x.n)).length || links(G.gem.get(x.n), me).length);
+        q = me && o.skills.all.find((x) => !x.wait && (links(me, G.gem.get(x.n)).length || links(G.gem.get(x.n), me).length));
       if (q) out.push(sk(q));
     }
     if (L?.k === 'sup') {

@@ -51,6 +51,11 @@ export function clean(o) {
     };
   const sm = Damage.cleanSim(o.sim);
   if (sm) b.sim = sm;
+  // How far the game's own numbers are from what the app works out
+  for (const k of ['s', 'd', 'i', 'spirit']) {
+    const v = num(o.fix?.[k], -2000, 2000, 0);
+    if (v) (b.fix ||= {})[k] = v;
+  }
   for (const s of Array.isArray(o.skills) ? o.skills.slice(0, 40) : [])
     if (s?.n)
       b.skills.push({
@@ -59,6 +64,7 @@ export function clean(o) {
         w: num(s.w, 0, 3, 0),
         q: num(s.q, 1, 50, 1),
         sup: (Array.isArray(s.sup) ? s.sup : []).slice(0, 5).map((x) => str(x, 80)),
+        ...(+s.k >= 1 && { k: num(s.k, 1, 5, 1) }), // support sockets, when the player filled them in
       });
   b.tree = [...new Set((Array.isArray(o.tree) ? o.tree : []).map(Number))].filter((x) => G.node.has(x)).slice(0, 400);
   for (const [k, v] of Object.entries(o.opt || {})) if (G.node.get(+k)?.o?.[v]) b.opt[k] = +v;

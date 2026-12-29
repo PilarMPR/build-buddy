@@ -165,6 +165,7 @@ export const Rules = (() => {
         })[r] ?? (MAIN.includes(r) ? m === r || o === r : true),
     );
   }
+  const ATTR = { s: 'Strength', d: 'Dexterity', i: 'Intelligence' };
   const gemAttr = (l, m) => {
     if (!m) return 0;
     const r = Math.round((5 + (REQ[Math.min(l, 20) - 1] - 3) * 1.7) * (m / 100) ** 0.9) + 4;
@@ -473,9 +474,12 @@ export const Rules = (() => {
     T.s = inc(T.s, 'strength');
     T.d = inc(T.d, 'dexterity');
     T.i = inc(T.i, 'intelligence');
+    T.spirit = inc(T.spirit, 'spirit');
+    // What the app works out, before the player's own corrections. Life and mana below follow the corrected numbers
+    T.own = { s: T.s, d: T.d, i: T.i, spirit: T.spirit };
+    for (const k in T.own) T[k] = Math.max(0, T[k] + (b.fix?.[k] || 0));
     T.life = inc(T.life + (has(b, "Giant's Blood") ? 1 : 2) * T.s, 'maximum life');
     T.mana = inc(T.mana + 2 * T.i, 'maximum mana');
-    T.spirit = inc(T.spirit, 'spirit');
     T.move = Math.round(T.inc['movement speed'] || 0);
     if (has(b, 'Chaos Inoculation')) T.life = 1;
     T.pen = penalty(b.level);
@@ -494,13 +498,42 @@ export const Rules = (() => {
     );
     return T;
   }
+  // Each support raises the attribute of its colour that you need in total by 5
+  const supNeed = (b) => {
+    const n = { s: 0, d: 0, i: 0 };
+    for (const s of b.skills)
+      for (const x of s.sup) {
+        const c = G.gem.get(x)?.c;
+        if (c in n) n[c] += 5;
+      }
+    return n;
+  };
+  // What you still lack for a gem, as [needed, name, what you have].
+  // For a support, `s` is the skill it goes in and `old` a support it replaces. For a new level, `s` is the skill now
+  function lacks(b, n, l, T = totals(b), s, old) {
+    const g = G.gem.get(n);
+    if (!g) return [];
+    const out = attrLacks(b, g, l, T, old);
+    if (s) {
+      const c = g.s ? { ...s, sup: [...s.sup.filter((x) => x !== old), n] } : { ...s, l },
+        more = spiritOf(c) - spiritOf(s);
+      if (more > 0 && T.used + more > T.spirit) out.push([Math.ceil(T.used + more), 'Spirit', T.spirit]);
+    }
+    return out;
+  }
+  function attrLacks(b, g, l, T, old) {
+    if (!g.s) return (g.a || []).map((m, i) => [gemAttr(l, m), ATTR['sdi'[i]], T['sdi'[i]]]).filter((x) => x[0] > x[2]);
+    if (!(g.c in ATTR) || G.gem.get(old)?.c === g.c) return [];
+    const v = supNeed(b)[g.c] + 5;
+    return v > T[g.c] ? [[v, ATTR[g.c], T[g.c]]] : [];
+  }
+  const needs = (l, have) => l.map((x) => `${x[0]} ${x[1]}${have ? ` (you have ${x[2]})` : ''}`).join(' and ');
   function check(b, T = totals(b)) {
     const out = [],
       need = { s: [0], d: [0], i: [0] },
-      N = { s: 'Strength', d: 'Dexterity', i: 'Intelligence' },
       ws = [1, 2, 3].slice(0, sets(b)).map((i) => ({ m: item(b.gear['w' + i + 'm'])?.type || '', o: item(b.gear['w' + i + 'o'])?.type || '' })),
-      want = (k, v, w) => {
-        if (v > need[k][0]) need[k] = [v, w];
+      want = (k, v, w, verb = 'needs') => {
+        if (v > need[k][0]) need[k] = [v, w, verb];
       };
     if (T.pts > T.ptsMax) out.push(`You use ${T.pts} passive points and have ${T.ptsMax} at level ${b.level}.`);
     if (T.sub > 8) out.push(`You use ${T.sub} subclass points. The most you can get is 8.`);
@@ -516,6 +549,7 @@ export const Rules = (() => {
       if (s.w > ws.length) out.push(`${s.n} uses weapon set 3, which needs the Manifold Master passive.`);
       else if (g.w && use.some((w) => w.m || w.o) && !use.some((w) => fits(g.w, w)))
         out.push(`${s.n} needs ${g.w.replace(/, (?=[^,]*$)/, ' or ')}${s.w ? `, but weapon set ${s.w} has something else` : ''}.`);
+      if (s.k && s.sup.length > s.k) out.push(`${s.n} has ${s.sup.length} supports and ${s.k} support ${s.k === 1 ? 'socket' : 'sockets'}.`);
       const fam = {};
       for (const n of s.sup) {
         const u = G.gem.get(n);
@@ -527,6 +561,7 @@ export const Rules = (() => {
         }
       }
     }
+    for (const [k, v] of Object.entries(supNeed(b))) want(k, v, 'Your supports together', 'need');
     for (const sl of SLOTS) {
       const x = item(b.gear[sl.id]);
       if (!x?.base || (x.own && !x.known)) continue;
@@ -545,7 +580,7 @@ export const Rules = (() => {
         out.push(`Weapon set ${i + 1}: ${w.m} uses both hands${big ? " unless you take Giant's Blood" : ''}.`);
       else if (TWO.includes(w.o) && !has(b, "Giant's Blood")) out.push(`Weapon set ${i + 1}: a two-handed weapon in the other hand needs Giant's Blood.`);
     });
-    for (const k in need) if (need[k][0] > T[k]) out.push(`${need[k][1]} needs ${need[k][0]} ${N[k]} and you have ${T[k]}.`);
+    for (const k in need) if (need[k][0] > T[k]) out.push(`${need[k][1]} ${need[k][2]} ${need[k][0]} ${ATTR[k]} and you have ${T[k]}.`);
     if (T.used > T.spirit) out.push(`Your always-on skills use ${T.used} Spirit and you have ${T.spirit}.`);
     const jew = sockets(b),
       js = [1, 2, 3, 4, 5, 6, 7, 8].filter((i) => b.gear['jewel' + i]).length;
@@ -589,6 +624,8 @@ export const Rules = (() => {
     rootsOf,
     fits,
     gemAttr,
+    lacks,
+    needs,
     BASE,
     TWO,
     ONE,
