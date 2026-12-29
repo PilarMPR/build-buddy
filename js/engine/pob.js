@@ -204,6 +204,58 @@ export const Pob = (() => {
     return { w: [lo, hi, ...el, aps, crit], d: ((lo + hi) / 2 + (el[0] + el[1]) / 2) * aps };
   }
 
+  // Path of Building keeps story rewards as passives of their own. A list means the reward is a choice, and only that one is ours
+  const GIFTS = {
+    34570: 'b0',
+    46213: 'b2',
+    17386: 'b4',
+    22820: 'b6',
+    49308: 'b8',
+    52660: 'b10',
+    49123: 'b11',
+    14354: 'b12',
+    7855: ['b16', 47471],
+    61559: ['b17', 37405],
+    30762: ['b18', 24890],
+    9654: 'b19',
+    61963: 'b20',
+    64768: 'b21',
+    48343: 'b23',
+    55625: 'b25',
+  };
+  const MORE_GIFTS = { 7753: '+10 Spirit', 44745: '+5% to all elemental resistances', 57906: '5% more life and mana' };
+  function story(b, root, spec, notes) {
+    const on = new Set(ids(spec?.at.nodes));
+    const picks = new Map(kids(kid(spec, 'Overrides'), 'VariantOverride').map((v) => [+v.at.nodeId, +v.at.effectId]));
+    const got = Object.entries(GIFTS)
+      .filter(([x, r]) => on.has(+x) && (!Array.isArray(r) || picks.get(+x) === r[1]))
+      .map(([, r]) => (Array.isArray(r) ? r[0] : r));
+    // Its number for the act you are in. Nothing saved means nobody chose one, so the level decides
+    const C = kid(root, 'Config');
+    const set = chosen(kids(C, 'ConfigSet'), C?.at.activeConfigSet) || C;
+    const n = -kids(set, 'Input').find((x) => x.at.name === 'resistancePenalty')?.at.number;
+    const lost = [0, 10, 20, 30, 40, 50, 60].includes(n) ? n + 0 : null;
+    if (lost != null && lost !== R.penalty(b.level)) b.pen = lost;
+    const known = Object.values(GIFTS)
+      .flat()
+      .filter((x) => typeof x === 'string');
+    if (got.length && got.length < known.length) {
+      b.quest = false;
+      // Passive points from the story are not in the code, but the acts you finished gave them
+      const acts = (lost ?? R.penalty(b.level)) / 10;
+      const pts = R.rewards.filter((r) => r.e?.pts && r.a <= acts).map((r) => r.i);
+      b.done = [...got, ...pts];
+      notes.push(
+        `I ticked ${many(got.length, 'story reward')} from the code${pts.length ? `, and the passive points of the ${acts === 1 ? 'act' : acts + ' acts'} you finished` : ''}. Check them on Story.`,
+      );
+    } else if (b.quest) notes.push('I count all permanent story rewards as done. You can change that under Numbers, on Totals.');
+    const more = Object.keys(MORE_GIFTS).filter((x) => on.has(+x));
+    if (more.length)
+      notes.push(
+        `This app does not have ${more.length === 1 ? 'this story reward' : 'these story rewards'} yet: ${more.map((x) => MORE_GIFTS[x]).join(', ')}.`,
+      );
+  }
+
   // One item from its text. Gives back the item, or its name when the app does not know it
   function item(text) {
     const rows = text
@@ -303,7 +355,7 @@ export const Pob = (() => {
     const later = new Set();
     for (const s of [2, 3]) for (const x of ids(kid(spec, 'WeaponSet' + s)?.at.nodes)) later.add(x);
     for (const x of ids(kid(spec, 'WeaponSet1')?.at.nodes)) later.delete(x);
-    const want = [...new Set(ids(spec.at.nodes))].filter((x) => !['start', 'asc'].includes(G.node.get(x)?.t));
+    const want = [...new Set(ids(spec.at.nodes))].filter((x) => !GIFTS[x] && !MORE_GIFTS[x] && !['start', 'asc'].includes(G.node.get(x)?.t));
     const known = want.filter((x) => G.node.has(x));
     b.tree = known.filter((x) => !later.has(x)).slice(0, 400);
     const over = kid(spec, 'Overrides');
@@ -333,9 +385,11 @@ export const Pob = (() => {
       );
   }
 
-  function skills(b, set, notes) {
+  function skills(b, set, notes, main) {
+    const lead = kids(set, 'Skill')[(Math.round(+main) || 1) - 1];
     const lost = [];
     const given = [];
+    const basic = [];
     let off = 0;
     const gem = (el) => G.gem.get(el.at.nameSpec) || gemOf(String(el.at.nameSpec || '').slice(0, 100));
     // Older codes have no sets
@@ -344,8 +398,12 @@ export const Pob = (() => {
       .slice(0, MOST.groups);
     for (const s of groups) {
       const gems = kids(s, 'Gem').slice(0, MOST.gems);
-      if (s.at.source) {
-        given.push(...gems.slice(0, 1).map((x) => x.at.nameSpec || x.at.skillId || 'A skill'));
+      // Basic attacks come from your weapon, but they can have supports too
+      const plainHit = s.at.source === 'Default Attack' && gem(gems[0] || { at: {} }) && s.at.enabled !== 'false';
+      if (s.at.source && !plainHit) {
+        // "ThornsPlayer" is its inside name for Thorns
+        const x = gems[0]?.at;
+        given.push(x?.nameSpec || (x?.skillId || 'A skill').replace(/Player$/, '').replace(/([a-z])([A-Z])/g, '$1 $2'));
         continue;
       }
       if (s.at.enabled === 'false') {
@@ -381,7 +439,11 @@ export const Pob = (() => {
         const to = (order.find((x) => R.works(g, x.g)) || order[0]).s;
         if (to.sup.length < 5 && !to.sup.includes(g.n)) to.sup.push(g.n);
       }
-      for (const x of mine) b.skills.push({ ...x.s, w });
+      const made = mine.map((x) => ({ ...x.s, w }));
+      if (plainHit) basic.push(...made);
+      // The app takes the first skill as your main one
+      else if (s === lead) b.skills.unshift(...made);
+      else b.skills.push(...made);
     }
     if (b.skills.length > 40) {
       notes.push(`The code has ${b.skills.length} skills. I kept the first 40.`);
@@ -393,6 +455,19 @@ export const Pob = (() => {
       notes.push(
         `${given.length === 1 ? 'This skill comes' : 'These skills come'} from an item or a passive and ${given.length === 1 ? 'is' : 'are'} not in your skill list: ${list([...new Set(given)].map((x) => String(x).slice(0, 60)))}.`,
       );
+    return basic;
+  }
+  // A basic attack goes in when it works with the weapon the app sees. Called after the gear
+  function basics(b, l, notes) {
+    const out = [];
+    for (const s of l.slice(0, 6)) {
+      const was = R.check(b).out;
+      b.skills.push(s);
+      if (b.skills.length <= 40 && R.check(b).out.every((x) => was.includes(x) || !x.startsWith(s.n + ' needs'))) continue;
+      b.skills.pop();
+      out.push(s.sup.length ? `${s.n} with ${s.sup.join(' and ')}` : s.n);
+    }
+    if (out.length) notes.push(`I left out ${list(out)}. This app does not have ${out.length === 1 ? 'that attack' : 'those attacks'} for your weapon.`);
   }
 
   function gear(b, el, spec, notes) {
@@ -486,7 +561,7 @@ export const Pob = (() => {
     const b = {
       name: `${sub || cls} from Path of Building`,
       cls,
-      sub: sub || R.CLASSES[cls][0],
+      sub: sub || '',
       level,
       quest: level >= 60,
       at: 0,
@@ -502,7 +577,8 @@ export const Pob = (() => {
         .trim()
         .slice(0, 8000),
     };
-    if (!sub) notes.push(`The code has no subclass, so I put ${b.sub}. You can change it under Details.`);
+    if (!sub && el.at.ascendClassName && el.at.ascendClassName !== 'None')
+      notes.push(`I do not know the subclass ${el.at.ascendClassName.slice(0, 40)}. You can choose one under Details.`);
     const T = kid(root, 'Tree');
     const specs = kids(T, 'Spec');
     const spec = specs[(Math.round(+T?.at.activeSpec) || 1) - 1] || specs[0];
@@ -511,11 +587,17 @@ export const Pob = (() => {
     const I = kid(root, 'Items');
     if (specs.length > 1 || sets.length > 1 || kids(I, 'ItemSet').length > 1)
       notes.push('The code holds more than one version of the build. I used the one that was open in Path of Building.');
+    story(b, root, spec, notes);
     tree(b, spec, notes);
-    skills(b, chosen(sets, S?.at.activeSkillSet) || S, notes);
+    const basic = skills(b, chosen(sets, S?.at.activeSkillSet) || S, notes, el.at.mainSocketGroup);
     gear(b, I, spec, notes);
+    basics(b, basic, notes);
     compare(b, el, notes);
-    if (b.quest) notes.push('I count all permanent story rewards as done. You can change that under Numbers, on Totals.');
+    const T1 = R.totals(b);
+    if (T1.pts > T1.ptsMax)
+      notes.push(
+        `The code uses ${T1.pts} passive points, and at level ${b.level} you have ${T1.ptsMax}. It may be planned ahead, or some story rewards are not ticked yet.`,
+      );
     return { b, notes };
   }
 

@@ -28,6 +28,9 @@ export const Guard = (() => {
     load = (d) => {
       // Game text is looked up in these, so words like "constructor" must not find anything
       for (const t of Object.values(d)) if (t && typeof t === 'object' && !Array.isArray(t)) Object.setPrototypeOf(t, null);
+      // The data lists resistances with certain numbers only, such as +10%. An item can have any number
+      for (const k of ['Fire', 'Cold', 'Lightning', 'Chaos'])
+        for (const l of ['+#%', '#%']) if (!Array.isArray(d.l[`${l} to ${k} Resistance`])) d.l[`${l} to ${k} Resistance`] = [[k + 'Resist', 'B', '$0']];
       D = d;
       cache.clear();
     },

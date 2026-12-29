@@ -52,7 +52,7 @@ Object.assign(act, {
   lvl(d) {
     const l = d.l ? +d.l : app.B.level + +d.d;
     if (l < 1 || l > 100) return;
-    change(() => (app.B.level = l), '', { k: 'level' });
+    change(() => Rules.setLevel(app.B, l), '', { k: 'level' });
   },
   reward: (d) => change(() => app.B.done.push(d.i), 'Added. Your points went up'),
   keepoff(d) {

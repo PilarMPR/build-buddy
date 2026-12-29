@@ -220,7 +220,11 @@ The player's skills so far, only to help you read names: ${
     if (cl && cl !== b.cls)
       add('cls', false, { cls: cl, t: `Class: ${cl}`, d: `Your build is a ${b.cls} now. Changing the class removes passives that no longer connect.` });
     if (anySub && R.CLASSES[cl || b.cls].includes(anySub) && anySub !== b.sub && (!cl || cl === b.cls))
-      add('sub', !b.tree.some((x) => G.node.get(x).a), { sub: anySub, t: `Subclass: ${anySub}`, d: `Your build says ${b.sub} now.` });
+      add('sub', !b.tree.some((x) => G.node.get(x).a), {
+        sub: anySub,
+        t: `Subclass: ${anySub}`,
+        d: b.sub ? `Your build says ${b.sub} now.` : 'Your build has no subclass yet.',
+      });
     if (lv && lv !== b.level) add('lvl', true, { l: lv, t: `Level ${lv}`, d: `Your build is at level ${b.level} now.` });
     for (const s of arr(j?.skills).slice(0, 30)) {
       const g = near(

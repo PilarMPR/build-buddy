@@ -43,7 +43,7 @@ async function fromPob(typed) {
   const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`;
   $('cd-t').textContent = 'Your build is in';
   $('cd-s').textContent =
-    `Level ${B.level} ${B.sub}, with ${n(B.skills.length, 'skill')}, ${n(Object.keys(B.gear).length, 'item')} and ${n(B.tree.length, 'passive')}.`;
+    `Level ${B.level} ${R.who(B)}, with ${n(B.skills.length, 'skill')}, ${n(Object.keys(B.gear).length, 'item')} and ${n(B.tree.length, 'passive')}.`;
   $('cd-v').hidden = $('cd-go').hidden = true;
   $('cd-r').innerHTML =
     `${got.notes.length ? `<h3>Good to know</h3><ul>${got.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<button class="go" id="cd-ok">See my build</button>`;
@@ -174,7 +174,7 @@ export function listen() {
       change(
         () => {
           app.B.cls = t.value;
-          app.B.sub = R.CLASSES[app.B.cls][0];
+          app.B.sub &&= R.CLASSES[app.B.cls][0];
           app.B.tree = app.B.tree.filter((x) => !G.node.get(x).a);
           R.prune(app.B);
           app.treeUndo = [];
@@ -198,12 +198,18 @@ export function listen() {
       );
       if (app.mode === 'sub') Tree.home();
       keep();
+    } else if (y === 'b-pen') {
+      change(() => {
+        if (t.value === '') delete app.B.pen;
+        else app.B.pen = +t.value;
+      });
+      keep();
     } else if (y === 'b-lvl')
       change(
         () => {
           const n = num(t.value, 1, 100, app.B.level);
           if (n < 60 !== app.B.level < 60 && !app.B.done.length) app.B.quest = n >= 60;
-          app.B.level = n;
+          R.setLevel(app.B, n);
         },
         '',
         { k: 'level' },

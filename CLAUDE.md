@@ -127,10 +127,19 @@ Players could find the app confusing. The aim was alternatives, character number
 
 1. **Gems that fit, and the player's own numbers.**
 2. **Plan:** one table of gems, gear and passives. Each row can be switched, the totals stay in view, and the buddy sits beside it with other options and "Not for me".
-3. **Path of Building import.** **Not tried with a real code yet**, only with self-made ones. A real code stays out of this repo. Importing from a game account needs approval from the game's makers, and they take no new applications now.
+3. **Path of Building import.** Tried with one real code, a level 11 character: after the fixes on `import-fix`, life, mana, attributes, resistances, armour, evasion and the biggest hits are the same as in Path of Building. A real code stays out of this repo. Importing from a game account needs approval from the game's makers, and they take no new applications now.
 4. **Simpler menu:** Plan, Loot, Tree, Story and Look up. The Buddy screen is gone.
 
-Next step: try the import with a real code.
+Next steps, from comparing the app with Maxroll and Path of Building. Ask the owner before each one:
+
+1. **Import fixes.** Built on the local branch `import-fix`, not online.
+2. **Overview:** the whole build on one page, also for shared links. There is a mock-up, waiting for a yes.
+3. Paste an item copied from the game into Loot.
+4. Mana cost, then damage over time, then all skills together.
+5. The value of each passive on the tree, and the order they were taken in.
+6. Several versions of one build.
+
+Left out on purpose: trade search and prices, party play, and most of Path of Building's settings.
 
 What the security check taught (a fresh reviewer, before 1.3.0):
 
@@ -167,6 +176,9 @@ How the import works:
 
 - `js/engine/pob.js` reads the code, `fromPob()` in `js/ui/events.js` shows the result. The code is base64url over zlib over XML, with `PathOfBuilding2` as its root. A first-game code has `PathOfBuilding` and is turned down.
 - Codes come from strangers. The unpacked size, the number of tags and the depth have limits, the XML reader is our own so it runs in Node too, and the result still goes through `clean()`.
+- Path of Building keeps story rewards as passives of their own (`isQuestReward` in its tree). `GIFTS` in `js/engine/pob.js` links them to ours. Passive points from the story are not in a code, so the finished acts decide those.
+- `b.pen` is what the story takes off the resistances, when it is not what the level suggests. Change a level with `R.setLevel()`, which drops an old answer. An empty `b.sub` means no subclass yet, so show `R.who(b)` and not `b.sub`.
+- `data/def.json` only had some numbers for resistances, so +6% did not count for defence. `load()` in `js/engine/defence-engine.js` adds the general line. After new game data, run the check "every resistance counts".
 - It always makes a new build. Anything left out is said in the window, so add a note when you skip something new.
 - Passive ids and the choices on passives are the same as in our tree data. Passives for weapon set 2 or 3 only are left out, because the app has one tree.
 - Path of Building saves finished armour but not finished damage, so `weapon()` works that out with quality. Unique items lose their exact rolls.

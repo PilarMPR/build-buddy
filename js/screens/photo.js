@@ -94,7 +94,7 @@ export function fillShot() {
         }
         if (x.k === 'lvl') {
           if (x.l < 60 !== app.B.level < 60 && !app.B.done.length) app.B.quest = x.l >= 60;
-          app.B.level = x.l;
+          R.setLevel(app.B, x.l);
         }
       }
       for (const x of l) {

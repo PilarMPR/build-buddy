@@ -67,7 +67,7 @@ export function strip() {
   const T = (app.T = Rules.totals(b));
   const P = (app.P = Rules.check(b, T));
   const n = P.out.length;
-  $('me-s').innerHTML = `Level ${b.level} ${esc(b.sub)}${n ? `, <span class="bad">${n} ${n === 1 ? 'thing' : 'things'} to fix</span>` : ''}${
+  $('me-s').innerHTML = `Level ${b.level} ${esc(Rules.who(b))}${n ? `, <span class="bad">${n} ${n === 1 ? 'thing' : 'things'} to fix</span>` : ''}${
     app.unsaved ? ', <span class="bad">not saved: storage is full or blocked</span>' : ''
   }`;
 }

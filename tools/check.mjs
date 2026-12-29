@@ -588,6 +588,22 @@ await step('shared links ask first, repeat links do not pile up, broken ones say
   await wait(300);
   return (await text('#toast')).includes('not complete');
 });
+await step('a build can have no subclass, and the story decides the resistances', async () => {
+  await view('more', 200);
+  const was = await run("document.getElementById('b-sub').value");
+  await type('#b-sub', '', 'change');
+  if (!(await saved("b.sub===''"))) throw new Error('subclass is still there');
+  if ((await text('#me-s')).includes(was)) throw new Error('the header still says ' + was);
+  await type('#b-pen', '20', 'change');
+  if (!(await saved('b.pen===20'))) throw new Error('story answer not saved');
+  await view('tree', 300);
+  if (!(await run("document.getElementById('t-sub').disabled"))) throw new Error('a tree for no subclass');
+  await view('home', 200);
+  await view('more', 200);
+  await type('#b-pen', '', 'change');
+  await type('#b-sub', was, 'change');
+  return saved(`b.sub===${JSON.stringify(was)}&&b.pen===undefined`);
+});
 await step('a build made to be slow leaves the page usable', async () => {
   const before = await run("localStorage.getItem('build-buddy-1')");
   await run(

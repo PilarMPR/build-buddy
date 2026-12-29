@@ -76,7 +76,7 @@ export function start(kind) {
 export const asText = () => {
   const T = app.T;
   return [
-    `${app.B.name}: ${app.B.cls}, ${app.B.sub}, level ${app.B.level}`,
+    `${app.B.name}: ${app.B.cls}, ${app.B.sub || 'no subclass yet'}, level ${app.B.level}`,
     '',
     'Skills',
     ...app.B.skills.map(
@@ -118,7 +118,7 @@ export function offer(b) {
   code('Add this build?', '', '', false);
   const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`;
   $('cd-s').textContent =
-    `This link holds "${b.name}": level ${b.level} ${b.sub}, with ${n(b.skills.length, 'skill')}, ${n(Object.keys(b.gear).length, 'item')} and ${n(b.tree.length, 'passive')}. It becomes a new build and changes none of yours.`;
+    `This link holds "${b.name}": level ${b.level} ${R.who(b)}, with ${n(b.skills.length, 'skill')}, ${n(Object.keys(b.gear).length, 'item')} and ${n(b.tree.length, 'passive')}. It becomes a new build and changes none of yours.`;
   $('cd-v').hidden = true;
   $('cd-r').innerHTML = '<button class="go" id="cd-ok">Add this build</button>';
   $('cd-r').hidden = false;

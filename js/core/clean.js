@@ -42,7 +42,7 @@ export function clean(o) {
     b = {
       name: str(o.name, 60) || 'My build',
       cls,
-      sub: R.CLASSES[cls].includes(o.sub) ? o.sub : R.CLASSES[cls][0],
+      sub: o.sub === '' || R.CLASSES[cls].includes(o.sub) ? o.sub : R.CLASSES[cls][0], // empty: no subclass yet
       level: num(o.level, 1, 100, 1),
       quest: o.quest !== false,
       at: +o.at || 0,
@@ -59,6 +59,8 @@ export function clean(o) {
     const v = num(o.fix?.[k], -2000, 2000, 0);
     if (v) (b.fix ||= {})[k] = v;
   }
+  // What the story takes off the resistances, when it is not what the level suggests
+  if ([0, 10, 20, 30, 40, 50, 60].includes(o.pen)) b.pen = o.pen;
   for (const s of Array.isArray(o.skills) ? o.skills.slice(0, 40) : [])
     if (s?.n)
       b.skills.push({

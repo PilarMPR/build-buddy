@@ -187,6 +187,8 @@ export const Rules = (() => {
   }
 
   // Passive tree
+  // A new character has no subclass yet. Then its class is what the screens show
+  const who = (b) => b.sub || b.cls;
   const ascOf = (b) => (b.sub === 'Abyssal Lich' ? 'Lich' : b.sub);
   const nodeText = (b, n) => {
     const w = n.sw?.[b.sub] || n.sw?.[b.cls];
@@ -213,7 +215,7 @@ export const Rules = (() => {
   // Pathfinder can open a second starting area on the main tree
   const rootsOf = (b, asc) =>
     asc
-      ? [G.start[ascOf(b)]]
+      ? [G.start[ascOf(b)]].filter(Boolean)
       : [
           G.start[b.cls],
           ...b.tree
@@ -422,6 +424,11 @@ export const Rules = (() => {
       [16, 10],
       [0, 0],
     ].find((x) => l >= x[0])[1];
+  // The story moves on with the level, so an older answer about it no longer counts
+  function setLevel(b, l) {
+    if (penalty(l) !== penalty(b.level)) delete b.pen;
+    b.level = l;
+  }
   const sets = (b) => (has(b, 'Manifold Master') ? 3 : 2);
   const sockets = (b) => b.tree.filter((x) => G.node.get(x)?.t === 'jewel').length;
   const slotsOf = (b) =>
@@ -482,7 +489,7 @@ export const Rules = (() => {
     T.mana = inc(T.mana + 2 * T.i, 'maximum mana');
     T.move = Math.round(T.inc['movement speed'] || 0);
     if (has(b, 'Chaos Inoculation')) T.life = 1;
-    T.pen = penalty(b.level);
+    T.pen = b.pen ?? penalty(b.level); // the player's own answer, or a guess from the level
     T.raw = {};
     for (const k of 'fclh') {
       T.raw[k] = Math.floor(T[k] - (k === 'h' ? 0 : T.pen));
@@ -609,6 +616,7 @@ export const Rules = (() => {
     cost,
     startOf,
     ascOf,
+    who,
     has,
     okMod,
     okRune,
@@ -621,6 +629,7 @@ export const Rules = (() => {
     slotsOf,
     sockets,
     penalty,
+    setLevel,
     rootsOf,
     fits,
     gemAttr,

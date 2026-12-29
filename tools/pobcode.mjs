@@ -82,11 +82,12 @@ Implicits: 0
 // `b` gives the class, level, passives and skills. The items are the ones above
 export const xmlOf = (b, more = {}) => `<?xml version="1.0" encoding="UTF-8"?>
 <PathOfBuilding2>
-	<Build level="${b.level}" className="${b.cls}" ascendClassName="${b.sub}" mainSocketGroup="1" viewMode="TREE">
+	<Build level="${b.level}" className="${b.cls}" ascendClassName="${b.sub || 'None'}" mainSocketGroup="${more.main || 1}" viewMode="TREE">
 		${Object.entries(more.stats || {})
       .map(([k, v]) => `<PlayerStat stat="${k}" value="${v}"/>`)
       .join('')}
 	</Build>
+	${more.config || ''}
 	<Tree activeSpec="2">
 		<Spec title="Old" treeVersion="0_1" nodes="1,2,3"><URL>https://x</URL></Spec>
 		<Spec title="Now" treeVersion="1_0" classInternalId="1" nodes="${[...b.tree, ...(more.nodes || [])].join(',')}">
@@ -95,7 +96,7 @@ export const xmlOf = (b, more = {}) => `<?xml version="1.0" encoding="UTF-8"?>
 			</URL>
 			${more.set2 ? `<WeaponSet2 nodes="${more.set2.join(',')}"/>` : ''}
 			<Sockets>${(more.sockets || []).map((x) => `<Socket nodeId="${x}" itemId="2"/>`).join('')}</Sockets>
-			<Overrides><AttributeOverride strNodes="${nodes(b, 0)}" dexNodes="${nodes(b, 1)}" intNodes="${nodes(b, 2)}"/>${named(b, Rules.G)}</Overrides>
+			<Overrides><AttributeOverride strNodes="${nodes(b, 0)}" dexNodes="${nodes(b, 1)}" intNodes="${nodes(b, 2)}"/>${named(b, Rules.G)}${more.picks || ''}</Overrides>
 		</Spec>
 	</Tree>
 	<Notes>
@@ -115,6 +116,7 @@ export const xmlOf = (b, more = {}) => `<?xml version="1.0" encoding="UTF-8"?>
               .join('')}</Skill>`,
         )
         .join('')}
+			${more.skills || ''}
 			<Skill enabled="false"><Gem nameSpec="Fireball" level="3" enabled="true"/></Skill>
 			<Skill enabled="true" source="Item:4:Test"><Gem nameSpec="Storm Caster" level="3" enabled="true"/></Skill>
 			<Skill enabled="true" removed="true"><Gem nameSpec="Fireball" level="3" enabled="true"/></Skill>

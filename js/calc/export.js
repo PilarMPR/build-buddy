@@ -67,7 +67,7 @@ export function buildWorkbook(b, edits = {}) {
       name: 'Summary',
       widths: [32, 14, 44, 20],
       rows: [
-        head(b.name, `Level ${b.level}`, `${b.cls}, ${b.sub}`, ''),
+        head(b.name, `Level ${b.level}`, b.sub ? `${b.cls}, ${b.sub}` : b.cls, ''),
         [],
         ['Life', lifeRef],
         ['Mana', T.mana],

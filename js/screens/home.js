@@ -28,7 +28,7 @@ function card([id, b]) {
   const open = id === app.S.cur;
   const name = esc(b.name);
   return `<article class="card${open ? ' open' : ''}"><canvas data-snap="${esc(id)}" aria-hidden="true"></canvas>
-<div class="cb"><h3>${name}</h3><p class="lab">Level ${b.level} ${esc(b.sub)}, ${esc(b.cls)}${open ? '. <b class="ok">Open now</b>' : ''}</p>
+<div class="cb"><h3>${name}</h3><p class="lab">Level ${b.level} ${b.sub ? `${esc(b.sub)}, ` : ''}${esc(b.cls)}${open ? '. <b class="ok">Open now</b>' : ''}</p>
 <dl><div><dt>Life</dt><dd>${T.life.toLocaleString('en')}</dd></div><div><dt>${hit && !hit.bad ? esc(b.skills[i].n) : 'Damage'}</dt><dd>${hit && !hit.bad ? short(hit.dps) : '–'}</dd></div><div${bad ? ' class="bad"' : ''}><dt>To fix</dt><dd>${bad || 'Nothing'}</dd></div></dl>
 <div class="row"><button class="go" data-act="bopen" data-id="${esc(id)}" aria-label="Open ${name}">Open</button><button data-act="bdup" data-id="${esc(id)}" aria-label="Copy ${name}">Copy</button>${open || !app.B ? '' : `<button data-act="bcmp" data-id="${esc(id)}" aria-label="Compare ${name} with the open build">Compare</button>`}<button data-act="bcode" data-id="${esc(id)}" aria-label="Share ${name}">Share</button><button data-act="del" data-id="${esc(id)}" aria-label="Delete ${name}">Delete</button></div></div></article>`;
 }

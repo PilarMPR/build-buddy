@@ -36,7 +36,7 @@ export const Plan = (() => {
       if (x.n && c.skills.some((s) => s.n === x.n)) return null;
       if (!x.old) c.skills.push({ n: x.n, l: gemLevel(x.n, c.level), w: 0, q: 1, sup: [] });
       else {
-        const i = c.skills.findIndex((s) => s.n === x.old);
+        const i = c.skills[x.i]?.n === x.old ? x.i : c.skills.findIndex((s) => s.n === x.old);
         if (i < 0) return null;
         const g = G.gem.get(x.n);
         const s = c.skills[i];
@@ -166,7 +166,7 @@ export const Plan = (() => {
     const l = [];
     for (const g of G.gems) {
       if (g.s || !g.t || !!g.sp !== !!me?.sp || Math.max(g.lv || 0, R.REQ[g.t - 1]) > b.level || b.skills.some((s) => s.n === g.n)) continue;
-      const o = option(from, { op: 'skill', old: old.n, n: g.n }, { t: g.n, d: first(g.d) });
+      const o = option(from, { op: 'skill', i, old: old.n, n: g.n }, { t: g.n, d: first(g.d) });
       yield;
       // Only skills your weapon can use, and for a skill that hits only others that hit
       if (!o || !o.bad.every(fixable) || (hits && o.dmg <= -100)) continue;
@@ -289,7 +289,7 @@ export const Plan = (() => {
   function gives(b, x, i = -1, from = basis(b, i)) {
     const c = apply(b, x);
     if (!c) return { dmg: 0, tough: 0 };
-    const gone = x.op === 'skill' ? b.skills.findIndex((s) => s.n === x.old) : -1;
+    const gone = x.op !== 'skill' ? -1 : b.skills[x.i]?.n === x.old ? x.i : b.skills.findIndex((s) => s.n === x.old);
     if (gone >= 0 && gone === from.at) return { dmg: 0, tough: 0, needed: true, freed: 0 };
     const at = gone >= 0 && gone < from.at ? from.at - 1 : from.at;
     const d = dps(c, at);

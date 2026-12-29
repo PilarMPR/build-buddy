@@ -187,7 +187,7 @@ export const Defence = (() => {
 
   let memo = null;
   const advice = (b) => {
-    const k = JSON.stringify([b.level, b.cls, b.tree, b.opt, b.gear, b.skills, b.sim, b.done, b.quest]);
+    const k = JSON.stringify([b.level, b.cls, b.tree, b.opt, b.gear, b.skills, b.sim, b.done, b.quest, b.pen]);
     if (memo?.k === k) return memo.v;
     const l = kinds(b),
       ok = l.filter((x) => x.s),

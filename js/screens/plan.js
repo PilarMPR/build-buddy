@@ -111,7 +111,9 @@ function skillPart(b) {
         const g = G.gem.get(s.n);
         const old = was.find((x) => x.n === s.n);
         const d = Plan.dps(b, i);
-        const rows = [line(b, { id: `skill:${i}`, place: g?.sp ? 'Always on' : 'Skill', has: s.n, out: { op: 'skill', old: s.n, n: null }, now: !old }, from)];
+        const rows = [
+          line(b, { id: `skill:${i}`, place: g?.sp ? 'Always on' : 'Skill', has: s.n, out: { op: 'skill', i, old: s.n, n: null }, now: !old }, from),
+        ];
         for (let j = 0; j < Math.min(5, Plan.rooms(b, s)); j++) {
           const n = s.sup[j];
           if (!n && j > s.sup.length) break; // one empty place is enough to choose from

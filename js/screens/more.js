@@ -34,10 +34,7 @@ export function more() {
     Object.keys(Rules.CLASSES).map((x) => [x, x]),
     B.cls,
   )}</select></label>
-<label class="lab">Subclass<select id="b-sub">${opts(
-    Rules.CLASSES[B.cls].map((x) => [x, x]),
-    B.sub,
-  )}</select></label>`;
+<label class="lab">Subclass<select id="b-sub">${opts([['', 'None yet'], ...Rules.CLASSES[B.cls].map((x) => [x, x])], B.sub)}</select></label>`;
   spec();
   const el = $('notes');
   if (document.activeElement !== el || el.dataset.of !== app.S.cur) el.value = B.notes;
@@ -58,6 +55,13 @@ function spec() {
   };
   $('spec').innerHTML =
     `<p class="sub">If your game shows another number, type it here. Suggestions, damage and defence then use yours.</p>${attr('s', 'Strength')}${attr('d', 'Dexterity')}${attr('i', 'Intelligence')}${row('spirit', 'Spirit', T.used + ' in use', T.used > T.spirit)}
+<div class="ir"><div><b>Resistance lost to the story</b><small>Each act you finish takes 10% off your fire, cold and lightning resistance.</small></div><div class="mv"><select id="b-pen" aria-label="Resistance lost to the story">${opts(
+      [
+        ['', `Guess from my level (${Rules.penalty(B.level)}%)`],
+        ...[0, 10, 20, 30, 40, 50, 60].map((x) => [x, `${x}%, ${x === 60 ? 'story finished' : `in Act ${x / 10 + 1}`}`]),
+      ],
+      B.pen ?? '',
+    )}</select></div></div>
 <p class="sub">${T.life.toLocaleString('en')} life. Resistances: ${T.f}% fire, ${T.c}% cold, ${T.l}% lightning, ${T.h}% chaos.</p>`;
 }
 export function notes(t) {

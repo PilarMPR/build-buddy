@@ -675,6 +675,78 @@ await test("Path of Building's own numbers win, and what does not fit is said", 
   assert.equal(d.b.tree.length, b.tree.length - 1);
   assert.ok(!d.b.tree.includes(leaf) && d.notes.join().includes('weapon set 2'));
 });
+await test('a new character comes in with its story, its basic attacks and no subclass', async () => {
+  const b = clean({ name: 'New', cls: 'Duelist', sub: '', level: 11, quest: false });
+  assert.equal(b.sub, '');
+  const code = (more) => pack(xmlOf(b, more));
+  const config = (n) => `<Config activeConfigSet="1"><ConfigSet id="1"><Input name="resistancePenalty" number="${n}"/></ConfigSet></Config>`;
+  const { b: raw, notes } = await Pob.read(
+    await code({
+      // Candlemass, and two tattoos: one for resistance and one for an attribute
+      nodes: [17386, 7855, 61559],
+      picks: '<VariantOverride nodeId="7855" effectId="47471"/><VariantOverride nodeId="61559" effectId="29191"/>',
+      config: config(-10),
+      skills:
+        '<Skill enabled="true" source="Default Attack" set1="true" set2="false" set3="false"><Gem nameSpec="Sword Slash" level="4" enabled="true"/><Gem nameSpec="Open Wound" level="1" enabled="true"/></Skill>' +
+        '<Skill enabled="true" source="Default Attack"><Gem nameSpec="Bow Shot" level="4" enabled="true"/></Skill>' +
+        '<Skill enabled="true" source="Thorns"><Gem nameSpec="" skillId="ThornsPlayer"/></Skill>',
+    }),
+  );
+  const c = clean(raw);
+  assert.deepEqual([c.cls, c.sub, c.pen, c.quest], ['Duelist', '', 10, false]);
+  assert.deepEqual(new Set(['b4', 'b16', 'b1', 'b3'].filter((x) => c.done.includes(x))), new Set(['b4', 'b16', 'b1', 'b3']));
+  assert.ok(!c.done.includes('b17') && !c.done.includes('b5'));
+  assert.equal(Rules.totals(c).pen, 10);
+  assert.deepEqual(c.skills.find((s) => s.n === 'Sword Slash')?.sup, ['Open Wound']);
+  assert.ok(!c.skills.some((s) => s.n === 'Bow Shot'));
+  const all = notes.join(' ');
+  assert.match(all, /left out Bow Shot/);
+  assert.match(all, /Thorns/);
+  assert.doesNotMatch(all, /ThornsPlayer|not in the tree|subclass/);
+  // It is saved and shared like that, and nothing trips over the missing subclass
+  assert.deepEqual(fromCode(toCode(c)), { ...c, at: 0 });
+  Ideas.all(c);
+  Plan.best(c);
+  assert.ok([...G.node.values()].filter((n) => n.a).every((n) => !Rules.visible(c, n) && !Rules.path(c, n.i)));
+  // The main skill in Path of Building comes first
+  const x = cyclone();
+  assert.equal((await Pob.read(await pack(xmlOf(x, { main: 3 })))).b.skills[0].n, x.skills[2].n);
+  // With no answer about the story, the level decides
+  assert.equal((await Pob.read(await code({}))).b.pen, undefined);
+  // A later level moves the story on
+  Rules.setLevel(c, 12);
+  assert.equal(c.pen, 10);
+  Rules.setLevel(c, 40);
+  assert.equal(c.pen, undefined);
+});
+test('every resistance counts for defence, whatever its number', () => {
+  const b = clean({ ...cyclone(), gear: {}, tree: [], quest: false, level: 10 });
+  for (const [k, t] of [
+    ['f', 'Fire'],
+    ['c', 'Cold'],
+    ['l', 'Lightning'],
+    ['h', 'Chaos'],
+  ])
+    for (let v = -20; v <= 60; v++) {
+      if (!v) continue;
+      const c = structuredClone(b);
+      c.gear.ring1 = { k: 'r', n: 'Ring|Iron Ring', r: [], m: [{ x: `${v > 0 ? '+' : ''}${v}% to ${t} Resistance`, p: 2, g: 'own' }] };
+      assert.equal(Guard.calc(c).res[t], v, `${v}% ${t}`);
+      assert.equal(Rules.totals(c)[k], v);
+    }
+});
+test('two skills with one name stay two skills in a plan', () => {
+  const b = clean({
+    cls: 'Duelist',
+    level: 20,
+    skills: [
+      { n: 'Engage', l: 2, w: 1, sup: ['Rapid Attacks I'] },
+      { n: 'Engage', l: 5, w: 2, sup: [] },
+    ],
+  });
+  assert.equal(Plan.apply(b, { op: 'skill', i: 1, old: 'Engage', n: null }).skills[0].l, 2);
+  assert.equal(Plan.apply(b, { op: 'skill', i: 0, old: 'Engage', n: null }).skills[0].l, 5);
+});
 await test('bad and hostile Path of Building codes are turned down quickly', async () => {
   const good = xmlOf(cyclone());
   const zip = await pack(good);

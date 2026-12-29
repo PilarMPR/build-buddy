@@ -497,7 +497,7 @@ How to answer:
         return sk.length ? `You use ${n} ${n === 1 ? 'support' : 'supports'} on ${sk.length} ${sk.length === 1 ? 'skill' : 'skills'}.` : '';
       },
       DualWield: () => (/Sword|Mace|Axe|Dagger/.test(R.item(b.gear.w1o)?.type || '') ? 'You are doing this now, with a weapon in each hand.' : ''),
-      subclass: () => `You plan to be a ${b.sub}.`,
+      subclass: () => (b.sub ? `You plan to be a ${b.sub}.` : 'You have no subclass yet. You can choose one under Details.'),
     };
     if (id.startsWith('g:')) {
       const n = id.slice(2),

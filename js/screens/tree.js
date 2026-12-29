@@ -12,9 +12,11 @@ import { all, strip, view } from '../ui/shell.js';
 const G = Rules.G;
 const R = Rules;
 export const tm = () => {
+  if (!app.B.sub) app.mode = 'main';
   $('t-main').setAttribute('aria-pressed', app.mode === 'main');
   $('t-sub').setAttribute('aria-pressed', app.mode === 'sub');
-  $('t-sub').textContent = app.B.sub;
+  $('t-sub').textContent = app.B.sub || 'No subclass yet';
+  $('t-sub').disabled = !app.B.sub;
   $('tundo').disabled = !app.treeUndo.length;
   $('t-attr').value = app.attr;
 };

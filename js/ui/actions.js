@@ -164,7 +164,7 @@ Object.assign(act, {
       l = +d.l;
     b.name = `${b.name.replace(/, level \d+$/, '').slice(0, 46)}, level ${l}`;
     if (b.level < 60 && l >= 60) b.quest = true;
-    b.level = l;
+    R.setLevel(b, l);
     for (const s of b.skills) if (G.gem.has(s.n)) s.l = Math.max(s.l, Math.min(R.bestLevel(s.n, l), 20));
     start(b);
     toast(`This is a copy for level ${l}. Your own build is unchanged`);
