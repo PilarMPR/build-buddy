@@ -156,9 +156,9 @@ export function look() {
   st.lvl ||= app.B.level;
   if (!index || had !== stamp()) build();
   $('v-look').innerHTML =
-    `<div class="l-top"><input type="search" id="l-q" placeholder="Gem, item, stat, monster, area" aria-label="Look up" autocomplete="off" value="${esc(st.q)}">
+    `<div class="op"><div class="l-top"><input type="search" id="l-q" placeholder="Gem, item, stat, monster, area" aria-label="Look up" autocomplete="off" value="${esc(st.q)}">
 <div class="chips" role="group" aria-label="Kind">${[['', ['Everything']], ...Object.entries(KINDS)].map(([k, [t]]) => `<button class="chip" data-act="lkind" data-k="${k}" aria-pressed="${k === st.k}">${t}</button>`).join('')}</div>
-${st.k === 'monster' || st.k === 'minion' ? `<label class="lab">Level<input type="number" id="l-lvl" min="1" max="100" inputmode="numeric" value="${st.lvl}"></label>` : ''}</div><div id="l-list"></div>`;
+${st.k === 'monster' || st.k === 'minion' ? `<label class="lab">Level<input type="number" id="l-lvl" min="1" max="100" inputmode="numeric" value="${st.lvl}"></label>` : ''}</div><div id="l-list"></div></div>`;
   list();
   let t = 0;
   $('l-q').oninput = (e) => {

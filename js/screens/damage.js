@@ -6,13 +6,13 @@ import { Damage } from './damage-view.js';
 import { Defence } from './defence-view.js';
 import { manaTable } from './mana-view.js';
 import { view } from '../ui/shell.js';
-import { $ } from '../core/dom.js';
+import { $, panels } from '../core/dom.js';
 
 let rT = 0,
   nT = 0;
 export function defence() {
   const open = [...document.querySelectorAll('#v-defence details')].map((x) => x.open);
-  $('v-defence').innerHTML = Defence.render(app.B, { failed: app.gFail, test: '95 of every 100' });
+  $('v-defence').innerHTML = panels(Defence.render(app.B, { failed: app.gFail, test: '95 of every 100' }));
   document.querySelectorAll('#v-defence details').forEach((x, i) => (x.open = !!open[i]));
   clearTimeout(nT);
   nT = setTimeout(() => {
@@ -25,7 +25,7 @@ export function defence() {
 export function damage() {
   const open = [...document.querySelectorAll('#v-damage details')].map((x) => x.open),
     x = document.querySelector('#v-damage .scrl')?.scrollLeft;
-  $('v-damage').innerHTML = Damage.render(app.B, { failed: app.dFail, test: '95 of every 100' }) + manaTable(app.B, Damage.pick(app.B), app.mFail);
+  $('v-damage').innerHTML = panels(Damage.render(app.B, { failed: app.dFail, test: '95 of every 100' }) + manaTable(app.B, Damage.pick(app.B), app.mFail));
   document.querySelectorAll('#v-damage details').forEach((d, i) => (d.open = !!open[i]));
   const table = document.querySelector('#v-damage .scrl');
   if (table && x) table.scrollLeft = x;

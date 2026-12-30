@@ -6,7 +6,7 @@ A free companion for Path of Exile 2. Tell it what just dropped, and it shows wh
 
 It runs in the browser on a phone or computer. There is no account, and once it has loaded it works without internet.
 
-![The front page: cream parchment with the passive tree shown as a dark picture](docs/img/home.png)
+![The front page: the passive tree as a dark picture, and your builds in a black panel on an old map](docs/img/home.png)
 
 | Plan | Loot | Tree | Calculator |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ Then open http://127.0.0.1:8080.
 | `js/calc` | The calculator: formulas, sheets and the Excel file |
 | `js/screens` | One file for each screen |
 | `js/ui` | Tabs, search windows, explanations, questions, and what each button does |
-| `css` | `tokens.css` holds the colours of the parchment and dark themes, the fonts and the sizes. Then plain elements, shared parts, single screens and the front page |
+| `css` | `tokens.css` holds the colours of the parchment and dark themes, the fonts and the sizes. Then plain elements, shared parts, single screens, the black panels with Overview, and the front page |
 | `data` | The game data. See [docs/DATA.md](docs/DATA.md) |
 | `tools` | The local server, the checks and the data builders |
 

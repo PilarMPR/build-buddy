@@ -1,9 +1,11 @@
 /* What belongs to one screen only, in the order of the tabs */
 
 /* Plan: warnings and ideas */
-#fix,
-#next {
+#fix {
   padding-block: 18px;
+}
+#next {
+  padding-block: 32px 14px;
 }
 #fix {
   background: var(--warn-pan);
@@ -115,9 +117,6 @@
 #p-main .combo h3 {
   margin-top: 0;
 }
-#p-main > h2 {
-  margin: 40px 0 12px;
-}
 .pr {
   border-bottom: 1px solid var(--line);
   padding-bottom: 12px;
@@ -200,7 +199,7 @@
 }
 .add {
   background: none;
-  border: 1px dashed var(--dim);
+  border: 1px solid var(--dim);
 }
 .try {
   display: flex;
@@ -254,13 +253,16 @@
 }
 .slot.none {
   background: none;
-  border: 1px dashed var(--line);
+  border-color: var(--faint);
 }
 .slot header {
   display: flex;
   justify-content: space-between;
   gap: 8px;
   align-items: center;
+}
+.slot header button {
+  flex: none;
 }
 .slot h3.u {
   color: var(--unique);
@@ -421,6 +423,9 @@
   color: var(--on-sheet-dim);
   font-size: var(--small);
 }
+#map + .op {
+  margin-top: 36px;
+}
 #tip .ir {
   max-width: 760px;
 }
@@ -497,9 +502,8 @@
   background: var(--ok);
 }
 .vd {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-radius: var(--r);
+  background: var(--main);
+  box-shadow: inset 0 2px var(--metal);
   padding: 16px 18px;
   margin-top: 14px;
 }
@@ -566,22 +570,16 @@
 }
 
 /* Numbers: calculator */
-#v-calc {
-  padding-top: 0;
-}
 .c-top {
-  background: var(--deep);
-  margin-inline: calc(-1 * var(--page));
-  padding: 0 var(--page) 14px;
+  padding-bottom: 14px;
 }
 #c-res {
   position: sticky;
   top: var(--head);
   z-index: 2;
-  margin-inline: calc(-1 * var(--page));
-  padding: 12px var(--page);
-  background: var(--accent);
-  color: var(--on-accent);
+  padding: 12px;
+  background: var(--main);
+  box-shadow: inset 0 2px var(--metal);
   display: flex;
   gap: 28px;
   align-items: end;
@@ -598,8 +596,7 @@
   font-size: 30px;
 }
 #c-fx {
-  margin-inline: calc(-1 * var(--page));
-  padding: 10px var(--page);
+  padding: 10px 12px;
   min-height: 46px;
   background: var(--deep);
 }
@@ -607,7 +604,7 @@
   color: var(--ok);
 }
 #v-calc .scrl {
-  margin: 0 calc(-1 * var(--page));
+  margin: 0 calc(8px - var(--page));
 }
 .calc td,
 .calc th {
@@ -716,6 +713,11 @@
 #l-list .ir {
   max-width: 900px;
 }
+@media (min-width: 1024px) {
+  #v-look .chips {
+    flex-wrap: wrap;
+  }
+}
 #l-list .ir {
   row-gap: 0;
 }
@@ -742,7 +744,7 @@
   padding-top: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px 44px;
+  gap: 42px 38px;
 }
 .up {
   color: var(--ok);
@@ -798,18 +800,6 @@
   margin: 0;
   flex-basis: 100%;
 }
-.pbox {
-  background: var(--pan);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  padding: 14px 16px;
-}
-.pbox + .pbox {
-  margin-top: 16px;
-}
-.pbox h2 {
-  margin: 0 0 8px;
-}
 .pbox .tip em {
   display: block;
   font-style: normal;
@@ -835,6 +825,10 @@
 }
 #p-main h3 {
   margin-top: 24px;
+}
+/* A build without skills has no bar above this */
+#p-main:first-child {
+  padding-top: 32px;
 }
 .plan {
   width: 100%;
@@ -909,15 +903,18 @@
 #v-story .bars {
   margin-top: 26px;
 }
-/* A build without skills has no bar above this */
-#p-main:first-child {
-  padding-top: 20px;
-}
 
 /* The narrowest phones */
 @media (max-width: 359px) {
   #sub a {
     padding-inline: 2px;
     font-size: 15px;
+  }
+}
+
+/* Long choices in a narrow row */
+@media (max-width: 640px) {
+  #b-pen {
+    max-width: 170px;
   }
 }

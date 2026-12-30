@@ -2,7 +2,7 @@
 import { act, app } from '../core/app.js';
 import { bagRoom, change } from '../core/change.js';
 import { cleanItem } from '../core/clean.js';
-import { $, copy, esc, opts } from '../core/dom.js';
+import { $, copy, esc, opts, panels } from '../core/dom.js';
 import { Craft } from '../engine/craft.js';
 import { Dmg } from '../engine/damage-engine.js';
 import { Loot } from '../engine/loot.js';
@@ -146,12 +146,13 @@ export function craft() {
   const it = current();
   if (!it) {
     app.craft = null;
-    $('v-craft').innerHTML = choose();
+    $('v-craft').innerHTML = panels(choose());
     return;
   }
   const n = Craft.needs(it);
-  $('v-craft').innerHTML =
-    `<div class="ttl"><h1>Craft</h1><button data-act="crnew">Choose another item</button></div>${card(it, true)}${!it.c && (n.q || n.i || n.b) ? missing(it) : next(it)}`;
+  $('v-craft').innerHTML = panels(
+    `<div class="ttl"><h1>Craft</h1><button data-act="crnew">Choose another item</button></div>${card(it, true)}${!it.c && (n.q || n.i || n.b) ? missing(it) : next(it)}`,
+  );
 }
 const find = (id) => [last.p?.ess, ...(last.p?.adds || [])].find((o) => o?.id === id);
 

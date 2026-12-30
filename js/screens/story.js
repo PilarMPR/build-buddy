@@ -22,6 +22,7 @@ export function story() {
   const bar = (n, m, t) => `<div class="bar"><p>${t} <b>${n} of ${m}</b></p><i style="--p:${(100 * n) / m}%"></i></div>`;
   const acts = [...new Set(all.map((s) => s.a))];
   $('v-story').innerHTML =
+    '<div class="op">' +
     (s1
       ? `<h1>Next in the story</h1><div class="ir"><div><b>${esc(s1.t)}</b><em>act ${esc(s1.a)}, around level ${s1.l}</em><small>${esc(s1.d)}</small></div><button class="go" data-act="step" data-i="${s1.i}">Done</button></div>`
       : '<h1>Story</h1>') +
@@ -35,7 +36,8 @@ export function story() {
 <div class="cks">${st.map((s) => row(s.i, B.done.includes(s.i), s.t, `Around level ${s.l}. ${s.d}`, reward(s)?.g)).join('')}</div>
 ${rw.length ? `<h3>Permanent rewards</h3><div class="cks">${rw.map((r) => row(r.i, got(r), r.t, r.w, r.g)).join('')}</div>` : ''}</details>`;
       })
-      .join('');
+      .join('') +
+    '</div>';
   for (const d of $('v-story').querySelectorAll('details')) d.ontoggle = () => (open[d.dataset.a] = d.open);
 }
 

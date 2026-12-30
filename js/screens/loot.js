@@ -1,6 +1,6 @@
 // Loot tab: what you just got, your bag, and what to look for.
 import { app } from '../core/app.js';
-import { $, esc } from '../core/dom.js';
+import { $, esc, panels } from '../core/dom.js';
 import { Loot } from '../engine/loot.js';
 import { ans, askSide, firstOf, label, none, panel } from './finds.js';
 import { later } from './later.js';
@@ -41,7 +41,7 @@ export function loot() {
   if (view() !== 'loot') return;
   const { B, found, shot } = app;
   const l = Loot.look(B, app.X);
-  $('v-loot').innerHTML = `<h1>What did you just get?</h1><p class="sub">Pick it, and see its best use in your build.</p>
+  $('v-loot').innerHTML = panels(`<h1>What did you just get?</h1><p class="sub">Pick it, and see its best use in your build.</p>
 <div class="gets">${FINDS.map(
     ([k, t]) =>
       `<button data-act="${k === 'photo' ? 'photo' : 'got'}" data-k="${k}" aria-pressed="${k === 'photo' ? !!shot : (found?.pasted ? 'paste' : found?.k) === k}">${icon(k)}<span>${t}</span></button>`,
@@ -49,5 +49,5 @@ export function loot() {
 ${photoBox()}${panel()}
 <h2>My bag</h2>${bag(B.bag)}
 <h2>What to look for</h2><p class="sub">For ${esc(B.name)} at level ${B.level}. This changes as your build does.</p>
-<div class="ig">${part('Pick up', l.gear)}<div>${part('Pick up for crafting', l.orbs)}${part('You can leave', l.leave).replace('class="ib"', 'class="ib gap"')}</div></div>`;
+<div class="ig">${part('Pick up', l.gear)}<div>${part('Pick up for crafting', l.orbs)}${part('You can leave', l.leave).replace('class="ib"', 'class="ib gap"')}</div></div>`);
 }

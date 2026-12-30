@@ -52,19 +52,23 @@
               <div class="row"><button class="go" data-act="new">New build</button><button data-act="import">Import a build</button></div>
             </div>
           </div>
-          <div class="hs" id="h-builds"></div>
+          <div class="hs"><div class="op" id="h-builds"></div></div>
           <div class="hs">
-            <h2>What it does</h2>
-            <div id="h-parts"></div>
+            <div class="op">
+              <h2>What it does</h2>
+              <div id="h-parts"></div>
+            </div>
           </div>
           <div class="hs">
-            <h2>Put it on your phone</h2>
-            <p class="sub">It then opens like any app, also without internet.</p>
-            <ol>
-              <li><b>Android:</b> open this page in Chrome, open the menu and choose Add to Home screen.</li>
-              <li><b>iPhone:</b> open this page in Safari, press Share and choose Add to Home Screen.</li>
-            </ol>
-            <div class="row"><button id="inst" class="go" data-act="install" hidden>Install on this device</button></div>
+            <div class="op">
+              <h2>Put it on your phone</h2>
+              <p class="sub">It then opens like any app, also without internet.</p>
+              <ol>
+                <li><b>Android:</b> open this page in Chrome, open the menu and choose Add to Home screen.</li>
+                <li><b>iPhone:</b> open this page in Safari, press Share and choose Add to Home Screen.</li>
+              </ol>
+              <div class="row"><button id="inst" class="go" data-act="install" hidden>Install on this device</button></div>
+            </div>
           </div>
         </section>
 
@@ -79,17 +83,21 @@
           <section id="v-overview" hidden></section>
           <section id="v-plan" hidden></section>
           <section id="v-skills" hidden>
-            <a class="back" href="#plan">Back to Plan</a>
-            <div class="ttl">
-              <h1>Skills</h1>
-              <button class="go" data-pick="skill">Add a skill</button>
+            <div class="op">
+              <a class="back" href="#plan">Back to Plan</a>
+              <div class="ttl">
+                <h1>Skills</h1>
+                <button class="go" data-pick="skill">Add a skill</button>
+              </div>
+              <div id="s-list"></div>
             </div>
-            <div id="s-list"></div>
           </section>
           <section id="v-gear" hidden>
-            <a class="back" href="#plan">Back to Plan</a>
-            <h1>Gear</h1>
-            <div id="g-list"></div>
+            <div class="op">
+              <a class="back" href="#plan">Back to Plan</a>
+              <h1>Gear</h1>
+              <div id="g-list"></div>
+            </div>
           </section>
           <section id="v-tree" hidden>
             <h1 class="vh">Passive tree</h1>
@@ -103,52 +111,64 @@
               <div id="zoom"><button data-z="1.5" aria-label="Zoom in">+</button><button data-z=".667" aria-label="Zoom out">−</button></div>
               <div id="info" hidden></div>
             </div>
-            <div id="tip"></div>
-            <div class="row">
-              <button data-act="home">Show my build</button>
-              <button data-act="tundo" id="tundo">Undo</button>
-              <button data-act="tclear">Clear this tree</button>
-              <label class="lab" for="t-attr"
-                >New attribute points give<select id="t-attr">
-                  <option value="0">Strength</option>
-                  <option value="1">Dexterity</option>
-                  <option value="2">Intelligence</option>
-                </select></label
-              >
+            <div class="op">
+              <div id="tip"></div>
+              <div class="row">
+                <button data-act="home">Show my build</button>
+                <button data-act="tundo" id="tundo">Undo</button>
+                <button data-act="tclear">Clear this tree</button>
+                <label class="lab" for="t-attr"
+                  >New attribute points give<select id="t-attr">
+                    <option value="0">Strength</option>
+                    <option value="1">Dexterity</option>
+                    <option value="2">Intelligence</option>
+                  </select></label
+                >
+              </div>
             </div>
           </section>
           <section id="v-damage" hidden></section>
           <section id="v-defence" hidden></section>
           <section id="v-calc" hidden></section>
           <section id="v-totals" hidden>
-            <div id="out" role="status"></div>
-            <div id="tot"></div>
-            <label class="chk"
-              ><input type="checkbox" id="quest" />
-              <span
-                >Count every permanent reward from the story: 24 passive points, 100 Spirit, 15% to each elemental resistance and some life. You can also tick
-                them one by one under Story.</span
-              ></label
-            >
-            <div id="cmp"></div>
-            <h2>Everything your passives give</h2>
-            <div id="sums"></div>
+            <div class="op">
+              <div id="out" role="status"></div>
+              <div id="tot"></div>
+              <label class="chk"
+                ><input type="checkbox" id="quest" />
+                <span
+                  >Count every permanent reward from the story: 24 passive points, 100 Spirit, 15% to each elemental resistance and some life. You can also tick
+                  them one by one under Story.</span
+                ></label
+              >
+            </div>
+            <div class="op" id="cmp"></div>
+            <div class="op">
+              <h2>Everything your passives give</h2>
+              <div id="sums"></div>
+            </div>
           </section>
           <section id="v-story" hidden></section>
           <section id="v-look" hidden></section>
           <section id="v-more" hidden>
-            <h1>Details</h1>
-            <div id="head" class="fg"></div>
-            <h2>Your character</h2>
-            <div id="spec"></div>
-            <label class="lab" for="notes">Notes</label>
-            <textarea id="notes" rows="5" maxlength="8000" placeholder="How you play it, what to change next"></textarea>
-            <h2>Share or copy</h2>
-            <p class="sub">A build code holds the whole build. Keep one as a backup, or use it to move to another phone or computer.</p>
-            <div class="row">
-              <button class="go" data-act="code">Copy build code</button><button data-act="import">Import a build</button>
-              <button data-act="text">Copy as text</button><button data-act="cxlsx">Save as Excel file</button> <button data-act="dup">Duplicate</button
-              ><button data-act="del">Delete this build</button>
+            <div class="op">
+              <h1>Details</h1>
+              <div id="head" class="fg"></div>
+            </div>
+            <div class="op">
+              <h2>Your character</h2>
+              <div id="spec"></div>
+              <label class="lab" for="notes">Notes</label>
+              <textarea id="notes" rows="5" maxlength="8000" placeholder="How you play it, what to change next"></textarea>
+            </div>
+            <div class="op">
+              <h2>Share or copy</h2>
+              <p class="sub">A build code holds the whole build. Keep one as a backup, or use it to move to another phone or computer.</p>
+              <div class="row">
+                <button class="go" data-act="code">Copy build code</button><button data-act="import">Import a build</button>
+                <button data-act="text">Copy as text</button><button data-act="cxlsx">Save as Excel file</button> <button data-act="dup">Duplicate</button
+                ><button data-act="del">Delete this build</button>
+              </div>
             </div>
           </section>
         </div>

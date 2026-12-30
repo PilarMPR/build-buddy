@@ -8,6 +8,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 - Version 1.6.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds mana: what each skill costs and how long your mana lasts. 1.5.0 added pasting an item from the game into Loot. 1.4.0 added the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
 - All checks passed on the released files.
+- The `interface` branch gives every screen the look of Overview. It passed all checks and waits for the owner's yes to go live.
 - Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are live.** A security check in a fresh session came before the release, and what it found is fixed. Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
 - Never tested on a real phone, in Safari, or with a screen reader.
@@ -31,7 +32,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 - A full website on GitHub Pages, not a claude.ai Artifact. An older Artifact version exists, is out of date and still has bugs that are fixed here.
 - Plain ES modules. No packages, build step, accounts or server.
 - Parchment is the default for everyone. Dark is a choice, and the device setting is not followed.
-- One accent, crimson, for game words, links, titles and main buttons. Blue means better and burnt orange means warning. Item and gem colours follow the game. The passive tree stays dark in both themes.
+- One accent, crimson, for main buttons, and for game words, links and titles on parchment. On the black panels those three are gold. Blue means better and burnt orange means warning. Item and gem colours follow the game. The passive tree stays dark in both themes.
 - Colours come only from `css/tokens.css`. The tree is drawn on a canvas that reads the same tokens.
 - Interface text is short and in plain words.
 - Named bosses have no numbers, because Path of Building's boss files still hold data from the first game. Do not fill them with guesses.
@@ -155,11 +156,19 @@ How the menu works:
 - What Buddy did: warnings (`js/screens/fix.js`) and "I levelled up" are on Plan, "What did you just get?" and the bag are on Loot, and the next step is on Story.
 - "More ideas" on Plan is only worked out while a list is open, because Plan is drawn again after every tap.
 
+How the look works:
+
+- Every screen is made of `.op` panels: black, in an iron frame, on an old map, and the same in both themes. The rules are at the top of `css/overview.css`. The frame, line, parchment and map are drawn for this app in `icons/`.
+- `.op` and `dialog` have their own colours in `css/tokens.css`, so anything put inside adapts by itself. `.op` also sets `--page` to its own padding, so what runs to the edge of the page runs to the edge of the panel.
+- Put all text in a panel. Only Overview has its title on the map.
+- `panels()` in `js/core/dom.js` takes the text of a whole screen and starts a new panel at each `h1` or `h2`. Use it when a screen is built as one string, and never inside another panel.
+- The header, the menu rows, the warnings, the Plan bar, the passive card on the tree and the short messages stay plain, so they stand out from the panels.
+
 How Overview works:
 
 - `js/screens/overview.js` draws it, and it never changes the build. It is the first screen of the Plan tab, so builds, imports and shared links open there. A brand-new build still opens on Plan.
 - An opened item uses `card()` from `js/screens/finds.js`. Unique items have no `h` or `m`, so they have their own small card.
-- It has its own look, in `css/overview.css`: black panels in iron frames on parchment, the same in both themes. The panel colours are under `.op` in `css/tokens.css`, and the frame, line and parchment are drawn for this app in `icons/`. The other screens keep the plain style.
+- It brought in the look that every screen now shares. See "How the look works".
 - The tree picture is `Tree.snapshot()`. `redraw` in `js/main.js` draws it again when the size or the colours change.
 
 How pasting an item works:

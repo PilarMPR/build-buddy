@@ -3,7 +3,7 @@
 import { act, app } from '../core/app.js';
 import { change, hideToast, start, toast } from '../core/change.js';
 import { clean } from '../core/clean.js';
-import { $, esc } from '../core/dom.js';
+import { $, esc, panels } from '../core/dom.js';
 import { Dmg } from '../engine/damage-engine.js';
 import { Guard } from '../engine/defence-engine.js';
 import { Mana } from '../engine/mana.js';
@@ -239,7 +239,7 @@ function buddy(b) {
     ? `<p class="err"><b>${esc(b.skills[m].n)} uses mana too fast.</b> ${esc(Mana.say(left))} More mana, faster mana regeneration or a cheaper support helps.</p>${mine >= 0 ? `<div class="row"><button data-act="dk" data-i="${mine}">See where it goes</button></div>` : ''}`
     : '';
   const hidden = no.length ? `<button data-act="pshow">Show the ${no.length === 1 ? 'one' : no.length} I hid</button>` : '';
-  return `<div class="pbox"><h2>Your buddy</h2>${low}${later(
+  return `<div class="op pbox"><h2>Your buddy</h2>${low}${later(
     `plan best ${attr} ${tried()}`,
     () => Plan.bestSteps(b, attr),
     ([o, ...rest]) =>
@@ -254,7 +254,7 @@ function character(b, T) {
   const { need } = R.check(b, T);
   const row = (name, v, k) =>
     `<dt>${name}${k && need[k][0] ? `<small>needs ${need[k][0]}</small>` : ''}</dt><dd${k && need[k][0] > T[k] ? ' class="dn"' : ''}>${v}</dd>`;
-  return `<details class="pbox" id="p-me"${person ? ' open' : ''}><summary><b>Your character</b>, level ${b.level}</summary><dl>${row('Strength', T.s, 's')}${row('Dexterity', T.d, 'd')}${row('Intelligence', T.i, 'i')}${row(
+  return `<details class="op pbox" id="p-me"${person ? ' open' : ''}><summary><b>Your character</b>, level ${b.level}</summary><dl>${row('Strength', T.s, 's')}${row('Dexterity', T.d, 'd')}${row('Intelligence', T.i, 'i')}${row(
     'Spirit in use',
     `${T.used} of ${T.spirit}`,
   )}${row('Fire, cold and lightning resistance', `${T.f}, ${T.c}, ${T.l}%`)}${row('Chaos resistance', `${T.h}%`)}</dl><div class="row"><button data-act="got" data-k="level">I levelled up</button><a class="btn" href="#more">Correct a number</a></div></details>`;
@@ -262,24 +262,25 @@ function character(b, T) {
 
 export function plan() {
   const el = $('v-plan');
-  if (!Dmg.ready() && !app.dFail) return void (el.innerHTML = '<h1>Plan</h1><p class="sub">Loading the numbers.</p>');
+  if (!Dmg.ready() && !app.dFail) return void (el.innerHTML = panels('<h1>Plan</h1><p class="sub">Loading the numbers.</p>'));
   if (!Dmg.ready())
-    return void (el.innerHTML =
-      '<h1>Plan</h1><p class="sub">The damage data did not load.</p><div class="row"><button data-act="again">Try again</button></div>');
+    return void (el.innerHTML = panels(
+      '<h1>Plan</h1><p class="sub">The damage data did not load.</p><div class="row"><button data-act="again">Try again</button></div>',
+    ));
   const b = draft();
   if (!b.skills.length) {
-    el.innerHTML = `<div id="p-main"><h1>Plan</h1><p class="sub">Add your main skill first. Then you see what every part of your build gives, and what else could go there.</p><div class="row"><button class="go" data-pick="skill">Add a skill</button><a class="btn" href="#gear">Fill in your gear</a></div>${ideaBox()}</div>`;
+    el.innerHTML = `<div id="p-main">${panels(`<h1>Plan</h1><p class="sub">Add your main skill first. Then you see what every part of your build gives, and what else could go there.</p><div class="row"><button class="go" data-pick="skill">Add a skill</button><a class="btn" href="#gear">Fill in your gear</a></div>${ideaBox()}`)}</div>`;
     return ideas();
   }
   const T = R.totals(b);
-  el.innerHTML = `${bar(b, T)}<div id="p-main"><h1>Plan</h1><p class="sub">What each part gives you. Switch one to try it, and keep it only if you like it. A dash means the numbers cannot show it, not that it does nothing.</p>
+  el.innerHTML = `${bar(b, T)}<div id="p-main">${panels(`<h1>Plan</h1><p class="sub">What each part gives you. Switch one to try it, and keep it only if you like it. A dash means the numbers cannot show it, not that it does nothing.</p>
 <div class="segs" role="group" aria-label="Part of the build">${PARTS.map(([k, t]) => `<button data-act="ppart" data-v="${k}" aria-pressed="${k === part}">${t}</button>`).join('')}</div>${
     part === 'skills'
       ? `<div class="row"><a class="btn" href="#skills">Edit levels, sockets and order</a></div>${skillPart(b)}`
       : part === 'gear'
         ? `<div class="row"><a class="btn" href="#gear">Edit stats, runes, flasks and charms</a></div>${gearPart(b)}`
         : `<div class="row"><a class="btn" href="#tree">Open the tree</a></div>${pointPart(b)}`
-  }${ideaBox()}</div><div id="p-side">${buddy(b)}${character(b, T)}</div>`;
+  }${ideaBox()}`)}</div><div id="p-side">${buddy(b)}${character(b, T)}</div>`;
   $('p-me').ontoggle = () => (person = $('p-me').open);
   ideas();
 }

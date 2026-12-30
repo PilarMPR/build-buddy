@@ -1,11 +1,21 @@
-/* Overview: the whole build on one page. Black panels in iron frames, on parchment.
+/* The look every screen shares: black panels in iron frames, on parchment. After that, Overview.
    Colours are in tokens.css. The frame, the line and the parchment are drawn in icons/. */
-body[data-view='overview']::before {
+body[data-view]::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   background: radial-gradient(farthest-corner, transparent 52%, var(--burn)), url(../icons/parchment.svg), linear-gradient(var(--sheet-top), var(--sheet-mid));
+}
+/* The compasses and lines of an old map, drawn over the paper */
+body[data-view]::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url(../icons/chart.svg) top / cover no-repeat;
+  opacity: 0.3;
+  pointer-events: none;
 }
 #v-overview {
   --small: 16px;
@@ -80,12 +90,17 @@ body[data-view='overview']::before {
 .op {
   position: relative;
   min-width: 0;
-  padding: 32px 30px 30px;
+  /* What reaches the edge of the page elsewhere reaches the edge of the panel here */
+  --page: 30px;
+  padding: 32px var(--page) 30px;
   background: linear-gradient(var(--pan-top), var(--pan) 220px) var(--pan);
   box-shadow:
     0 0 14px 7px var(--halo),
     0 0 46px 16px var(--halo-far);
   color: var(--ink);
+}
+.op:empty {
+  display: none;
 }
 .op::before {
   content: '';
@@ -95,8 +110,19 @@ body[data-view='overview']::before {
   border-image: url(../icons/frame.svg) 48;
   pointer-events: none;
 }
-.op > * {
+:where(.op) > * {
   position: relative;
+}
+.op h1 {
+  color: var(--gold);
+}
+[id^='v-'] {
+  padding-block: 32px 56px;
+}
+[id^='v-']:not(#v-overview) > .op + .op,
+#p-main > .op + .op,
+#p-side > .op + .op {
+  margin-top: 42px;
 }
 .op h2 {
   display: flex;
@@ -105,6 +131,9 @@ body[data-view='overview']::before {
   margin: 0 0 16px;
   color: var(--gold);
   font-size: 30px;
+}
+.op > h2 {
+  text-align: center;
 }
 .op > h2::before,
 .op h2::after {
@@ -380,7 +409,8 @@ button.oi:hover {
     gap: 36px;
   }
   .op {
-    padding: 26px 18px 22px;
+    --page: 18px;
+    padding-block: 26px 22px;
   }
   .op h2 {
     font-size: 28px;
@@ -424,7 +454,8 @@ button.oi:hover {
 /* The narrowest phones */
 @media (max-width: 359px) {
   .op {
-    padding: 22px 14px 18px;
+    --page: 14px;
+    padding-block: 22px 18px;
   }
   .og2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));

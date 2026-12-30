@@ -32,12 +32,12 @@ export function next() {
               ? `Because you wear ${R.item(app.B.gear[L.s])?.name || 'that'}`
               : `At level ${app.B.level}`;
   el.hidden = !a.list.length;
-  el.innerHTML = `<div class="bh"><h2>${esc(t)}</h2><button class="un" data-act="nope" aria-label="Hide these ideas">×</button></div>${a.how ? `<p class="how">${esc(a.how)}</p>` : ''}${a.list
+  el.innerHTML = `<div class="op"><div class="bh"><h2>${esc(t)}</h2><button class="un" data-act="nope" aria-label="Hide these ideas">×</button></div>${a.how ? `<p class="how">${esc(a.how)}</p>` : ''}${a.list
     .map((x) => {
       const j = app.ACTS.push(x) - 1;
       return `<div class="nx"><div><b>${esc(x.t)}</b>${((e) => (e.length ? `<em>${esc(e.join(', '))}</em>` : ''))([Damage.effect(app.B, x.do), Defence.effect(app.B, x.do)].map((e, i) => (e && e.p > 0 ? (i ? Defence.say(e) : Damage.say(e)) : '')).filter(Boolean))}<small>${esc(x.d)}</small></div><button data-act="do" data-j="${j}">${esc(x.btn)}</button></div>`;
     })
-    .join('')}`;
+    .join('')}</div>`;
 }
 const LISTS = [
   ['d-fit', 'Everything that fits now'],

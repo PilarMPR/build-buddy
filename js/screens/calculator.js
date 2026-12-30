@@ -59,22 +59,22 @@ export function calculator() {
   const { B } = app;
   const el = $('v-calc');
   if (!Dmg.ready() || !Guard.ready())
-    return void (el.innerHTML = `<p class="sub">${app.dFail || app.gFail ? 'The numbers did not load. Reload the page to try again.' : 'Loading the numbers.'}</p>`);
+    return void (el.innerHTML = `<div class="op"><p class="sub">${app.dFail || app.gFail ? 'The numbers did not load. Reload the page to try again.' : 'Loading the numbers.'}</p></div>`);
   fresh();
   const keys = skillNames(B);
   const able = B.skills.map((s, i) => [keys[i], damageSheet(B, i)]).filter((x) => x[1]);
   if (c.what !== 'life' && !able.some((x) => x[0] === c.what)) c.what = able.find((x) => x[0] === keys[Damage.main(B)])?.[0] || 'life';
   c.sheet = c.what === 'life' ? lifeSheet(B) : able.find((x) => x[0] === c.what)[1];
   const foes = app.X?.monsters || [];
-  el.innerHTML = `<div class="c-top"><label class="lab">Work out<select id="c-what">${opts([...able.map(([n]) => [n, `Damage: ${n}`]), ['life', 'Life and defence']], c.what)}</select></label></div>
+  el.innerHTML = `<div class="op"><div class="c-top"><label class="lab">Work out<select id="c-what">${opts([...able.map(([n]) => [n, `Damage: ${n}`]), ['life', 'Life and defence']], c.what)}</select></label></div>
 <div id="c-res" role="status"></div><p id="c-fx">Tap a row to see how it is worked out. You can change the coloured cells.</p>
 <div class="scrl"><table class="calc" id="c-tb">${table()}</table></div>
 ${c.sheet.unknown?.length ? `<details><summary>${c.sheet.unknown.length} ${c.sheet.unknown.length === 1 ? 'line is' : 'lines are'} not counted</summary><ul>${c.sheet.unknown.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
-${c.sheet.never?.length ? `<p class="sub">${c.sheet.never.join(' and ')} damage cannot kill you.</p>` : ''}
-<h2>Fight a monster</h2><p class="sub">Fills in its armour and resistances, or how hard it hits you.</p>
+${c.sheet.never?.length ? `<p class="sub">${c.sheet.never.join(' and ')} damage cannot kill you.</p>` : ''}</div>
+<div class="op"><h2>Fight a monster</h2><p class="sub">Fills in its armour and resistances, or how hard it hits you.</p>
 <div class="fg"><label class="lab wide2">Monster<input type="text" id="c-foe" list="foes" value="${esc(c.foe)}" autocomplete="off" placeholder="Start typing a name"></label><label class="lab">Its level<input type="number" id="c-fl" min="1" max="100" inputmode="numeric" value="${c.foeLevel || B.level}"></label><button data-act="cfoe">Fill in</button></div>
 <datalist id="foes">${[...new Set(foes.map((m) => m.n))].map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
-<div class="row c-do"><button id="c-back" data-act="cback">Back to my build</button><button class="go" data-act="cxlsx">Save as Excel file</button><button data-act="ctsv">Copy for Google Sheets</button></div>`;
+<div class="row c-do"><button id="c-back" data-act="cback">Back to my build</button><button class="go" data-act="cxlsx">Save as Excel file</button><button data-act="ctsv">Copy for Google Sheets</button></div></div>`;
   results();
   $('c-what').onchange = (e) => {
     c.what = e.target.value;

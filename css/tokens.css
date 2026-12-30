@@ -74,7 +74,7 @@
   --t-jewel: #7fd0c4;
   --t-path: #fff4de;
 
-  /* Overview: the page behind the black panels, and the halo around them */
+  /* The page behind the black panels, and the halo around them */
   --sheet-top: #f7eed9;
   --sheet-mid: #ead9b4;
   --burn: rgb(74 38 10 / 0.55);
@@ -130,8 +130,10 @@
   --title-ink: #ffe9bd;
   --initial: #ffb3a4;
 }
-/* The black panels on Overview. The same in both themes */
-.op {
+/* The black panels and the windows. The same in both themes */
+.op,
+dialog {
+  color-scheme: dark;
   --pan: #0f0b08;
   --pan-top: #17120d;
   --bg: #0f0b08;

@@ -237,12 +237,6 @@ section {
 [id^='v-'] {
   padding-top: 20px;
 }
-[id^='v-'] > h2 {
-  margin: 32px 0 12px;
-}
-[id^='v-'] > h2:first-child {
-  margin-top: 4px;
-}
 #wait {
   min-height: 60vh;
   display: grid;
