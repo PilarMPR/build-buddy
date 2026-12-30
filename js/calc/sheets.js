@@ -44,16 +44,75 @@ export const skillNames = (b) =>
 export function damageSheet(b, i) {
   const s = b.skills[i];
   const r = Damage.result(b, i, b.sim?.k === s.n ? b.sim.x || 0 : 0);
-  if (!r || r.bad || !(r.avg > 0)) return null;
+  if (!Dmg.counts(r)) return null;
   const P = r.passes;
   const types = Dmg.TY.filter((t) => P.some((p) => p.types[t].avg));
   const many = types.length > 1;
   const each = (f) => P.map(f);
   const word = r.attack ? 'Attack' : 'Cast';
-  const rows = [{ h: r.attack ? 'Weapon and added damage' : 'Spell and added damage' }];
+  const rows = [];
   const add = (id, t, u, values) => rows.push({ id, t, u, in: values });
   const out = (id, t, u, f, how, more) => rows.push({ id, t, u, f, how, ...more });
   const T = (p, t) => p.types[t];
+  const one = { one: true };
+  const put = (id, t, u, x) => rows.push({ id, t, u, in: [x], one: true });
+  const two = P.length > 1;
+  const sheet = { name: s.n, heads: two ? ['Main hand', 'Other hand'] : ['Value'], rows, main: 'dps', engine: r.dps, unknown: r.un?.map((x) => x[0]) || [] };
+  // Damage over time comes after the hits, and the last row adds everything up
+  const finish = (hits) => {
+    const ids = hits ? ['hd'] : [];
+    r.over.forEach((o, n) => {
+      const k = `o${n}`;
+      const name = o.k === 'Skill' ? `${o.type} damage over time` : o.name;
+      rows.push({ h: name });
+      const got = (1 - o.res / 100) * o.taken;
+      if (o.k === 'Skill') {
+        put(k + 'b', 'Damage a second before bonuses', '', o.base);
+        put(k + 'i', 'Increased damage', '%', o.inc);
+        put(k + 'm', 'More damage', '%', (o.more - 1) * 100);
+        put(k + 'g', 'The enemy lets through', '%', got * 100);
+        put(k + 'n', 'How often it is there', '%', o.active * 100);
+        out(
+          k,
+          `${name}, a second`,
+          '',
+          `${k}b*(1+${k}i/100)*(1+${k}m/100)*${k}g/100*${k}n/100`,
+          'before bonuses × increased × more × what the enemy lets through × how often it is there',
+          one,
+        );
+      } else {
+        // The parts of the hit it comes from, when they are rows above
+        const from = o.part ? [] : o.from.filter((t) => types.includes(t));
+        const base = from.map((t) => `hit${t}.1`).join('+');
+        const sum = base ? solve({ ...sheet, rows: [...rows, { id: 'x', f: base }] }).x[0] : 0;
+        if (sum > 0) {
+          put(k + 'c', 'Critical hits and the strongest roll', '%', (o.src / sum) * 100);
+          out(k + 'b', 'Damage it is worked out from', '', `(${base})*${k}c/100`, 'your hit before the enemy’s defences, with critical hits', one);
+        } else put(k + 'b', 'Damage it is worked out from', '', o.src);
+        put(k + 's', 'Does this much of it each second', '%', o.share * 100);
+        put(k + 'm', 'Bonus to magnitude', '%', (o.size - 1) * 100);
+        put(k + 'f', 'Faster', '%', (o.fast - 1) * 100);
+        put(k + 'g', 'The enemy lets through', '%', got * 100);
+        put(k + 'n', o.max > 1 ? 'How many count at once' : 'How often it is there', '%', o.active * 100);
+        const f = `${k}b*${k}s/100*(1+${k}m/100)*(1+${k}f/100)*${k}g/100*${k}n/100`;
+        const have = solve({ ...sheet, rows: [...rows, { id: 'x', f }] }).x[0];
+        const how = 'the damage it is worked out from × each second × magnitude × faster × what the enemy lets through × how often it is there';
+        if (have > 0 && !near(have, o.dps, 1e-6)) {
+          put(k + 'x', 'The weaker hand', '×', o.dps / have);
+          out(k, `${name}, damage a second`, '', `${f}*${k}x`, how + ' × the weaker hand', one);
+        } else out(k, `${name}, damage a second`, '', f, how, one);
+      }
+      ids.push(k);
+    });
+    if (r.over.length) {
+      rows.push({ h: 'Together' });
+      out('dps', 'Damage a second', '', ids.join('+'), hits ? 'hits + everything over time' : 'everything over time', one);
+    }
+    sheet.side = hits ? 'all' : 'o0';
+    return sheet;
+  };
+  if (!types.length) return finish(false);
+  rows.push({ h: r.attack ? 'Weapon and added damage' : 'Spell and added damage' });
 
   for (const t of types) {
     add(
@@ -101,6 +160,8 @@ export function damageSheet(b, i) {
       'the middle of low and high × skill damage × increased × more',
     );
   }
+  // Poison or burning without a hit needs nothing about hits
+  if (!r.hits) return finish(false);
   rows.push({ h: 'Enemy' });
   for (const t of types) {
     if (t !== 'Physical')
@@ -193,7 +254,6 @@ export function damageSheet(b, i) {
     `speed before bonuses × increased × more${P[0].cd ? ', but no faster than it recharges' : ''}`,
   );
   rows.push({ h: 'Result' });
-  const two = P.length > 1;
   out(
     'all',
     'Average hit',
@@ -203,16 +263,15 @@ export function damageSheet(b, i) {
     { one: true },
   );
   out('hs', 'Hits a second', '', two ? '2/(1/MAX(sp.1,0.001)+1/MAX(sp.2,0.001))' : 'sp.1', two ? 'one hand, then the other' : 'from above', { one: true });
-  const sheet = { name: s.n, heads: two ? ['Main hand', 'Other hand'] : ['Value'], rows, main: 'dps', side: 'all', engine: r.dps };
+  const last = r.over.length ? ['hd', 'Hits, damage a second'] : ['dps', 'Damage a second'];
   const before = solve(sheet);
   const raw = before.all[0] * before.hs[0];
-  const other = raw > 0 ? r.dps / raw : 1;
+  const other = raw > 0 ? r.hitDps / raw : 1;
   if (!near(other, 1, 1e-6)) {
     rows.push({ id: 'ot', t: 'Everything else the skill does', u: '×', in: [other], one: true });
-    out('dps', 'Damage a second', '', 'all*hs*ot', 'average hit × hits a second × everything else', { one: true });
-  } else out('dps', 'Damage a second', '', 'all*hs', 'average hit × hits a second', { one: true });
-  sheet.unknown = r.un?.map((x) => x[0]) || [];
-  return sheet;
+    out(...last, '', 'all*hs*ot', 'average hit × hits a second × everything else', { one: true });
+  } else out(...last, '', 'all*hs', 'average hit × hits a second', { one: true });
+  return finish(true);
 }
 
 const DEF = {

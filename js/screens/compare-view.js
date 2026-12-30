@@ -15,7 +15,7 @@ export const Compare = (() => {
       let r = null;
       b.skills.forEach((s, i) => {
         const q = Dmg.calc(b, i, 0, { quiet: 1 });
-        if (q && !q.bad && q.avg > 0 && (!r || q.dps > r.v)) r = { n: s.n, v: q.dps };
+        if (Dmg.counts(q) && (!r || q.dps > r.v)) r = { n: s.n, v: q.dps };
       });
       return r;
     },
@@ -23,7 +23,7 @@ export const Compare = (() => {
       const i = b.skills.findIndex((s) => s.n === n);
       if (i < 0) return null;
       const q = Dmg.calc(b, i, 0, { quiet: 1 });
-      return q && !q.bad && q.avg > 0 ? q.dps : null;
+      return Dmg.counts(q) ? q.dps : null;
     };
   function facts(a0, z0) {
     const lvl = a0.sim?.l || a0.level,

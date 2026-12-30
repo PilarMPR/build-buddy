@@ -19,11 +19,11 @@ export const Buddy = (() => {
   const hitOf = (b, i) => {
     if (!Dmg.ready()) return null;
     const r = Dmg.calc(b, i, 0, { quiet: 1 });
-    return r && !r.bad && r.avg ? r : null;
+    return Dmg.counts(r) ? r : null;
   };
   const dmgLine = (b, i) => {
     const r = hitOf(b, i);
-    return r ? `${b.skills[i].n}: ${r.showHit || r.cd > 2 ? `${r1(r.avg * r.mult)} damage a use` : `${r1(r.dps)} damage per second`}` : '';
+    return r ? `${b.skills[i].n}: ${r.showHit || r.cd > 2 ? `${r1(r.each)} damage a use` : `${r1(r.dps)} damage per second`}` : '';
   };
   const gemText = (g) =>
     [Ideas.plain(g.n).replace(/\.$/, ''), g.d, g.w && 'Needs: ' + g.w, g.sp && `Uses ${g.sp} Spirit`, g.lv && 'From level ' + g.lv]

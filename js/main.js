@@ -141,7 +141,11 @@ async function boot() {
       .catch(() => (app[fail] = true))
       .then(refresh);
   await Promise.all([
-    later('dmg', Dmg.load, 'dFail'),
+    // Hits and damage over time make one total, so they are only used together
+    Promise.all([json('dmg'), json('dots')])
+      .then(([d, o]) => Dmg.load(d, o))
+      .catch(() => (app.dFail = true))
+      .then(refresh),
     later('def', Guard.load, 'gFail'),
     later('costs', Mana.load, 'mFail'),
     later('extras', (x) => (app.X = x), 'xFail'),

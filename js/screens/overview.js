@@ -43,7 +43,9 @@ function damage(b, m) {
   if (!Dmg.ready()) return `<p class="sub">${app.dFail ? 'The damage numbers did not load.' : 'Loading the damage numbers.'}</p>`;
   const r = m >= 0 ? Dmg.calc(b, m, 0, { quiet: 1 }) : null;
   if (!r || r.bad) return '<p class="sub">I cannot work out damage for these skills yet. Some need a weapon first.</p>';
-  return `<dl class="on">${num(`${esc(b.skills[m].n)}, damage per second`, f(r.dps), { big: true })}${num('Average hit', f(r.avg))}${num('Hits a second', f(r.sp))}${num('Chance to hit', f(r.hc) + '%')}${num('Critical hits', f(r.cc) + '%')}</dl>${fuel(Mana.ready() ? Mana.calc(b, m, r) : null)}`;
+  return `<dl class="on">${num(`${esc(b.skills[m].n)}, damage per second`, f(r.dps), { big: true })}${r.over.length ? num('Of that, over time', f(r.dps - r.hitDps)) : ''}${
+    r.hits ? num('Average hit', f(r.avg)) + num('Hits a second', f(r.sp)) + num('Chance to hit', f(r.hc) + '%') + num('Critical hits', f(r.cc) + '%') : ''
+  }</dl>${fuel(Mana.ready() ? Mana.calc(b, m, r) : null)}`;
 }
 const fuel = (x) => (Mana.say(x) ? `<p class="ofuel${Mana.soon(x) ? ' low' : ''}">${esc(Mana.say(x))}</p>` : '');
 function alive(b, T) {

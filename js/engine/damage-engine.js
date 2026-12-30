@@ -1,4 +1,6 @@
 // Damage: the same steps the game uses. Base damage, added damage, conversion, increased, more, critical hits, hit chance, enemy resistances and armour, attack speed.
+// "dps" is one total: the hits, and everything over time from dots.js.
+import { overTime } from './dots.js';
 import { Rules } from './rules.js';
 
 export const Dmg = (() => {
@@ -8,16 +10,25 @@ export const Dmg = (() => {
     FL = {},
     KW = {};
   let D = null,
+    OT = null, // what dots.json adds
     ST = {},
     cache = new Map();
   const rnd = (x, d = 0) => {
     const p = 10 ** d;
     return Math.floor(x * p + 0.5) / p;
   };
-  function load(d) {
+  // "o" is dots.json. Its parts go into the same lists, so gems, items and passives are read once for everything
+  function load(d, o) {
     // Game text is looked up in these, so words like "constructor" must not find anything
     for (const t of Object.values(d)) if (t && typeof t === 'object' && !Array.isArray(t)) Object.setPrototypeOf(t, null);
     D = d;
+    OT = o || null;
+    if (o) {
+      Object.setPrototypeOf(o.join, null);
+      Object.assign(d.l, o.line);
+      for (const n in o.support) d.s[n] = [...(d.s[n] || []), ...o.support[n]];
+      for (const n in o.skill) o.skill[n].forEach((m, k) => (d.g[n].s[k].m = [...d.g[n].s[k].m, ...m]));
+    }
     Object.assign(FL, d.c.F);
     Object.assign(KW, d.c.K);
     ST = d.c.T;
@@ -25,6 +36,8 @@ export const Dmg = (() => {
     for (const n in d.g) for (const g of [d.g[n], ...(d.g[n].v || [])]) for (const s of g.s) s.F = new Set(s.f);
   }
   const ready = () => !!D;
+  // Does the app have a number for this skill?
+  const counts = (r) => !!r && !r.bad && (r.avg > 0 || r.dps > 0);
   // One line of game text becomes a list of modifiers. undefined means the calculator does not know the line.
   const NUM = /-?\d+(?:\.\d+)?/g;
   const parse = (l) => read(D.l, cache, l);
@@ -375,7 +388,9 @@ export const Dmg = (() => {
       is = (k) => types.has(ST[k]);
     const attack = fl.has('attack') || (fl.has('nonWeaponAttack') && false),
       hits = !fl.has('hitOff') && (is('Attack') || fl.has('hit') || is('Damage') || is('Projectile')) && !fl.has('fakeHit');
-    if (!hits) return null;
+    // Some skills never hit but still hurt over time, and some only cause poison or burning as if they had hit
+    const slow = OT && set.m.some((m) => /^@(Physical|Lightning|Cold|Fire|Chaos)Dot$/.test(m[0]) || m[0] === '@fakeHitAilment');
+    if (!hits && !slow) return null;
     // weapons
     const W = [1, 2, 3].slice(0, R.sets(b)).map((k) => ({ k, m: weapon(b.gear['w' + k + 'm']), o: weapon(b.gear['w' + k + 'o']) })),
       can = (x) => !!x && !x.none && (!g.w || g.w.includes(x.type));
@@ -479,6 +494,8 @@ export const Dmg = (() => {
       }
       hitMul = stage;
     }
+    // Some supports only work on something short
+    pl.s.Duration = sd.duration ? sd.duration * Math.max(0, pl.mod(null, 'Duration')) : Infinity;
     // the situation
     for (const c of sim.on)
       if (c[0] === '%') en.c.add(c.slice(1));
@@ -802,14 +819,16 @@ export const Dmg = (() => {
             mo = pl.more(q, ...nm),
             lo = R0(tot[t][0] * (1 + ic / 100) * mo * pl.more(q, `Min${t}Damage`)),
             hi = R0(tot[t][1] * (1 + ic / 100) * mo * pl.more(q, `Max${t}Damage`)),
-            am = scale * (crit ? mu : 1),
-            luck =
-              pl.flag(qs, 'LuckyHits') ||
-              (ELE.has(t) && pl.flag(qs, 'ElementalLuckHits')) ||
-              (crit && pl.flag(qs, 'CritLucky')) ||
-              (!crit && t === 'Lightning' && pl.flag(qs, 'LightningNoCritLucky'))
-                ? 1
-                : Math.min(100, pl.sum('B', qs, t + 'LuckyHitsChance', 'LuckyHitsChance')) / 100;
+            am = scale * (crit ? mu : 1);
+          // What bleeding, poison and burning are worked out from
+          y[crit ? 'ownCrit' : 'own'] = [lo * am, hi * am];
+          const luck =
+            pl.flag(qs, 'LuckyHits') ||
+            (ELE.has(t) && pl.flag(qs, 'ElementalLuckHits')) ||
+            (crit && pl.flag(qs, 'CritLucky')) ||
+            (!crit && t === 'Lightning' && pl.flag(qs, 'LightningNoCritLucky'))
+              ? 1
+              : Math.min(100, pl.sum('B', qs, t + 'LuckyHitsChance', 'LuckyHitsChance')) / 100;
           let a = (((lo + hi) / 2) * (1 - luck) + ((lo + 2 * hi) / 3) * luck) * am;
           // the enemy
           let res;
@@ -863,7 +882,11 @@ export const Dmg = (() => {
       o.avg = (o.hit * o.hc) / 100;
     }
     const O = passes.map((p) => p.o),
-      n = O.length;
+      n = O.length,
+      WM = Object.entries(FL).reduce(
+        (a, [k, v]) => (/^(Weapon|Sword|Mace|Axe|Bow|Claw|Crossbow|Dagger|Flail|Quarterstaff|Spear|Staff|Talisman|Unarmed|Wand)/.test(k) ? a | v : a),
+        0,
+      );
     let sp = both ? (O[0].sp && O[1].sp ? 2 / (1 / O[0].sp + 1 / O[1].sp) : 0) : O[0].sp;
     const mean = (k) => O.reduce((a, o) => a + o[k], 0) / n,
       comb = both && sd.combinesHitsWhenDualWielding;
@@ -871,8 +894,42 @@ export const Dmg = (() => {
     if (both && sd.doubleHitsWhenDualWielding) mult *= 2;
     const hto = sd.hitTimeOverride || sd.maxHitRatePerEnemy ? Math.max(sd.hitTimeOverride || 0, sd.maxHitRatePerEnemy || 0) : 0,
       hs = hto ? 1 / hto : hitMul && sp ? 1 / Math.max(hitMul / sp, sd.minChannelTime || 0) : sp,
-      avg = comb ? O.reduce((a, o) => a + o.avg, 0) : mean('avg'),
-      dps = avg * hs * mult;
+      avg = !hits ? 0 : comb ? O.reduce((a, o) => a + o.avg, 0) : mean('avg'),
+      hitDps = avg * hs * mult;
+    const over = !OT
+      ? []
+      : overTime({
+          pl,
+          en,
+          sd,
+          F: FL,
+          K: KW,
+          q: qs,
+          passes,
+          causes: hits ? true : sd.fakeHitAilment,
+          rate: hs,
+          use: sp,
+          cd: O[0].cd,
+          mult,
+          two: both,
+          together: comb || sd.doubleHitsWhenDualWielding,
+          level: lvl,
+          table: OT.threshold,
+          weapons: WM,
+        });
+    // The parts of the skill that come with the first one
+    if (OT?.join[s.n] && !setI && !opt.part)
+      for (const k of OT.join[s.n]) {
+        const z = calc(b, i, k, { ...opt, part: 1 });
+        for (const o of z?.over || []) {
+          const j = over.findIndex((y) => y.k === o.k && y.type === o.type);
+          const n = { ...o, part: g.s[k].n };
+          // Only the strongest poison, bleeding or burning counts
+          if (j < 0) over.push(n);
+          else if (o.dps > over[j].dps) over[j] = n;
+        }
+      }
+    const dps = hitDps + over.reduce((a, o) => a + o.dps, 0);
     const ty = TY.map((t) => [t, O.reduce((a, o) => a + ((o.types[t].avg || 0) * (1 - o.cc / 100) + ((o.types[t].crit || 0) * o.cc) / 100), 0)]).filter(
         (x) => x[1] > 0.005,
       ),
@@ -884,8 +941,12 @@ export const Dmg = (() => {
       stMax,
       cond: C0(pl, en),
       hitMul,
-      dps,
+      dps, // everything together
+      hitDps,
+      over,
+      each: avg * mult + over.reduce((a, o) => a + o.use, 0), // what one use does in the end
       avg,
+      hits: !!hits,
       hit: mean('hit'),
       sp: hs,
       use: sp, // how often you use it, which is not always how often it hits
@@ -918,9 +979,9 @@ export const Dmg = (() => {
   }
   // The parts of one number, for "show the working"
   const C0 = (pl, en) => ({ on: [...pl.c], foe: [...en.c] });
-  function why(r, t, k, ...names) {
-    const l = [],
-      q = r.passes[k]?.q || r.passes[0].q;
+  const why = (r, t, k, ...names) => whyFor(r, t, r.passes[k]?.q || r.passes[0].q, ...names);
+  function whyFor(r, t, q, ...names) {
+    const l = [];
     for (const n of names)
       for (const m of r.pl.m.get(n) || [])
         if (m.t === t && r.pl.hit(m, q)) {
@@ -935,6 +996,7 @@ export const Dmg = (() => {
     table: (k) => D.c[k],
     load,
     ready,
+    counts,
     parse,
     read,
     Store,
@@ -945,6 +1007,7 @@ export const Dmg = (() => {
     weapon,
     calc,
     why,
+    whyFor,
     setsOf,
     buffSkills,
     defSim,

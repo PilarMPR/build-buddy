@@ -37,6 +37,9 @@ export const Damage = (() => {
     '%Scorched': 'The enemy is scorched',
     '%Brittle': 'The enemy is brittle',
     '%Sapped': 'The enemy is sapped',
+    '%Moving': 'The enemy is moving',
+    '%BleedAggravated': 'The bleeding is aggravated',
+    '%Slowed': 'The enemy is slowed',
     CritRecently: 'You landed a critical hit in the last 4 seconds',
     CritInPast8Sec: 'You landed a critical hit in the last 8 seconds',
     KilledRecently: 'You killed something in the last 4 seconds',
@@ -133,7 +136,7 @@ export const Damage = (() => {
   }
 
   const val = (r) => (r && !r.bad ? r.dps : 0),
-    has = (b) => b.skills.map((s, i) => [i, Dmg.calc(b, i, 0, { quiet: 1 })]).filter(([, r]) => r && !r.bad && r.avg > 0);
+    has = (b) => b.skills.map((s, i) => [i, Dmg.calc(b, i, 0, { quiet: 1 })]).filter(([, r]) => Dmg.counts(r));
   function main(b) {
     const h = has(b);
     if (!h.length) return -1;
@@ -259,6 +262,31 @@ export const Damage = (() => {
     return { sup: [...seen.values()].slice(0, 5), pas: out, lv, req: R.REQ[s.l] };
   }
 
+  const overName = (o) => (o.k === 'Skill' ? `${o.type} damage over time` : o.name);
+  // The one total, split into hits and everything over time
+  function where(r) {
+    if (!r.over.length) return '';
+    const secs = (o) => (o.lasts ? `${f1(o.lasts)} s` : '–');
+    const one = (t, v, chance, lasts, note) =>
+      `<tr><th scope="row">${t}${note ? `<small>${note}</small>` : ''}</th><td>${f1(v)}</td><td>${chance}</td><td>${lasts}</td></tr>`;
+    const note = (o) =>
+      [
+        o.part && esc(o.part),
+        o.k !== 'Skill' && o.max === 1 && o.active < 0.995 && `On the enemy ${f1(o.active * 100)}% of the time`,
+        o.max > 1 && `${f1(o.active)} at once`,
+        o.k === 'Skill' && 'While it is on the enemy',
+        o.worse > 1 && 'Twice as strong now',
+      ]
+        .filter(Boolean)
+        .join('. ');
+    const some = r.over.filter((o) => o.k !== 'Skill' && o.max === 1).map((o) => o.name.toLowerCase());
+    return `<h2 class="mt" id="over">Where it comes from</h2><div class="scrl"><table class="dt"><thead><tr><th scope="col">Part</th><th scope="col">Per second</th><th scope="col">Chance</th><th scope="col">Lasts</th></tr></thead><tbody>${
+      r.hits ? one('Hits', r.hitDps, pc(r.hc), '–', '') : ''
+    }${r.over.map((o) => one(overName(o), o.dps, pc(o.chance), secs(o), note(o))).join('')}</tbody></table></div>${
+      some.length ? `<p class="sub">An enemy can have more than one, but only the strongest ${some.join(' and the strongest ')} hurts it.</p>` : ''
+    }`;
+  }
+
   // The working, row by row. Row numbers let one line point at another, like cells in a spreadsheet
   function sheet(r) {
     const P = r.passes,
@@ -291,6 +319,87 @@ export const Damage = (() => {
       nm = (t) => (P.some((p) => p.x.any) && t === 'Fire' ? 'Elemental' : t);
     const W = Dmg.TY.filter((t) => P.some((p) => (p.types[t].w || [])[1])),
       A = Dmg.TY.filter((t) => P.some((p) => p.types[t].ad[1]));
+    // Damage over time, after the hits
+    const slow = (did) => {
+      const parts = did ? [did] : [];
+      const first = (_, k) => !k;
+      for (const o of r.over) {
+        const show = (v) => (_, k) => (first(_, k) ? v : '');
+        const list = (l) => l.map(([s, v]) => [s, (v > 0 ? '+' : '') + pc(v)]);
+        top(overName(o));
+        const got = o.res || Math.abs(o.taken - 1) > 0.001;
+        let l;
+        if (o.k === 'Skill') {
+          l = [
+            row('Before bonuses', show(f1(o.base) + ' a second'), `${r.name} at gem level ${r.level}`),
+            row('Increased damage, all added up', show('+' + pc(o.inc)), 'These add together'),
+            row('More damage, multiplied', show('× ' + f2(o.more)), 'These multiply everything'),
+          ];
+        } else {
+          const y = o.part ? null : r;
+          l = [
+            row(
+              'Damage it is worked out from',
+              show(f1(o.src)),
+              `Your ${o.from.map((z) => z.toLowerCase()).join(' and ')} hit before the enemy’s defences, with critical hits`,
+            ),
+            row(`${o.name} does`, show(pc(o.share * 100) + ' a second'), 'The same for everyone'),
+            row(
+              'Magnitude',
+              show('× ' + f2(o.size)),
+              o.worse > 1
+                ? 'Doubled, because the enemy moves or the bleeding is aggravated'
+                : 'Only bonuses to its magnitude count here, not bonuses to damage',
+              y ? list([...Dmg.whyFor(y, 'I', o.q, 'AilmentMagnitude'), ...Dmg.whyFor(y, 'M', o.q, 'AilmentMagnitude')]) : [],
+            ),
+          ];
+          if (Math.abs(o.fast - 1) > 0.001) l.push(row('It hurts faster', show('× ' + f2(o.fast)), 'The same damage in less time'));
+        }
+        if (got)
+          l.push(
+            row(
+              'The enemy lets through',
+              show('× ' + f2((1 - o.res / 100) * o.taken)),
+              o.res ? `${f1(o.res)}% ${o.type.toLowerCase()} resistance` : 'It takes more damage',
+            ),
+          );
+        if (Math.abs(o.active - 1) > 0.001)
+          l.push(
+            row(
+              o.max > 1 ? 'How many count at once' : 'How often it is there',
+              show(o.max > 1 ? '× ' + f2(o.active) : pc(o.active * 100) + ' of the time'),
+              `${f1(o.chance)}% chance with each hit, and it lasts ${f1(o.lasts)} seconds`,
+            ),
+          );
+        parts.push(
+          row(
+            `${overName(o)}, damage per second`,
+            show(f1(o.dps)),
+            `${l
+              .map((z) => 'Row ' + z)
+              .join(' × ')
+              .replace(/× Row/g, '× row')}`,
+            [],
+            'mid',
+          ),
+        );
+      }
+      if (r.over.length) {
+        top('Together');
+        row(
+          'Damage per second',
+          (_, k) => (k ? '' : f1(r.dps)),
+          parts
+            .map((z) => 'row ' + z)
+            .join(' + ')
+            .replace(/^row/, 'Row'),
+          [],
+          'end',
+        );
+      }
+      return { rows, hands: two ? P.map((p) => p.n) : null };
+    };
+    if (!T.length) return slow(0);
     top(r.attack ? 'Start with the weapon' : 'Start with the spell');
     const from = [];
     for (const t of W)
@@ -411,8 +520,16 @@ export const Damage = (() => {
         Math.abs(r.mult - 1) > 0.001
           ? row('Extra hits', (_, k) => (k ? '' : '× ' + f2(r.mult)), r.twice ? 'Both weapons hit each time' : 'From the skill itself')
           : 0;
-    row('Damage per second', (_, k) => (k ? '' : f1(r.dps)), `Row ${each || av} × row ${hs || sp}${mm ? ` × row ${mm}` : ''}`, [], 'end');
-    return { rows, hands: two ? P.map((p) => p.n) : null };
+    const did = r.hits
+      ? row(
+          r.over.length ? 'Hits, damage per second' : 'Damage per second',
+          (_, k) => (k ? '' : f1(r.hitDps)),
+          `Row ${each || av} × row ${hs || sp}${mm ? ` × row ${mm}` : ''}`,
+          [],
+          r.over.length ? 'mid' : 'end',
+        )
+      : 0;
+    return slow(did);
   }
   const tsv = (r, name) => {
     const s = sheet(r);
@@ -450,11 +567,11 @@ export const Damage = (() => {
       x = Math.min(S.x || 0, Math.max(0, (Dmg.setsOf(b.skills[i].n, b, i).length || 1) - 1)),
       r = result(b, i, x),
       s = b.skills[i],
-      ok = r && !r.bad && r.avg > 0;
-    const list = `<div class="scrl"><table class="dt"><thead><tr><th scope="col">Your skills</th><th scope="col">Per second</th><th scope="col">A hit</th><th scope="col">Crit</th></tr></thead><tbody>${all.map(([z, k, q]) => `<tr${k === i ? ' class="on"' : ''}><th scope="row"><button data-act="dk" data-i="${k}"${k === i ? ' aria-current="true"' : ''}>${esc(z.n)}</button></th>${q && !q.bad && q.avg > 0 ? `<td>${f1(q.dps)}</td><td>${f1(q.avg)}</td><td>${f1(q.cc)}%</td>` : `<td colspan="3" class="lab">${q?.bad === 'weapon' ? `needs ${esc(q.need.replace(/, (?=[^,]*$)/, ' or '))}` : 'no direct hit to count'}</td>`}</tr>`).join('')}</tbody></table></div>`;
+      ok = Dmg.counts(r);
+    const list = `<div class="scrl"><table class="dt"><thead><tr><th scope="col">Your skills</th><th scope="col">Per second</th><th scope="col">A hit</th><th scope="col">Crit</th></tr></thead><tbody>${all.map(([z, k, q]) => `<tr${k === i ? ' class="on"' : ''}><th scope="row"><button data-act="dk" data-i="${k}"${k === i ? ' aria-current="true"' : ''}>${esc(z.n)}</button></th>${Dmg.counts(q) ? `<td>${f1(q.dps)}</td><td>${q.hits ? f1(q.avg) : '–'}</td><td>${f1(q.cc)}%</td>` : `<td colspan="3" class="lab">${q?.bad === 'weapon' ? `needs ${esc(q.need.replace(/, (?=[^,]*$)/, ' or '))}` : 'no direct hit to count'}</td>`}</tr>`).join('')}</tbody></table></div>`;
     let body = '';
     if (ok) {
-      const cand = [...new Set(['%Shocked', '%ArmourFullyBroken', ...r.seen])].filter(
+      const cand = [...new Set(['%Shocked', '%ArmourFullyBroken', ...(r.over.some((o) => o.k === 'Bleed') ? ['%Moving'] : []), ...r.seen])].filter(
           (c) => c in LAB && !(S.on || []).includes(c) && !(c[0] === '%' ? r.cond.foe.includes(c.slice(1)) : r.cond.on.includes(c)),
         ),
         sim = (o) => ({ ...b, sim: { ...Dmg.defSim(b), ...o } }),
@@ -480,9 +597,9 @@ export const Damage = (() => {
         kinds = Dmg.setsOf(s.n, b, i),
         lead = r.showHit || r.cd > 2;
       body = `<div class="dh"><div class="row">${kinds.length > 1 ? `<label class="lab">Part of the skill<select id="dx">${kinds.map((k, n) => `<option value="${n}"${n === x ? ' selected' : ''}>${esc(k.n)}</option>`).join('')}</select></label>` : ''}${r.stMax > 1 ? `<label class="lab">How far you charge it<select id="ds">${Array.from({ length: r.stMax }, (_, n) => `<option value="${n + 1}"${n + 1 === r.stage ? ' selected' : ''}>Stage ${n + 1} of ${r.stMax}</option>`).join('')}</select></label>` : ''}</div>
-<div class="nums"><p class="hero"><b>${f1(lead ? r.avg * r.mult : r.dps)}</b><span>${lead ? 'damage each time you use it' : 'damage per second'}</span></p><p><b>${f1(lead ? r.dps : r.avg)}</b><span>${lead ? 'per second, if you never stop' : 'average hit'}</span></p><p><b>${f1(r.cc)}%</b><span>critical hits, × ${f2(r.mu)}</span></p><p><b>${f2(r.sp)}</b><span>hits a second</span></p><p><b>${f1(r.hc)}%</b><span>chance to hit</span></p></div>
-${r.types.length > 1 ? `<div class="mix" role="img" aria-label="${r.types.map(([t, v]) => `${Math.round(v * 100)}% ${t}`).join(', ')}">${r.types.map(([t, v]) => `<i class="t${t[0]}${t[1]}" style="flex:${v}"></i>`).join('')}</div><p class="lab leg">${r.types.map(([t, v]) => `<span><i class="t${t[0]}${t[1]}"></i>${t === 'Fire' && r.passes.some((p) => p.x.any) ? 'Elemental' : t} ${Math.round(v * 100)}%</span>`).join('')}</p>` : `<p class="lab leg">All of it is ${r.types[0]?.[0].toLowerCase() || ''} damage.</p>`}</div>
-<h2 class="mt">The fight</h2><div class="segs" role="group" aria-label="Enemy">${Object.entries(Dmg.FOE)
+<div class="nums"><p class="hero"><b>${f1(lead ? r.each : r.dps)}</b><span>${lead ? 'damage each time you use it' : 'damage per second'}</span></p><p><b>${f1(lead ? r.dps : r.avg)}</b><span>${lead ? 'per second, if you never stop' : 'average hit'}</span></p><p><b>${f1(r.cc)}%</b><span>critical hits, × ${f2(r.mu)}</span></p><p><b>${f2(r.sp)}</b><span>hits a second</span></p><p><b>${f1(r.hc)}%</b><span>chance to hit</span></p></div>
+${r.types.length > 1 ? `<div class="mix" role="img" aria-label="${r.types.map(([t, v]) => `${Math.round(v * 100)}% ${t}`).join(', ')}">${r.types.map(([t, v]) => `<i class="t${t[0]}${t[1]}" style="flex:${v}"></i>`).join('')}</div><p class="lab leg">${r.types.map(([t, v]) => `<span><i class="t${t[0]}${t[1]}"></i>${t === 'Fire' && r.passes.some((p) => p.x.any) ? 'Elemental' : t} ${Math.round(v * 100)}%</span>`).join('')}</p>` : `<p class="lab">All of it is ${r.types[0]?.[0].toLowerCase() || ''} damage.</p>`}</div>
+${where(r)}<h2 class="mt">The fight</h2><div class="segs" role="group" aria-label="Enemy">${Object.entries(Dmg.FOE)
         .map(([k, v]) => `<button data-act="foe" data-v="${k}" aria-pressed="${(S.e || 'n') === k}">${v.t}</button>`)
         .join('')}</div>
 <div class="fg">${field('l', 'Enemy level', r.lvl, 100)}${rage(b) || S.r ? field('r', `Rage, up to ${r.maxR}`, S.r || 0, r.maxR) : ''}${cg.map(([k, n]) => field(k, n + ' Charges', S[k] || 0, 10)).join('')}${nm.map(([k, [l, m]]) => field(k, l, S.m?.[k] || 0, m)).join('')}</div>
@@ -500,9 +617,9 @@ ${
 <h2 class="mt">What would raise it most</h2><div id="raise" aria-live="polite"><p class="sub">Trying every support and nearby passive.</p></div>
 <div class="ttl"><h2>The working</h2><button data-act="tsv">Copy for a spreadsheet</button></div><div class="scrl"><table class="wk"><thead><tr><th scope="col"><span class="vh">Row</span></th><th scope="col">Step</th>${(sh.hands || ['Value']).map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${sh.rows.map((z) => (z.h ? `<tr class="sec"><th colspan="${2 + (sh.hands || [1]).length}" scope="colgroup">${esc(z.h)}</th></tr>` : `<tr class="${z.k}"><td class="rn">${z.n}</td><th scope="row">${esc(z.t)}${z.how ? `<small>${esc(z.how)}</small>` : ''}${z.src.length ? `<details><summary>${z.src.length} ${z.src.length === 1 ? 'source' : 'sources'}</summary><ul>${z.src.map(([n, v]) => `<li><span>${esc(n)}</span> <b>${typeof v === 'number' ? '+' + f1(v) : esc(v)}</b></li>`).join('')}</ul></details>` : ''}</th>${z.v.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`)).join('')}</tbody></table></div>
 ${r.passes.some((p) => p.x.guess) ? '<p class="sub">Your weapon was saved without its exact damage numbers, so they are estimated. Enter it again on the Loot screen for exact results.</p>' : ''}
-<h2 class="mt">What is not in the number</h2><p class="sub">Bleeding, poison and burning over time, minions, and how many enemies you hit at once are not counted. Item rolls count at their average, and quality is not counted.</p>${r.un.length ? `<details class="nc"><summary>${r.un.length} ${r.un.length === 1 ? 'line' : 'lines'} on your gear and passives not counted</summary><ul>${r.un.map(([l, z]) => `<li>${esc(l)} <span class="lab">${esc(z)}</span></li>`).join('')}</ul></details>` : ''}<p class="sub">The formulas are the ones Path of Building uses, the calculator experienced players trust. In ${H.test} random test builds this page gave the same answer within 1%.</p>`;
+<h2 class="mt">What is not in the number</h2><p class="sub">Minions, your other skills, burning or poisoned ground, effects that spread, and how many enemies you hit at once are not counted. Item rolls count at their average, and quality is not counted.</p>${r.un.length ? `<details class="nc"><summary>${r.un.length} ${r.un.length === 1 ? 'line' : 'lines'} on your gear and passives not counted</summary><ul>${r.un.map(([l, z]) => `<li>${esc(l)} <span class="lab">${esc(z)}</span></li>`).join('')}</ul></details>` : ''}<p class="sub">The formulas are the ones Path of Building uses, the calculator experienced players trust. In ${H.test} random test builds this page gave the same answer within 1%.</p>`;
     } else
-      body = `<div class="dh"><p>${r?.bad === 'weapon' ? `${esc(s.n)} needs ${esc(r.need.replace(/, (?=[^,]*$)/, ' or '))}. Choose one under Gear, and the damage appears here.` : `${esc(s.n)} does not hit by itself, or its damage does not come from your weapon or gem level in a way this page can count.`}</p>${r?.bad === 'weapon' ? '<div class="row"><a class="btn" href="#gear">Open Gear</a></div>' : ''}</div>`;
+      body = `<div class="dh"><p>${r?.bad === 'weapon' ? `${esc(s.n)} needs ${esc(r.need.replace(/, (?=[^,]*$)/, ' or '))}. Choose one under Gear, and the damage appears here.` : `${esc(s.n)} does no damage by itself, or its damage does not come from your weapon or gem level in a way this page can count.`}</p>${r?.bad === 'weapon' ? '<div class="row"><a class="btn" href="#gear">Open Gear</a></div>' : ''}</div>`;
     return `<div class="ttl"><h2>Damage</h2></div>${list}<h2 class="mt" id="dt">${esc(s.n)}</h2>${body}`;
   }
   function raiseHTML(b, ACTS) {
@@ -510,7 +627,7 @@ ${r.passes.some((p) => p.x.guess) ? '<p class="sub">Your weapon was saved withou
       x = b.sim?.x || 0,
       s = b.skills[i],
       r = Dmg.calc(b, i, x, { quiet: 1 });
-    if (!r || r.bad || !r.avg) return '';
+    if (!Dmg.counts(r)) return '';
     const o = raise(b, i, x),
       btn = (d, t) => {
         const j = ACTS.push(d) - 1;
@@ -534,8 +651,8 @@ ${r.passes.some((p) => p.x.guess) ? '<p class="sub">Your weapon was saved withou
   const line = (b, i) => {
     if (!Dmg.ready()) return '';
     const r = Dmg.calc(b, i, 0, { quiet: 1 });
-    if (!r || r.bad || !r.avg) return '';
-    return `<button class="dl" data-act="dk" data-i="${i}">${r.showHit || r.cd > 2 ? `${f1(r.avg * r.mult)} damage a use` : `${f1(r.dps)} damage per second`}<span>See the working</span></button>`;
+    if (!Dmg.counts(r)) return '';
+    return `<button class="dl" data-act="dk" data-i="${i}">${r.showHit || r.cd > 2 ? `${f1(r.each)} damage a use` : `${f1(r.dps)} damage per second`}<span>See the working</span></button>`;
   };
   return { render, raiseHTML, cleanSim, effect, apply, within, rage, NUMS, say, main, pct, pick, line, tsv, result, LAB, sheet };
 })();

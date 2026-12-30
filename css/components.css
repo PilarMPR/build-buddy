@@ -456,6 +456,17 @@
   padding-left: 0;
   white-space: normal;
 }
+.dt tbody th small {
+  display: block;
+  padding-bottom: 8px;
+  color: var(--dim);
+  font-size: var(--small);
+  font-weight: 400;
+  line-height: 1.3;
+}
+.dt tbody th:has(small) {
+  padding-top: 8px;
+}
 .dt thead th {
   height: 34px;
   color: var(--dim);

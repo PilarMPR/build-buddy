@@ -36,7 +36,7 @@ const { COPIED } = await import('./copied.mjs');
 const { evaluate } = await import('../js/calc/formula.js');
 const { buildWorkbook } = await import('../js/calc/export.js');
 Rules.load(json('gems'), json('tree'), json('items'));
-Dmg.load(json('dmg'));
+Dmg.load(json('dmg'), json('dots'));
 Guard.load(json('def'));
 Mana.load(json('costs'));
 const G = Rules.G;
@@ -895,6 +895,105 @@ test('a build made to be slow is cut to a size the app can handle', () => {
     assert.deepEqual(Plan.gives(c, x, -1, Plan.basis(c)), Plan.gives(c, x));
   assert.equal(fromCode('BUILD1:' + 'A'.repeat(5e5)), null);
   assert.ok(fromCode(toCode(cyclone())));
+});
+// A plain level 65 build with one skill. The lines sit on a ring, so they work like any other stat
+const slowBuild = (cls, n, sup = [], lines = [], weapon) =>
+  clean({
+    name: 'Test',
+    cls,
+    level: 65,
+    skills: [{ n, l: 20, w: 0, q: 1, sup }],
+    tree: [],
+    gear: {
+      ring1: { k: 'r', n: 'Ring|' + G.bases.find((x) => x.t === 'Ring').n, m: lines.map((x, i) => ({ x, p: i % 2, g: 'test' + i })), r: [] },
+      ...(weapon ? { w1m: { k: 'r', n: weapon, m: [], r: [] } } : {}),
+    },
+  });
+const BOW = 'Bow|Warmonger Bow';
+const overOf = (r, k) => r.over.find((o) => o.k === k);
+test('damage over time agrees with the test cases of Path of Building', () => {
+  // Searing Flame III: the hit does 40% less, and burning is 150% stronger
+  const [plain, seared] = [[], ['Searing Flame III']].map((s) => Dmg.calc(slowBuild('Witch', 'Fireball', s), 0));
+  assert.ok(Math.abs(seared.avg / plain.avg - 0.6) < 0.005);
+  assert.equal(overOf(plain, 'Ignite').size, 1);
+  close(overOf(seared, 'Ignite').size, 2.5, 'burning with Searing Flame III');
+  // Bleeding Concoction makes its own bleeding worse, so a tick for that adds nothing
+  const mix = slowBuild('Mercenary', 'Bleeding Concoction');
+  const bleed = overOf(Dmg.calc(mix, 0), 'Bleed');
+  assert.equal(bleed.chance, 100);
+  assert.equal(bleed.size, 2);
+  const ticked = overOf(Dmg.calc({ ...mix, sim: { ...Dmg.defSim(mix), on: ['%BleedAggravated', '%Moving'] } }, 0), 'Bleed');
+  close(ticked.dps, bleed.dps, 'bleeding that is worse already');
+  // Both have 50% reduced and 20% less skill duration. Only for Poisonburst Arrow does the poison last as long as the skill
+  const short = (n) => overOf(Dmg.calc(slowBuild('Ranger', n, ['Swift Affliction I'], ['50% reduced Skill Effect Duration'], BOW), 0), 'Poison').lasts;
+  close(short('Poisonburst Arrow'), 4 * 0.5 * 0.8 * 0.8, 'Poisonburst Arrow');
+  close(short('Gas Arrow'), 4 * 0.8, 'Gas Arrow');
+  // Hits in the last 8 seconds add up, so casting faster sets enemies on fire more often by the same share
+  const [slow, fast] = [[], ['100% increased Cast Speed']].map((l) => Dmg.calc(slowBuild('Witch', 'Fireball', [], l), 0));
+  assert.ok(fast.sp > slow.sp * 1.5);
+  assert.ok(Math.abs(overOf(fast, 'Ignite').chance / overOf(slow, 'Ignite').chance / (fast.sp / slow.sp) - 1) < 0.03);
+});
+test('bleeding and poison are what the rules of the game say', () => {
+  // By hand: 30% of the physical hit each second for 8 seconds. Many hits land in that time, and the strongest counts
+  const lines = ['100% chance to inflict Bleeding on Hit'];
+  const b = slowBuild('Ranger', 'Lightning Arrow', [], lines, BOW);
+  const r = Dmg.calc(b, 0);
+  const o = overOf(r, 'Bleed');
+  const [lo, hi] = r.passes[0].types.Physical.own;
+  const hits = (r.hc / 100) * r.sp * r.mult * 8;
+  assert.ok(hits > 1);
+  const normal = lo + ((hi - lo) * hits) / (hits + 1);
+  const crit = 1 - (1 - r.cc / 100) ** hits; // the chance that the strongest one was a critical hit
+  close(o.dps, normal * (1 - crit + crit * r.mu) * 0.3, 'bleeding');
+  assert.equal(o.lasts, 8);
+  const moving = overOf(Dmg.calc({ ...b, sim: { ...Dmg.defSim(b), on: ['%Moving'] } }, 0), 'Bleed');
+  close(moving.dps, o.dps * 2, 'moving enemy');
+  // Bonuses to damage are in the hit already. Magnitude counts on its own, and resistance does not stop bleeding
+  const big = overOf(Dmg.calc(slowBuild('Ranger', 'Lightning Arrow', [], [...lines, '40% increased Magnitude of Bleeding you inflict'], BOW), 0), 'Bleed');
+  close(big.dps, o.dps * 1.4, 'magnitude');
+  assert.equal(overOf(Dmg.calc(slowBuild('Ranger', 'Lightning Arrow', [], [], BOW), 0), 'Bleed'), undefined);
+  // A second poison counts only when something says so
+  const poison = (...l) => overOf(Dmg.calc(slowBuild('Ranger', 'Lightning Arrow', [], ['100% chance to Poison on Hit', ...l], BOW), 0), 'Poison');
+  assert.equal(poison().max, 1);
+  assert.equal(poison('Targets can be affected by +1 of your Poisons at the same time').max, 2);
+  assert.ok(poison('Targets can be affected by +1 of your Poisons at the same time').dps > poison().dps * 1.5);
+  assert.equal(Dmg.calc(slowBuild('Ranger', 'Lightning Arrow', [], ['100% chance to Poison on Hit', 'You deal no Damage over Time'], BOW), 0).over.length, 0);
+});
+test('a skill that only hurts over time gets a number, and parts of one use are added up', () => {
+  const only = Dmg.calc(slowBuild('Witch', 'Contagion'), 0);
+  assert.equal(only.hitDps, 0);
+  // Level 20: 5635 chaos damage a minute
+  assert.ok(Math.abs(only.dps - json('dots').skill.Contagion[0].find((m) => m[0] === '@ChaosDot')[2][19]) < 1e-6);
+  const drain = Dmg.calc(slowBuild('Witch', 'Essence Drain'), 0);
+  assert.equal(drain.over.length, 1);
+  close(drain.dps, drain.hitDps + drain.over[0].dps, 'one total');
+  // More spell damage raises both, as the gem says
+  const more = Dmg.calc(slowBuild('Witch', 'Essence Drain', [], ['50% increased Spell Damage']), 0);
+  close(more.over[0].dps, drain.over[0].dps * 1.5, 'spell damage');
+  // Attack damage raises neither
+  close(Dmg.calc(slowBuild('Witch', 'Essence Drain', [], ['50% increased Attack Damage']), 0).dps, drain.dps, 'attack damage');
+});
+test('the total is always the hits and everything over time, for any build', () => {
+  let n = 0;
+  for (let t = 0; t < 60; t++) {
+    const b = randomBuild();
+    b.skills.forEach((s, i) => {
+      for (const x of Dmg.setsOf(s.n, b, i).keys()) {
+        const r = Dmg.calc(b, i, x, { quiet: 1 });
+        if (!r || r.bad) continue;
+        assert.ok(Number.isFinite(r.dps) && r.dps >= 0 && Number.isFinite(r.each), s.n);
+        close(
+          r.over.reduce((a, o) => a + o.dps, r.hitDps),
+          r.dps,
+          s.n,
+        );
+        for (const o of r.over) assert.ok(o.dps >= 0 && o.active >= 0 && o.chance <= 100 && o.lasts >= 0, `${s.n} ${o.k}`);
+        n += r.over.length;
+      }
+    });
+  }
+  assert.ok(n > 40);
+  return `${n} effects`;
 });
 test('mana costs follow the steps of the game', () => {
   const make = (skills, more = {}) =>
