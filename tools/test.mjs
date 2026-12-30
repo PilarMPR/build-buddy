@@ -27,6 +27,7 @@ const { Loot } = await import('../js/engine/loot.js');
 const { Craft } = await import('../js/engine/craft.js');
 const { Plan } = await import('../js/engine/plan.js');
 const { Match } = await import('../js/engine/match.js');
+const { Passives } = await import('../js/engine/passives.js');
 const { Numbers } = await import('../js/engine/numbers.js');
 const Past = await import('../js/core/past.js');
 const { Mana } = await import('../js/engine/mana.js');
@@ -639,6 +640,54 @@ test('the buddy never picks what cannot be used, and respects "Not for me"', () 
     assert.ok(c.no.includes(l[0].t));
     assert.ok(!Plan.best(c).some((o) => o.t === l[0].t), l[0].t);
     assert.deepEqual(fromCode(toCode(c)).no, c.no);
+  }
+});
+test('what a passive gives, and the order, end at the build as it is', () => {
+  const run = (g) => {
+    let r;
+    do r = g.next();
+    while (!r.done);
+    return r.value;
+  };
+  const b = cyclone();
+  const text = JSON.stringify(b);
+  const from = Plan.basis(b);
+  // The card says the same as Plan, for a passive you have and for one you do not have
+  for (const id of b.tree) {
+    const [w, g] = [Passives.worth(b, id), Plan.gives(b, { op: 'drop', id }, -1, from)];
+    assert.equal(w.more + 1, g.freed);
+    assert.ok(Math.abs(1 / (1 + w.lose.dmg / 100) - 1 - g.dmg / 100) < 1e-6, `${id}: ${w.lose.dmg} and ${g.dmg}`);
+  }
+  for (const o of Plan.options(b, 'points')) {
+    const w = Passives.worth(b, o.do.id);
+    assert.ok(Math.abs(w.all.dmg - o.dmg) < 1e-6 && Math.abs(w.all.tough - o.tough) < 1e-6 && w.points === o.c, o.t);
+  }
+  const mine = b.tree.filter((id) => !G.node.get(id).a);
+  // The same build with its passives by number, like a Path of Building code has them
+  const c = { ...b, tree: [...b.tree].sort((p, q) => p - q) };
+  for (const [x, own] of [
+    [b, true],
+    [c, false],
+  ])
+    for (const sub of [false, true]) {
+      const o = run(Passives.orderSteps(x, sub));
+      const ids = o.l.flatMap((z) => z.ids);
+      if (!sub) assert.equal(o.own, own);
+      assert.deepEqual([...ids].sort(), b.tree.filter((id) => !!G.node.get(id).a === sub).sort());
+      if (own && !sub) assert.deepEqual(ids, mine);
+      assert.ok(Math.abs(o.l.at(-1).now[0] - from.dmg) < 1e-6 && Math.abs(o.l.at(-1).now[1] - from.tough) < 1e-6);
+      // Every step connects to what was there before
+      const got = new Set(Rules.rootsOf(x, sub));
+      for (const id of ids) assert.ok(G.near.get(id).some((y) => got.has(y)) && got.add(id), `${id} hangs in the air`);
+      assert.equal(Passives.after(x, o, o.l.length).tree.length, b.tree.length);
+    }
+  assert.equal(JSON.stringify(b), text);
+  // Builds from strangers, and one without anything
+  for (const x of [clean({ cls: 'Witch' }), randomBuild(), randomBuild(), clean({ ...heavy(Rules), tree: heavy(Rules).tree.slice(0, 120).reverse() })]) {
+    const o = run(Passives.orderSteps(x));
+    assert.equal(o.all, x.tree.filter((id) => !G.node.get(id).a).length);
+    for (const z of o.l) assert.ok(Number.isFinite(z.dmg) && Number.isFinite(z.tough));
+    for (const id of x.tree.slice(0, 5)) assert.ok(Number.isFinite(Passives.worth(x, id).own.dmg));
   }
 });
 test('changes in a plan can be done again on a build that moved on', () => {

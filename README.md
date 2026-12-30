@@ -22,7 +22,7 @@ The menu has five places:
   - **Details:** the name, class and level, your notes, and sharing. If your game shows other attributes or Spirit than the app works out, type them here.
 - **Loot:** pick the gem, rune or item you just got and see its best use. Copy an item in the game with Ctrl+Alt+C and paste it, read it from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. For an item you also see what each stat does for you, which of your skills, supports and passives it goes with, what is still missing for it, and which stats to look for next. Got an orb, an essence, an omen, a quality item or something else? Pick it, and see what it does, what can go wrong and the best places for it in your build. Your bag is here too, and for every place in your gear the stats that would help most.
   - **Craft:** open an item and see its free places, the next orb to use and its risk, and which stats would help your build most.
-- **Tree:** search the whole passive tree, and take or undo points.
+- **Tree:** search the whole passive tree, and take or undo points. Each passive says what it gives your build, a list shows the best ones close to you, and you can look back at the order you took them in.
 - **Story:** the next step, and every step in each act, so you do not miss a permanent reward.
 - **Look up:** gems, items, stats, monsters, areas, essences and more in one search.
 

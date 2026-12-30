@@ -136,7 +136,7 @@ Next steps, from comparing the app with Maxroll and Path of Building. Ask the ow
 2. **Overview:** the whole build on one page, also for shared links. Live in 1.4.0.
 3. **Paste an item copied from the game into Loot.** Live in 1.5.0.
 4. **Mana cost:** live in 1.6.0. **Damage over time**, **what an item goes with** and the **Stats page:** live in 1.8.0. **What to do with every orb, omen and other find:** live in 1.9.0. **All skills together:** live in 1.10.0.
-5. The value of each passive on the tree, and the order they were taken in.
+5. **The value of each passive on the tree, and the order they were taken in:** built on branch `tree-worth`, not published.
 6. Several versions of one build.
 
 ### "What do I do with this?" (live in 1.9.0)
@@ -193,6 +193,19 @@ Part 2, built like the mock-up in `docs/mockups/all-skills-together.html`. A fre
 - `Numbers.effect()` also gives `all`, the change of this total, but only when some skill has `e`. `brief()` keeps the last 4 builds, because working out every skill twice made each change slow.
 - The `#every` panel is not drawn again while a button in it is pressed down. Without that, leaving the seconds field by pressing a button lost the press.
 - Advice on Plan and Loot still looks at the main skill only.
+
+### What passives give, and their order (branch `tree-worth`, built 2026-12-30, not published)
+
+It still needs a security check in a fresh session and the owner's yes before it goes to `main`.
+
+**Keep the interface.** A mock-up with new map colours, a legend and a slider was turned down: the owner likes the page as it is and only wants the features. New features go into the parts a screen already has.
+
+- `js/engine/passives.js` thinks, `js/screens/tree.js` draws. The passive card says what a passive gives, and two lists under the map show the best ones close by (`Plan.optionsSteps`) and the order.
+- 30 of the 99 passives in the example build change no number the app has. Say "cannot measure" and never that they are useless. Attributes have their own text.
+- Our builds save passives in the order they were taken, and shared links keep it. Path of Building codes have them by number. `isOrder()` checks if they connect one by one; if not, `suggest()` makes an order and the page says it is a suggestion.
+- The order looks at one tree at a time, with the other one taken in full, because subclass points are separate.
+- `app.past` is the moment shown on the map. `Tree.refresh()` then gets a copy of the build, so nothing is saved. A tap on the map goes back to today, because the map and the build differ then. Every `tree()` ends it too.
+- The biggest build we know takes about 26 seconds for a suggested order, and the page keeps working meanwhile.
 
 Left out on purpose: trade search and prices, party play, and most of Path of Building's settings.
 

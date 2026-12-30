@@ -125,7 +125,10 @@ export function listen() {
     app.info = null;
     tree();
   };
-  $('t-attr').onchange = (e) => (app.attr = +e.target.value);
+  $('t-attr').onchange = (e) => {
+    app.attr = +e.target.value;
+    tree(); // what the way to a passive gives depends on it
+  };
   let ft = 0;
   $('tq').oninput = () => {
     clearTimeout(ft);

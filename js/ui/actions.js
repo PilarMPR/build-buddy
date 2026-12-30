@@ -15,7 +15,7 @@ import { sim } from '../screens/damage.js';
 import { readItem, wantAttr } from '../screens/finds.js';
 import { next } from '../screens/ideas.js';
 import { Tree } from '../screens/tree-map.js';
-import { find, lite, showInfo, tm, toggle } from '../screens/tree.js';
+import { find, lite, showInfo, tm, toggle, tree } from '../screens/tree.js';
 import { listPick, openPick } from './picker.js';
 import { all, view } from './shell.js';
 
@@ -120,9 +120,11 @@ Object.assign(act, {
   ninfo() {
     app.info = null;
     Tree.pick(null);
+    if (app.past) return tree();
     showInfo(null);
   },
   show: (d) => {
+    if (app.past) tree();
     app.info = +d.n;
     $('tq').value = ''; // the results would cover the map
     find();

@@ -99,15 +99,22 @@ export const Tree = (() => {
       x = (a + c) / 2;
       y = (d + e) / 2 - 30 / k;
     } else {
-      const xs = [G.node.get(G.start[b.cls]), ...b.tree.map((i) => G.node.get(i)).filter((n) => n && !n.a)];
-      const a = Math.min(...xs.map((n) => n.x)),
-        c = Math.max(...xs.map((n) => n.x)),
-        d = Math.min(...xs.map((n) => n.y)),
-        e = Math.max(...xs.map((n) => n.y));
-      k = Math.min(0.11, W / (c - a + 1600), (H - 90) / (e - d + 1600));
-      x = (a + c) / 2;
-      y = (d + e) / 2 - 32 / k;
+      fit(b.tree);
     }
+    draw();
+  }
+  // Moves the map so these passives and the start are in sight. "low" is how much of the bottom is covered
+  function fit(ids, low = 0) {
+    if (!W || !b) return;
+    anim++;
+    const l = [G.start[mode === 'sub' ? Rules.ascOf(b) : b.cls], ...ids].map((i) => G.node.get(i)).filter((n) => n && inMode(n));
+    const a = Math.min(...l.map((n) => n.x)),
+      c = Math.max(...l.map((n) => n.x)),
+      d = Math.min(...l.map((n) => n.y)),
+      e = Math.max(...l.map((n) => n.y));
+    k = Math.min(mode === 'sub' ? 0.45 : 0.11, W / (c - a + 1600), (H - 90 - low) / (e - d + 1600));
+    x = (a + c) / 2;
+    y = (d + e) / 2 - (32 - low / 2) / k;
     draw();
   }
   const draw = () => {
@@ -451,6 +458,7 @@ export const Tree = (() => {
     snapshot,
     refresh,
     home,
+    fit,
     zoom,
     focus,
     setMark: (l) => {

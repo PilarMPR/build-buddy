@@ -11,6 +11,7 @@ export const app = {
   craft: null, // the item open on Craft, see screens/craft.js
   shot: null, // the photo being read
   info: null, // the passive shown on the tree
+  past: null, // the moment in the order shown on the tree, see screens/tree.js
   attr: 0, // what a new attribute passive gives
   mode: 'main', // which tree is shown
   treeUndo: [],

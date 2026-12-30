@@ -392,9 +392,10 @@ await step('a full bag never blocks the page', async () => {
   if (early === 60 || (await answers()) !== early) throw new Error('it went on after the screen was left');
   await view('loot', 50);
   let left = 1;
+  // Only this screen: another one that was left early keeps its place until it is opened again
   for (let i = 0; i < 150 && left; i++) {
     await wait(200);
-    left = await run("document.querySelectorAll('[data-job]').length");
+    left = await run("document.querySelectorAll('#v-loot [data-job]').length");
   }
   const n = await run("document.querySelectorAll('.bag .ir').length");
   const gap = Math.round(await run('(clearInterval(tick),gap)'));
@@ -582,6 +583,43 @@ await step('Stats and the header follow every change', async () => {
   await view('tree', 400);
   await click('[data-act="tclear"]', 300);
   if (!/less tough|damage/.test(await text('#last'))) throw new Error('the tree is not followed: ' + (await text('#last')));
+  await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);
+});
+await step('the tree says what passives give, and shows their order without changing them', async () => {
+  const was = JSON.stringify(await saved('b'));
+  await run(
+    "Promise.all([import('./js/core/change.js'),import('./js/core/cyclone.js'),import('./js/core/app.js')]).then(([c,x,{app}])=>c.change(()=>{app.B=Object.assign(x.cyclone(),{name:app.B.name})}))",
+  );
+  await view('tree', 400);
+  const ready = async (s) => {
+    for (let i = 0; i < 200 && !(await run(`!!document.querySelector('${s}')`)); i++) await wait(50);
+  };
+  const tree = JSON.stringify(await saved('b.tree'));
+  await ready('[data-act="tmark"]');
+  await click('[data-tl="best"] [data-act="show"]', 600);
+  if (!/points? give|Would give/.test(await text('#info'))) throw new Error('the card does not say what it gives: ' + (await text('#info')));
+  await click('[data-act="tmark"]', 200);
+  if (await run("!document.getElementById('info').hidden")) throw new Error('the card covers the marks');
+  await click('[data-tl="order"] summary', 300);
+  await ready('[data-act="tpast"]');
+  await click('[data-act="tpast"][data-n="2"]', 300);
+  if (!/6 to 15 of 89/.test(await text('#info'))) throw new Error('not that moment: ' + (await text('#info')));
+  if (shots) await b.shot(`${shots}/tree-order.png`);
+  await click('[data-act="tstep"][data-d="1"]', 200);
+  if (!/16 of 89/.test(await text('#info')) || (await run('document.activeElement.innerText')) !== 'Next') throw new Error('Next does not work');
+  // A tap on the map while it shows an earlier moment must change nothing
+  await run(
+    "import('./js/screens/tree-map.js').then(({Tree})=>import('./js/core/app.js').then(({app})=>{window.spot=Tree.screen(app.B.tree.find((i)=>i&&Tree.screen(i)[1]>150&&Tree.screen(i)[1]<300))}))",
+  );
+  await wait(100);
+  const at = JSON.parse(
+    await run("(()=>{const r=document.getElementById('cv').getBoundingClientRect();return JSON.stringify([r.x+window.spot[0],r.y+window.spot[1]])})()"),
+  );
+  for (const t of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type: t, x: at[0], y: at[1], button: 'left', clickCount: 1 });
+  await wait(200);
+  if (JSON.stringify(await saved('b.tree')) !== tree) throw new Error('looking at the order changed the build');
+  if (await run("import('./js/core/app.js').then(({app})=>app.past)")) throw new Error('still in the past');
+  await click('[data-tl="order"] summary', 100);
   await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);
 });
 await step('all skills together: how often, another main skill, and undo', async () => {

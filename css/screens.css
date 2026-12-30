@@ -460,6 +460,9 @@
   color: var(--on-accent);
   border-color: var(--word);
 }
+#info {
+  --pan: var(--sheet); /* the card is light in both themes, so its buttons are too */
+}
 #info ul {
   margin-top: 6px;
   padding-left: 18px;
@@ -467,6 +470,9 @@
 #info .c {
   color: var(--on-sheet-dim);
   font-size: var(--small);
+}
+#info .c ~ p {
+  margin-top: 8px;
 }
 #map + .op {
   margin-top: 36px;
