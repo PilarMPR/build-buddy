@@ -74,7 +74,7 @@ export function strip() {
   }`;
   seen(app.S.cur, b);
   // Stats shows the same in full, and the front page is about all builds
-  last(['home', 'totals'].includes(view()));
+  safely(() => last(['home', 'totals'].includes(view())));
 }
 
 // One broken part must never keep the rest of the app from opening

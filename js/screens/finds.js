@@ -78,13 +78,16 @@ function goes(it, bag) {
   const x = R.item(it);
   if (!Loot.uses(app.B, x.type)) return '';
   const id = JSON.stringify(it);
-  const l = atOnce('goes ' + id, () => Match.combos(app.B, it));
   const row = (o) => {
     const j = o.do && app.ACTS.push({ do: o.do, keep: true }) - 1;
     return `<div class="ir${o.do ? '' : ' one'}"><div><span class="tagb${o.miss ? ' off' : ''}">${o.miss || o.tag || 'Fits'}</span><b>${esc(o.name)}</b><small>${esc(o.d)}</small></div>${o.do ? `<button data-act="do" data-j="${j}">Add it</button>` : ''}</div>`;
   };
   const kind = x.type.toLowerCase();
-  return `<h3>What it goes with</h3>${l.map(row).join('') || '<p class="sub">None of its stats work together with something special in your build. It only counts for what it gives.</p>'}${later(
+  return `<h3>What it goes with</h3>${later(
+    'goes ' + id,
+    () => Match.combosSteps(app.B, it),
+    (l) => l.map(row).join('') || '<p class="sub">None of its stats work together with something special in your build. It only counts for what it gives.</p>',
+  )}${later(
     'next ' + id,
     () => Match.nextSteps(app.B, it),
     (n) =>

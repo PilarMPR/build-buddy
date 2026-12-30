@@ -228,7 +228,7 @@ export const Match = (() => {
 
   // A support that causes what the item gets more from, or uses what it gives. Only ones the player can use now
   // "now" is the build as it is, because the item may never be worn
-  function partner(b, now, id, side) {
+  function* partner(b, now, id, side) {
     const at = [Ideas.mainOf(b), ...b.skills.keys()].filter((i, n, l) => i >= 0 && l.indexOf(i) === n).slice(0, 4);
     const tier = b.level < 16 ? 1 : b.level < 33 ? 2 : b.level < 53 ? 3 : 5;
     for (const i of at) {
@@ -236,12 +236,16 @@ export const Match = (() => {
       const g = G.gem.get(s.n);
       if (!g?.t || !['Attack', 'Spell'].includes(g.k) || s.sup.length >= Ideas.roomOf(b, s)) continue;
       const own = new Set(s.sup.map((n) => G.gem.get(n)?.f));
-      const l = G.gems
+      const fit = G.gems
         .filter((u) => u.s && u.t && u.t <= tier && !own.has(u.f) && !b.no?.includes(u.n) && read(u.d || '')[side].includes(id) && R.works(u, g))
         .filter((u) => !R.lacks(now, u.n, 1, undefined, s).length)
-        .slice(0, 8)
-        .map((u) => ({ n: u.n, p: Damage.effect(b, { op: 'sup', i, n: u.n })?.p || 0 }))
-        .sort((p, q) => q.p - p.p);
+        .slice(0, 8);
+      const l = [];
+      for (const u of fit) {
+        l.push({ n: u.n, p: Damage.effect(b, { op: 'sup', i, n: u.n })?.p || 0 });
+        yield;
+      }
+      l.sort((p, q) => q.p - p.p);
       if (l[0] && l[0].p > -5) return { t: `${l[0].n} in ${s.n}`, do: { op: 'sup', i, n: l[0].n } };
     }
     return null;
@@ -249,7 +253,7 @@ export const Match = (() => {
 
   // Everything the item goes with: { name, d, who } with "tag" for its label,
   // or "miss" when it does not work yet, and "do" for the change that would help
-  function combos(b, it, slot = Loot.place(b, it)?.s) {
+  function* combosSteps(b, it, slot = Loot.place(b, it)?.s) {
     const x = R.item(it);
     if (!x) return [];
     const T = R.totals(b);
@@ -281,10 +285,10 @@ export const Match = (() => {
       } else if ((give.length || may.length) && users.length)
         out.push({ id: t.id, name: t.name, who: users, d: `${text(give.length ? give : may)}. ${t.b}: ${list(users)}.`, s: give.length ? 3 : 2 });
       else if (want.some((z) => !z.all) && t.none) {
-        const p = partner(worn, b, t.id, 'give');
+        const p = yield* partner(worn, b, t.id, 'give');
         out.push({ id: t.id, name: t.name, who: [], miss: 'Missing', d: `${text(want)}. But ${t.none}.${p ? ` ${p.t} would.` : ''}`, do: p?.do, s: 1 });
       } else if (give.length && t.idle) {
-        const p = partner(worn, b, t.id, 'want');
+        const p = yield* partner(worn, b, t.id, 'want');
         out.push({ id: t.id, name: t.name, who: [], miss: 'Missing', d: `${text(give)}. But ${t.idle}.${p ? ` ${p.t} would.` : ''}`, do: p?.do, s: 1 });
       }
     }
@@ -388,5 +392,5 @@ export const Match = (() => {
     if (!base) return null;
     return { base: base.split('|'), l: brief(pickTop(yield* wanted(b, id, base), 3)) };
   }
-  return { read, combos, eachSteps, nextSteps, placesSteps, placeSteps, parts, TOPICS };
+  return { read, combosSteps, eachSteps, nextSteps, placesSteps, placeSteps, parts, TOPICS };
 })();

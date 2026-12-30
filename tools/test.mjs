@@ -1005,6 +1005,7 @@ const whole = (steps) => {
   return r.value;
 };
 const ringOf = (...l) => cleanItem({ k: 'r', n: 'Ring|Iron Ring', t: 'Test', b: 1, i: 70, q: 2, m: l.map((x, i) => ({ x, p: i % 2, g: 'test' + i })), r: [] });
+const combos = (b, it) => whole(Match.combosSteps(b, it));
 test('stat lines are linked to the right subject', () => {
   const is = (line, k, ...ids) => assert.deepEqual(Match.read(line)[k], ids, `${line}: ${k}`);
   is('25% chance to cause Bleeding on Hit', 'give', 'Bleeding');
@@ -1036,7 +1037,7 @@ test('stat lines are linked to the right subject', () => {
 });
 test('an item says what it goes with, and what is missing', () => {
   const b = cyclone();
-  const get = (x, z = b) => Match.combos(z, ringOf(x)).find((o) => o.d.startsWith(x));
+  const get = (x, z = b) => combos(z, ringOf(x)).find((o) => o.d.startsWith(x));
   const bleed = get('30% increased Magnitude of Bleeding you inflict');
   assert.ok(!bleed.miss && bleed.who.includes('Bloodied Blade'), JSON.stringify(bleed));
   // The same item in a build without bleeding
@@ -1047,7 +1048,7 @@ test('an item says what it goes with, and what is missing', () => {
   assert.ok(get('+2 to Level of all Melee Skills').who.includes('Cyclone'));
   assert.equal(get('+2 to Level of all Minion Skills').miss, 'No use');
   // A plain stat goes with nothing special
-  assert.equal(Match.combos(b, ringOf('+80 to maximum Life')).length, 0);
+  assert.equal(combos(b, ringOf('+80 to maximum Life')).length, 0);
 });
 test('combos never break, and only offer what can be used', () => {
   let n = 0;
@@ -1060,7 +1061,7 @@ test('combos never break, and only offer what can be used', () => {
         k % 3
           ? { k: 'u', n: `${u.n}|${u.b}`, r: [], v: 0 }
           : ringOf(...Array.from({ length: 4 }, () => Rules.mid(pick(G.mods.filter((m) => Rules.okMod(m, G.base.get('Ring|Iron Ring')))).t[0][1])));
-      for (const o of Match.combos(b, it)) {
+      for (const o of combos(b, it)) {
         n++;
         assert.ok(!/undefined|NaN|\[object|\.\. /.test(o.name + o.d), o.d);
         if (!o.do) continue;
@@ -1073,6 +1074,32 @@ test('combos never break, and only offer what can be used', () => {
   }
   assert.ok(n > 50);
   return `${n} answers, ${offers} offers`;
+});
+test('an item made to be slow is worked out in small parts', () => {
+  const b = clean(heavy(Rules));
+  // Room for a support, enough attributes for any of them, and nothing that causes what the item wants
+  b.skills = [{ n: 'Cyclone', l: 20, w: 0, q: 1, k: 5, sup: [] }, ...b.skills.slice(0, 39)].map((s) => ({
+    ...s,
+    sup: s.n === 'Cyclone' ? [] : s.sup.filter((n) => !/Bleed|Poison|Ignite|Shock/.test(G.gem.get(n)?.d)),
+  }));
+  b.tree = [];
+  b.fix = { s: 2000, d: 2000, i: 2000 };
+  const it = ringOf(
+    ...['Bleeding', 'Poison', 'Ignite', 'Shock'].map((x) => `30% increased Magnitude of ${x} you inflict`),
+    '+9 to Maximum Rage',
+    '+2 to Maximum Frenzy Charges',
+  );
+  const steps = Match.combosSteps(b, it, 'ring1');
+  let worst = 0;
+  let n = 0;
+  for (let r = {}; !r.done; n++) {
+    const t = performance.now();
+    r = steps.next();
+    worst = Math.max(worst, performance.now() - t);
+  }
+  assert.ok(n > 5, `only ${n} parts, so this checks nothing`);
+  assert.ok(worst < 1000, `one part took ${Math.round(worst)} ms`);
+  return `${n} parts, the longest ${Math.round(worst)} ms`;
 });
 test('what to look for next can really land, and every place gets an answer', () => {
   const b = cyclone();
@@ -1131,6 +1158,13 @@ test('the last change is remembered, whatever it was', () => {
   Past.restart('t');
   assert.equal(Past.before('t', 'first'), null);
   assert.ok(Past.before('t', 'last'));
+  // Undo gives the same build back with its parts in another order
+  const c = cyclone();
+  Past.seen('v', c);
+  Past.seen('v', { ...c, level: 66 });
+  Past.seen('v', clean(JSON.parse(JSON.stringify(c))));
+  assert.deepEqual(Past.words(Past.before('v', 'last'), clean(c), Rules), ['Level 66 to 65']);
+  assert.equal(Past.before('v', 'first'), null);
   // Another build has its own memory
   Past.seen('u', cyclone());
   assert.equal(Past.before('u', 'last'), null);

@@ -3,12 +3,15 @@ const known = new Map(); // for each build: { key, now, last, first, n }
 
 // Things that change no number are left out, or renaming a build would count as a change
 const useful = ({ bag, notes, name, at, no, ...b }) => b;
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Undo writes the same build with its parts in another order, and that is no change
+const sorted = (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : 1))) : v);
+const text = (x) => JSON.stringify(x, sorted);
+const same = (a, b) => text(a) === text(b);
 
 // Called every time the numbers are worked out, so no way of editing can be missed
 export function seen(id, build) {
   const b = useful(build);
-  const key = JSON.stringify(b);
+  const key = text(b);
   const p = known.get(id);
   if (p?.key === key) return;
   const now = JSON.parse(key);
@@ -18,7 +21,7 @@ export function seen(id, build) {
 export const before = (id, which) => {
   const p = known.get(id);
   const b = p?.[which];
-  return b && JSON.stringify(b) !== p.key ? b : null;
+  return b && text(b) !== p.key ? b : null;
 };
 export const turn = (id) => known.get(id)?.n || 0;
 export function restart(id) {
