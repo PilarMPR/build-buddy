@@ -3,6 +3,7 @@ import { Dmg } from './damage-engine.js';
 import { Guard } from './defence-engine.js';
 import { Mana } from './mana.js';
 import { Rules } from './rules.js';
+import { Together } from './together.js';
 import { Damage } from '../screens/damage-view.js';
 import { Defence } from '../screens/defence-view.js';
 
@@ -20,11 +21,8 @@ export const Numbers = (() => {
     const T = R.totals(b);
     const P = R.check(b, T);
     const main = Dmg.ready() && b.skills.length ? Damage.main(b) : -1;
-    const calc = (i) => {
-      const r = Dmg.ready() ? Dmg.calc(b, i, 0, { quiet: 1 }) : null;
-      return r && !r.bad ? r : null;
-    };
-    const res = b.skills.map((_, i) => calc(i));
+    const raw = b.skills.map((_, i) => (Dmg.ready() ? Dmg.calc(b, i, 0, { quiet: 1 }) : null));
+    const res = raw.map((r) => (r && !r.bad ? r : null));
     const cost = b.skills.map((_, i) => (Mana.ready() ? Mana.calc(b, i, res[i]) : null));
     const row = (id, t, v, o = {}) => ({ id, t, v, u: '', up: 1, ...o });
     const r = res[main];
@@ -88,9 +86,16 @@ export const Numbers = (() => {
       dps: res[i] && Dmg.counts(res[i]) ? res[i].dps : null,
       cost: cost[i] ? Mana.price(cost[i]) : '',
     }));
-    return { damage, alive, resist, character, skills, main: b.skills[main]?.n };
+    const together = Dmg.ready() && Mana.ready() ? Together.calc(b, raw, cost, main) : null;
+    return { damage, alive, resist, character, skills, together, main: b.skills[main]?.n };
   }
-  // How much a change did, in two numbers: damage of the main skill, and how long you last
+  // Damage of all skills together. Only when the player said how often another skill is used, because it takes longer
+  function whole(b) {
+    const res = b.skills.map((_, i) => Dmg.calc(b, i, 0, { quiet: 1 }));
+    const cost = b.skills.map((_, i) => Mana.calc(b, i, res[i] && !res[i].bad ? res[i] : null));
+    return Together.calc(b, res, cost, Damage.main(b)).dps;
+  }
+  // How much a change did: damage of the main skill, of all skills together, and how long you last
   function effect(a, b) {
     const i = Dmg.ready() && b.skills.length ? Damage.main(b) : -1;
     const n = b.skills[i]?.n;
@@ -101,7 +106,8 @@ export const Numbers = (() => {
     };
     const [d0, d1] = [j < 0 ? 0 : dps(a, j), dps(b, i)];
     const [t0, t1] = Guard.ready() ? [a, b].map((x) => Defence.hits(Guard.calc(x, { quiet: 1 }))) : [0, 0];
-    return { n, from: d0, to: d1, dmg: d0 ? (d1 / d0 - 1) * 100 : 0, tough: t0 ? (t1 / t0 - 1) * 100 : 0 };
+    const both = Dmg.ready() && Mana.ready() && [a, b].some((x) => x.skills.some((s) => s.e)) ? [whole(a), whole(b)] : [0, 0];
+    return { n, from: d0, to: d1, all: both[0] ? (both[1] / both[0] - 1) * 100 : 0, dmg: d0 ? (d1 / d0 - 1) * 100 : 0, tough: t0 ? (t1 / t0 - 1) * 100 : 0 };
   }
   return { all, effect };
 })();

@@ -47,7 +47,9 @@ export function words(a, b, R) {
     else if (less.length) say(`Took ${less.join(', ')} out of ${s.n}`);
     if (o.l !== s.l) say(`${s.n} level ${o.l} to ${s.l}`);
     else if (o.q !== s.q || o.w !== s.w) say(`Changed ${s.n}`);
+    if (o.e !== s.e) say(`How often you use ${s.n}`);
   }
+  if (a.skills[0] && b.skills[0] && a.skills[0].n !== b.skills[0].n && a.skills.some((x) => x.n === b.skills[0].n)) say(`${b.skills[0].n} comes first now`);
   for (const s of a.skills) if (!b.skills.some((x) => x.n === s.n)) say(`Removed ${s.n}`);
   for (const s of R.SLOTS) {
     const [o, n] = [a.gear[s.id], b.gear[s.id]];

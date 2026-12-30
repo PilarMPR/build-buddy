@@ -1140,6 +1140,69 @@ test('Stats agrees with the calculators, for any build', () => {
   }
   return `${n} numbers`;
 });
+test('all skills together share one time, and nothing counts twice', () => {
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)), `${what}: ${a}, not ${b}`);
+  const of = (b) => Numbers.all(b).together;
+  const b = cyclone();
+  const alone = of(b);
+  const [c, w, v] = ['Cyclone', 'Worldcutter', 'Blade Conduit'].map((n) => b.skills.findIndex((s) => s.n === n));
+  const r = (i) => Dmg.calc(b, i, 0, { quiet: 1 });
+  near(alone.dps, r(c).dps, 'only the main skill');
+  b.skills[w].e = 10;
+  const t = of(b);
+  // One Worldcutter in ten seconds, and Cyclone in what is left of them
+  near(t.dps, r(w).each / 10 + r(c).dps * (1 - 1 / r(w).use / 10), 'damage');
+  near(t.mana, Mana.calc(b, w).cost / 10 + Mana.calc(b, c).per * (1 - 1 / r(w).use / 10), 'mana');
+  // A waiting time does not keep you busy
+  assert.ok(alone.l[v].wait > 5 && alone.l[v].takes < 2, JSON.stringify(alone.l[v]));
+  // More than fits: the main skill is never used, and the time still adds up to one
+  for (const i of [w, v, 1]) b.skills[i].e = 1;
+  const full = of(b);
+  assert.ok(!full.over || full.l[c].dmg === 0, 'the main skill is used without time for it');
+  assert.ok(full.l.reduce((a, x) => a + (x.part || 0), 0) <= 1 + 1e-9);
+});
+test('all skills together never breaks, for any build', () => {
+  const swords = G.gems.filter((g) => !g.s && !g.sp && (g.k === 'Spell' || /Two Hand Sword/.test(g.w || '')));
+  let n = 0;
+  for (let i = 0; i < 25; i++) {
+    // Random skills seldom fit random weapons, so half of the builds take skills that fit a sword
+    const b = !i
+      ? clean(heavy(Rules))
+      : i % 2
+        ? randomBuild()
+        : { ...cyclone(), skills: Array.from({ length: 16 }, () => ({ n: pick(swords).n, l: 1 + rnd(20), w: rnd(3), q: 1, sup: [] })) };
+    for (const s of b.skills) if (rnd(3)) s.e = 1 + rnd(120);
+    const x = Numbers.all(b);
+    const t = x.together;
+    assert.equal(t.l.length, b.skills.length);
+    const all = [
+      t.dps,
+      t.alone,
+      t.mana,
+      t.back,
+      ...t.l.filter((z) => !z.no).flatMap((z) => [z.dps, z.takes, z.min, z.one, z.price, z.dmg || 0, z.mana || 0, z.part || 0]),
+    ];
+    assert.ok(
+      all.every((z) => Number.isFinite(z) && z >= 0),
+      JSON.stringify(t),
+    );
+    const time = t.l.reduce((a, z) => a + (z.part || 0), 0);
+    assert.ok(time <= 1 + 1e-9, `${time} of the time is used`);
+    for (const z of t.l) if (z.dmg !== undefined) assert.ok(++n && z.dmg <= z.dps * (1 + 1e-9), `${z.n} does more together than alone`);
+    assert.ok(t.l.filter((z) => z.how === 'main').every((z) => z.n === x.main));
+  }
+  const b = cyclone();
+  b.skills[2].e = 7;
+  assert.equal(fromCode(toCode(b)).skills[2].e, 7);
+  b.skills[2].e = 1e9;
+  b.skills[3].e = 'often';
+  assert.ok(n > 60, `only ${n} skills, so this checks little`);
+  const more = Numbers.effect(cyclone(), clean({ ...cyclone(), skills: cyclone().skills.map((s, i) => (i === 2 ? { ...s, e: 10 } : s)) }));
+  assert.ok(more.dmg === 0 && more.all > 50, JSON.stringify(more));
+  const c = clean(b);
+  assert.ok(c.skills[2].e === 120 && !('e' in c.skills[3]) && !('e' in c.skills[0]));
+  return `${n} skills`;
+});
 test('the last change is remembered, whatever it was', () => {
   const b = cyclone();
   Past.seen('t', b);

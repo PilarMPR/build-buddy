@@ -235,7 +235,11 @@ export function listen() {
           else delete s.k;
         } else s[d.f] = d.f === 'w' ? +t.value : num(t.value, 1, d.f === 'l' ? 40 : 50, s[d.f]);
       });
-    else if (d.ql) {
+    else if (d.every) {
+      const s = app.B.skills[+d.every];
+      change(() => (s.e = num(t.value, +t.min || 1, +t.max, s.e)));
+      keep();
+    } else if (d.ql) {
       // Finished numbers already have their quality in them, so the first answer only says how much that is
       const it = app.B.gear[d.ql];
       const v = num(t.value, 0, +t.max, it.y || 0);

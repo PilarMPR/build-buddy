@@ -766,6 +766,7 @@ export const Dmg = (() => {
       o.si = inc;
       o.sm = more;
       o.sp = g.c === 0 && !sd.castTimeOverride ? 0 : 1 / (bt / rnd((1 + inc / 100) * more, 2) + pl.sum('B', q, 'TotalAttackTime'));
+      o.takes = o.sp ? 1 / o.sp : 0; // before a waiting time makes it less often
       const cd = at(g.cd, L) ?? 0,
         cdb = cd + pl.sum('B', q, 'CooldownRecovery');
       if (cdb > 0) {
@@ -958,6 +959,7 @@ export const Dmg = (() => {
       hit: mean('hit'),
       sp: hs,
       use: sp, // how often you use it, which is not always how often it hits
+      takes: mean('takes'), // seconds that one use keeps you busy
       cc: mean('cc'),
       mu: mean('mu'),
       hc: mean('hc'),

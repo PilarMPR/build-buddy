@@ -584,6 +584,32 @@ await step('Stats and the header follow every change', async () => {
   if (!/less tough|damage/.test(await text('#last'))) throw new Error('the tree is not followed: ' + (await text('#last')));
   await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);
 });
+await step('all skills together: how often, another main skill, and undo', async () => {
+  const was = JSON.stringify(await saved('b'));
+  await run(
+    "Promise.all([import('./js/core/change.js'),import('./js/core/cyclone.js'),import('./js/core/app.js')]).then(([c,x,{app}])=>c.change(()=>{app.B=Object.assign(x.cyclone(),{name:app.B.name})}))",
+  );
+  await view('totals', 300);
+  const total = async () => +(await run("document.querySelector('#every .big dd').lastChild.textContent")).replace(/,/g, '');
+  const one = await total();
+  await click('#use-2-some', 200);
+  if ((await saved('b.skills[2].e')) !== 10 || (await run('document.activeElement.id')) !== 'use-2-some') throw new Error('not saved, or the place was lost');
+  const two = await total();
+  if (!/\+[\d.]+% damage of all skills together/.test(await text('#chg'))) throw new Error('the summary misses it: ' + (await text('#chg')));
+  if (!(two > one)) throw new Error(`${two} is not more than ${one}`);
+  await type('#ev-2', '5', 'change', 200);
+  if ((await saved('b.skills[2].e')) !== 5 || !((await total()) > two)) throw new Error('how often does not count');
+  await type('#ev-2', '1', 'change', 200);
+  if ((await saved('b.skills[2].e')) !== 3) throw new Error('more often than the skill allows');
+  if (shots) await b.shot(`${shots}/together.png`, { captureBeyondViewport: true });
+  await click('#use-2-main', 200);
+  if ((await saved('b.skills[0].n')) !== 'Worldcutter' || !/Worldcutter\s*Main skill/.test(await text('#every'))) throw new Error('not the main skill');
+  await click('#tu', 200);
+  if ((await saved('b.skills[0].n')) !== 'Cyclone' || (await saved('b.skills[2].e')) !== 3) throw new Error('not undone');
+  await click('#use-2-off', 200);
+  if ((await total()) !== one) throw new Error('off still counts');
+  await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);
+});
 await step('an orb or other find says where to use it', async () => {
   const was = JSON.stringify(await saved('b'));
   const ready = async () => {

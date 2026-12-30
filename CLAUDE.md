@@ -135,7 +135,7 @@ Next steps, from comparing the app with Maxroll and Path of Building. Ask the ow
 1. **Import fixes.** Live in 1.3.1.
 2. **Overview:** the whole build on one page, also for shared links. Live in 1.4.0.
 3. **Paste an item copied from the game into Loot.** Live in 1.5.0.
-4. **Mana cost:** live in 1.6.0. **Damage over time**, **what an item goes with** and the **Stats page:** live in 1.8.0. **What to do with every orb, omen and other find:** live in 1.9.0. Then all skills together.
+4. **Mana cost:** live in 1.6.0. **Damage over time**, **what an item goes with** and the **Stats page:** live in 1.8.0. **What to do with every orb, omen and other find:** live in 1.9.0. **All skills together:** built, not published.
 5. The value of each passive on the tree, and the order they were taken in.
 6. Several versions of one build.
 
@@ -177,7 +177,19 @@ Texts read on 2026-12-30, with no patch named: the poe2db pages Stackable_Curren
 | Hinekora's Lock | Shows what the next currency will do |
 | Omens | Only work while active in the inventory, and change the next orb |
 
-After this, Part 2: **all skills together** on Stats. Each skill is main, sometimes or off, with how often it is used. One total for damage and one for mana, time is shared so nothing counts twice, and each skill uses its own weapon set. Minions and skills without a known time are left out, and the page says so. It has a plan but no mock-up and no yes to build.
+### All skills together (branch `skills`, built 2026-12-30, not published)
+
+Part 2, built like the mock-up in `docs/mockups/all-skills-together.html`. It still needs a security check in a fresh session and the owner's yes before it goes to `main`.
+
+- `js/engine/together.js` shares the time, `together()` in `js/screens/totals.js` draws it in the `#every` panel. It takes the place of the table "Every skill".
+- `s.e` on a skill means "used once every `e` seconds". Without it a skill is off, so nobody's numbers change until they choose.
+- The main skill is the first one in the list, as everywhere in the app, so "Main" moves a skill to the front. It fills the time that is left.
+- `takes` from `Dmg.calc()` is how long one use keeps you busy, before a waiting time. `use` is how often you use it with the waiting time.
+- A skill you hold, such as Cyclone, has no single use, so one time counts as `HOLD` seconds.
+- When everything takes more time than there is, all of it happens less often and the main skill gets nothing. The page says so.
+- `why()` gives the reason a skill is left out: Spirit gems, minions, totems, skills that go off by themselves, skills without damage, and skills that do not fit the weapons.
+- `Numbers.effect()` also gives `all`, the change of this total, but only when some skill has `e`, because it works out every skill.
+- Advice on Plan and Loot still looks at the main skill only.
 
 Left out on purpose: trade search and prices, party play, and most of Path of Building's settings.
 

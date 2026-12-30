@@ -72,6 +72,7 @@ export function clean(o) {
         q: num(s.q, 1, 50, 1),
         sup: (Array.isArray(s.sup) ? s.sup : []).slice(0, 5).map((x) => str(x, 80)),
         ...(+s.k >= 1 && { k: num(s.k, 1, 5, 1) }), // support sockets, when the player filled them in
+        ...(+s.e >= 1 && { e: num(s.e, 1, 120, 10) }), // used once every so many seconds, for all skills together
       });
   b.tree = [...new Set((Array.isArray(o.tree) ? o.tree : []).map(Number))].filter((x) => G.node.has(x)).slice(0, 400);
   for (const [k, v] of Object.entries(o.opt || {})) if (G.node.get(+k)?.o?.[v]) b.opt[k] = +v;
