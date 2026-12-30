@@ -99,7 +99,7 @@ Object.assign(act, {
   },
   bopen(d) {
     openBuild(d.id);
-    go('plan');
+    go('overview');
   },
   bdup(d) {
     const b = copy(app.S.list[d.id]);

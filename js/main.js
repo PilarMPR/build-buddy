@@ -21,6 +21,7 @@ import { editShot, fillShot, readAnswer } from './screens/photo.js';
 import { showInfo, toggle } from './screens/tree.js';
 import { Tree } from './screens/tree-map.js';
 import { notes } from './screens/more.js';
+import { drawTree } from './screens/overview.js';
 import './ui/actions.js';
 
 const json = async (name) => {
@@ -65,7 +66,7 @@ function openShared() {
   const b = fromCode(location.hash);
   const code = b && toCode(b);
   const have = b && Object.keys(app.S.list).find((id) => toCode(app.S.list[id]) === code);
-  history.replaceState(null, '', have ? '#plan' : '#home');
+  history.replaceState(null, '', have ? '#overview' : '#home');
   if (have) openBuild(have);
   all();
   if (have) toast('You already have this build');
@@ -103,7 +104,10 @@ async function boot() {
     all();
     scrollTo(0, 0);
   });
-  const redraw = () => document.body.dataset.view === 'home' && home();
+  const redraw = () => {
+    if (document.body.dataset.view === 'home') home();
+    if (document.body.dataset.view === 'overview') drawTree();
+  };
   addEventListener('resize', redraw);
   addEventListener('themechange', redraw);
   $('theme').value = window.theme.get();

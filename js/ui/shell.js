@@ -8,6 +8,7 @@ import { toast } from '../core/change.js';
 import { icon } from './icons.js';
 import { fix } from '../screens/fix.js';
 import { next } from '../screens/ideas.js';
+import { overview } from '../screens/overview.js';
 import { plan } from '../screens/plan.js';
 import { skills } from '../screens/skills.js';
 import { gear } from '../screens/gear.js';
@@ -22,13 +23,13 @@ import { craft } from '../screens/craft.js';
 import { home } from '../screens/home.js';
 import { more, picker } from '../screens/more.js';
 
-const SCREENS = { home, plan, skills, gear, damage, defence, calc: calculator, totals, more, loot, craft, tree, story, look };
+const SCREENS = { home, overview, plan, skills, gear, damage, defence, calc: calculator, totals, more, loot, craft, tree, story, look };
 // The first screen of a tab opens first. `under` holds screens that open from another one and have no place in the menu
 const TABS = [
   {
     icon: 'build',
     name: 'Plan',
-    views: { plan: 'Plan', damage: 'Numbers', more: 'Details' },
+    views: { overview: 'Overview', plan: 'Plan', damage: 'Numbers', more: 'Details' },
     under: { skills: 'plan', gear: 'plan', defence: 'damage', calc: 'damage', totals: 'damage' },
   },
   { icon: 'item', name: 'Loot', views: { loot: 'Loot', craft: 'Craft' } },
@@ -103,7 +104,7 @@ export function all() {
     return safely(home);
   }
   strip();
-  safely(() => fix(v === 'plan'));
+  safely(() => fix(v === 'plan' || v === 'overview'));
   safely(next);
   safely(SCREENS[v]);
 }

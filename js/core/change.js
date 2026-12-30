@@ -125,7 +125,7 @@ export function offer(b) {
   $('cd-ok').onclick = () => {
     $('cd').close();
     start(b);
-    location.hash = 'plan';
+    location.hash = 'overview';
     toast(`Added ${b.name} to your builds`);
   };
   $('cd-ok').focus();

@@ -17,6 +17,7 @@ It runs in the browser on a phone or computer. There is no account, and once it 
 The menu has five places:
 
 - **Plan:** a table of your skills, gear and passives with what each part gives you, and a warning when two things do not work together. Switch any part, watch damage and toughness change, then keep it, undo it or save it as a new build. The buddy beside it suggests the next change and other options, and leaves out what you mark as "Not for me".
+  - **Overview:** the whole build on one page, with its damage, defences, attributes, skills, gear and passives. Builds and shared links open here.
   - **Numbers:** damage, defence and totals, and a calculator you can change and save as an Excel file with working formulas.
   - **Details:** the name, class and level, your notes, and sharing. If your game shows other attributes or Spirit than the app works out, type them here.
 - **Loot:** pick the gem, rune or item you just got and see its best use. Read an item from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. Your bag and what to look for are here too.

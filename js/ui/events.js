@@ -38,7 +38,7 @@ async function fromPob(typed) {
   // The window was closed or changed in the meantime
   if (!$('cd').open || $('cd-v').value !== typed) return;
   start(clean(got.b));
-  location.hash = 'plan';
+  location.hash = 'overview';
   const { B } = app;
   const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`;
   $('cd-t').textContent = 'Your build is in';
@@ -79,7 +79,7 @@ export function listen() {
     const d = t.dataset;
     if (d.new) {
       start(cyclone());
-      location.hash = 'plan';
+      location.hash = 'overview';
     } else if (d.act) act[d.act](d, t);
     else if (d.pick) openPick(d.pick, d);
     else if (d.z) Tree.zoom(+d.z);
@@ -109,7 +109,7 @@ export function listen() {
     }
     $('cd').close();
     start(b);
-    location.hash = 'plan';
+    location.hash = 'overview';
   };
   $('tn').onclick = () => {
     hideToast();
@@ -154,7 +154,7 @@ export function listen() {
       else if (id === '*') location.hash = 'home';
       else {
         openBuild(id);
-        if (view() === 'home') location.hash = 'plan';
+        if (view() === 'home') location.hash = 'overview';
         else all();
         keep();
       }

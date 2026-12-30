@@ -12,7 +12,7 @@ if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or u
 if (shots) mkdirSync(shots, { recursive: true });
 const PORT = (+process.env.PORT || 8732) + (part === 'use' ? 1 : 0);
 const URL0 = `http://127.0.0.1:${PORT}/`;
-const VIEWS = ['home', 'loot', 'craft', 'plan', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
+const VIEWS = ['home', 'overview', 'loot', 'craft', 'plan', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
 let server = await serve(PORT);
 const b = await browser(PORT + 614);
 const { run } = b;
@@ -153,6 +153,35 @@ await step('the menu has five places, and every screen has a way back', async ()
   // The old address of the Buddy screen may be saved somewhere
   await view('now');
   if ((await run('document.body.dataset.view')) !== 'plan') throw new Error('the old address does not open Plan');
+});
+await step('Overview shows the whole build and changes nothing', async () => {
+  await view('home', 200);
+  await click('.card.open [data-act="bopen"]', 400);
+  if ((await run('location.hash')) !== '#overview') throw new Error('Open does not lead to Overview');
+  const was = await run("localStorage.getItem('build-buddy-1')");
+  const all = await text('#v-overview');
+  const names = await saved('[b.name,...b.skills.flatMap(s=>[s.n,...s.sup])]');
+  for (const n of names) if (!all.includes(n)) throw new Error(n + ' is missing');
+  if (/NaN|undefined|Infinity/.test(all)) throw new Error('a broken number');
+  // Every item opens, one at a time
+  const n = await run("document.querySelectorAll('button.oi').length");
+  for (let i = 0; i < n; i++) {
+    const name = await run(`(()=>{const e=document.querySelectorAll('button.oi')[${i}];const t=e.querySelector('b').innerText;e.click();return t})()`);
+    if (!(await text('.od')).includes(name)) throw new Error(name + ' does not open');
+    if ((await run("document.querySelectorAll('.oi[aria-expanded=true]').length")) !== 1) throw new Error('more than one is open');
+  }
+  if (n) {
+    await click('.oi[aria-expanded=true]');
+    if (await run("!!document.querySelector('.od')")) throw new Error('it does not close');
+  }
+  const lit = await run(
+    "(()=>{const c=document.getElementById('o-tree'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let k=0;for(let i=3;i<d.length;i+=4)k+=d[i]>0;return k})()",
+  );
+  if (lit < 500) throw new Error('the tree is empty');
+  await click('#v-overview [data-act="bcode"]', 200);
+  if (!(await run("document.getElementById('cd-v').value")).includes('#b=')) throw new Error('no link to share');
+  await click('#cd-x');
+  return n > 0 && (await run("localStorage.getItem('build-buddy-1')")) === was;
 });
 await step('levelling up and the long lists work on Plan', async () => {
   const was = await saved('b.level');
@@ -485,7 +514,7 @@ await step('a Path of Building code becomes a new build', async () => {
   if (!/Your build is in/.test(await text('#cd')) || !/Strength 77/.test(await text('#cd-r'))) throw new Error('no summary: ' + (await text('#cd')));
   if (shots) await b.shot(`${shots}/import.png`);
   await click('#cd-ok', 300);
-  if ((await run('location.hash')) !== '#plan' || (await run("document.getElementById('cd').open"))) throw new Error('the window stays');
+  if ((await run('location.hash')) !== '#overview' || (await run("document.getElementById('cd').open"))) throw new Error('the window stays');
   for (const v of VIEWS) await view(v, 120);
   if (await run("!!window.hacked||!!document.querySelector('img[src=x]')")) throw new Error('its text ran as code');
   // The other builds are as they were, and a second import starts with an empty window
@@ -580,7 +609,7 @@ await step('shared links ask first, repeat links do not pile up, broken ones say
   await run('location.hash=' + JSON.stringify(link.slice(link.indexOf('#'))));
   await wait(300);
   await click('#cd-ok', 300);
-  if ((await count()) !== n + 1 || (await run('location.hash')) !== '#plan') throw new Error('not added after a yes');
+  if ((await count()) !== n + 1 || (await run('location.hash')) !== '#overview') throw new Error('not added after a yes');
   await run("location.hash='#b='+'A'.repeat(500000)");
   await wait(300);
   if ((await count()) !== n + 1 || (await run("document.getElementById('cd').open"))) throw new Error('took a link that is far too long');
@@ -614,6 +643,13 @@ await step('a build made to be slow leaves the page usable', async () => {
   await wait(800);
   // The longest time without an answer, while the numbers are still coming in
   let worst = 0;
+  let from = Date.now();
+  await run("location.hash='overview'");
+  if (!(await text('#v-overview')).includes('Heavy')) await wait(50);
+  await run('1');
+  worst = Date.now() - from;
+  await run("location.hash='plan'");
+  await wait(300);
   for (const part of ['skills', 'gear', 'points']) {
     let t = Date.now();
     await run(`document.querySelector('[data-act="ppart"][data-v="${part}"]').click()`);

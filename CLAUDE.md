@@ -133,7 +133,7 @@ Players could find the app confusing. The aim was alternatives, character number
 Next steps, from comparing the app with Maxroll and Path of Building. Ask the owner before each one:
 
 1. **Import fixes.** Live in 1.3.1.
-2. **Overview:** the whole build on one page, also for shared links. The owner approved the mock-up.
+2. **Overview:** the whole build on one page, also for shared links. Built on the `overview` branch, not online yet. Ask before publishing it.
 3. Paste an item copied from the game into Loot.
 4. Mana cost, then damage over time, then all skills together.
 5. The value of each passive on the tree, and the order they were taken in.
@@ -154,6 +154,12 @@ How the menu works:
 - A tab always opens its first screen. `OLD` sends old addresses such as `#now` to their new place.
 - What Buddy did: warnings (`js/screens/fix.js`) and "I levelled up" are on Plan, "What did you just get?" and the bag are on Loot, and the next step is on Story.
 - "More ideas" on Plan is only worked out while a list is open, because Plan is drawn again after every tap.
+
+How Overview works:
+
+- `js/screens/overview.js` draws it, and it never changes the build. It is the first screen of the Plan tab, so builds, imports and shared links open there. A brand-new build still opens on Plan.
+- An opened item uses `card()` from `js/screens/finds.js`. Unique items have no `h` or `m`, so they have their own small card.
+- The tree picture is `Tree.snapshot()`. `redraw` in `js/main.js` draws it again when the size or the colours change.
 
 How step 1 works:
 
