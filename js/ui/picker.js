@@ -1,10 +1,12 @@
 // The search window used to choose skills, supports, items, stats, runes and anointments.
 import { app } from '../core/app.js';
-import { bagRoom, change, toast } from '../core/change.js';
+import { change } from '../core/change.js';
 import { cleanItem } from '../core/clean.js';
 import { $, esc, opts } from '../core/dom.js';
 import { Rules } from '../engine/rules.js';
 import { n1 } from '../screens/gear.js';
+import { loot } from '../screens/loot.js';
+import { view } from './shell.js';
 
 const G = Rules.G;
 const R = Rules;
@@ -237,7 +239,17 @@ export function listPick() {
 }
 export function choose(v, own) {
   const { kind, i, sid } = K;
-  if (/^bag/.test(kind) && !bagRoom()) return;
+  // A find is shown first, and the player decides if it goes in the bag
+  if (/^bag/.test(kind)) {
+    const [k, ...n] = v.split('|');
+    app.shot = null;
+    app.found =
+      kind === 'bagrune' ? { k: 'rune', n: v, from: 'rune' } : { k: 'item', pasted: true, from: 'uni', res: cleanItem({ k, n: n.join('|') }), notes: [] };
+    $('pk').close();
+    if (view() !== 'loot') return void (location.hash = 'loot');
+    loot();
+    return $('found')?.scrollIntoView({ block: 'nearest' });
+  }
   let more = false;
   change(
     () => {
@@ -245,11 +257,6 @@ export function choose(v, own) {
       if (kind === 'sup') {
         app.B.skills[i].sup.push(v);
         more = app.B.skills[i].sup.length < (app.B.skills[i].k || 5);
-      }
-      if (kind === 'bagrune') app.B.bag.push({ k: 'rune', n: v });
-      if (kind === 'bagitem') {
-        const [k, ...n] = v.split('|');
-        app.B.bag.push({ k: 'item', it: cleanItem({ k, n: n.join('|') }) });
       }
       if (kind === 'item') {
         const [k, ...n] = v.split('|'),
@@ -280,10 +287,6 @@ export function choose(v, own) {
           ? { k: 'gear', s: sid }
           : undefined,
   );
-  if (/^bag/.test(kind)) {
-    app.found = null;
-    toast('It is in your bag, with the best place for it');
-  }
   if (more && kind !== 'sup') {
     const f = $('f').value;
     openPick(kind, { i, s: sid });

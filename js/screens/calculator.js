@@ -1,4 +1,4 @@
-// Numbers tab: the calculator. A spreadsheet filled in from the build, where any number can be changed to see what happens.
+// Stats: the calculator. A spreadsheet filled in from the build, where any number can be changed to see what happens.
 import { act, app } from '../core/app.js';
 import { $, esc, num, opts } from '../core/dom.js';
 import { clip, toast } from '../core/change.js';

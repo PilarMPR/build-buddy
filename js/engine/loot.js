@@ -225,6 +225,17 @@ export const Loot = (() => {
     const at = place(b, it);
     const can = useful && at && !at.bad.length;
     const later = !wear.length && useful && rows.find((r) => r.later);
+    // Some unique weapons have a base whose damage is not in the data, so any comparison would be made up
+    if (it.k === 'u' && useful && MARTIAL.includes(x.type) && !x.base?.w) {
+      const mine = R.item(b.gear.w1m);
+      return [
+        {
+          t: 'Compare the damage in the game',
+          d: `I do not have the damage of this weapon, so I cannot say if it is better${mine ? ` than your ${mine.name}${R.dps(mine) ? `, which does ${R.dps(mine).toFixed(1)} damage per second` : ''}` : ''}. Point at both in the game to see it.`,
+          no: true,
+        },
+      ];
+    }
     if (later) return [later];
     if (wear.length && one) return wear.slice(0, 1);
     const c = can ? yield* craft(b, it, at.s) : null;

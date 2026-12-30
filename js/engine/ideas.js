@@ -89,6 +89,7 @@ export const Ideas = (() => {
   ];
   const makes = (g) => STATES.filter((s) => (s.id === 'Parried' ? /^(Arcane )?Parry$/.test(g.n) : s.make.test(g.d))),
     uses = (g) => STATES.filter((s) => s.use.test(g.d));
+  const states = (g) => ({ make: makes(g).map((s) => s.id), use: uses(g).map((s) => s.id) });
   const real = (g) => g.t || g.n === 'Parry'; // leaves out the plain attack every weapon has
   const links = (a, b) => (a.n === b.n || !real(a) || !real(b) ? [] : makes(a).filter((s) => uses(b).includes(s)));
   const say = (a, b, s) => `${a.n} ${s.a}. ${b.n} ${s.b}.`;
@@ -1085,5 +1086,5 @@ export const Ideas = (() => {
       const t = PLAIN[n] || NOTE[n] || TEXT[n];
       return t ? t.replace(/\.?$/, '.') : '';
     };
-  return { plain, all, worth, profile, gem, support, item, rune, point, after, look, supports, mainOf, roomOf };
+  return { plain, all, states, worth, profile, gem, support, item, rune, point, after, look, supports, mainOf, roomOf };
 })();

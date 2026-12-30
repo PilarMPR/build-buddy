@@ -15,7 +15,8 @@ import { gear } from '../screens/gear.js';
 import { tree } from '../screens/tree.js';
 import { damage, defence } from '../screens/damage.js';
 import { calculator } from '../screens/calculator.js';
-import { totals } from '../screens/totals.js';
+import { last, totals } from '../screens/totals.js';
+import { seen } from '../core/past.js';
 import { story } from '../screens/story.js';
 import { look } from '../screens/look.js';
 import { loot } from '../screens/loot.js';
@@ -29,15 +30,15 @@ const TABS = [
   {
     icon: 'build',
     name: 'Plan',
-    views: { overview: 'Overview', plan: 'Plan', damage: 'Numbers', more: 'Details' },
-    under: { skills: 'plan', gear: 'plan', defence: 'damage', calc: 'damage', totals: 'damage' },
+    views: { overview: 'Overview', plan: 'Plan', totals: 'Stats', more: 'Details' },
+    under: { skills: 'plan', gear: 'plan', damage: 'totals', defence: 'totals', calc: 'totals' },
   },
   { icon: 'item', name: 'Loot', views: { loot: 'Loot', craft: 'Craft' } },
   { icon: 'tree', name: 'Tree', views: { tree: 'Tree' } },
   { icon: 'story', name: 'Story', views: { story: 'Story' } },
   { icon: 'look', name: 'Look up', views: { look: 'Look up' } },
 ];
-const NUMBERS = { damage: 'Damage', defence: 'Defence', calc: 'Calculator', totals: 'Totals' };
+const NUMBERS = { totals: 'All stats', damage: 'Damage', defence: 'Defence', calc: 'Calculator' };
 const OLD = { now: 'plan' }; // addresses that people may have saved
 
 export const view = () => {
@@ -71,6 +72,9 @@ export function strip() {
   $('me-s').innerHTML = `Level ${b.level} ${esc(Rules.who(b))}${n ? `, <span class="bad">${n} ${n === 1 ? 'thing' : 'things'} to fix</span>` : ''}${
     app.unsaved ? ', <span class="bad">not saved: storage is full or blocked</span>' : ''
   }`;
+  seen(app.S.cur, b);
+  // Stats shows the same in full, and the front page is about all builds
+  last(['home', 'totals'].includes(view()));
 }
 
 // One broken part must never keep the rest of the app from opening
@@ -91,7 +95,7 @@ export function all() {
   $('site').hidden = false;
   $('edit').hidden = v === 'home';
   $('tabs').hidden = $('me').hidden = !has;
-  $('me-s').hidden = !has || v === 'home';
+  $('bar').hidden = !has || v === 'home';
   for (const x of document.querySelectorAll('#top .ic')) x.hidden = !has;
   tabs(v);
   for (const x of Object.keys(SCREENS)) {

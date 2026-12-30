@@ -37,7 +37,10 @@
         <div id="me"><select id="which" aria-label="Which build is open"></select></div>
         <button class="ic" data-act="chat" data-icon="ask"><span>Ask</span></button>
       </header>
-      <p id="me-s"></p>
+      <div id="bar">
+        <p id="me-s"></p>
+        <a id="last" href="#totals" aria-live="polite" hidden></a>
+      </div>
 
       <main>
         <section id="v-home" hidden>
@@ -132,8 +135,14 @@
           <section id="v-calc" hidden></section>
           <section id="v-totals" hidden>
             <div class="op">
-              <div id="out" role="status"></div>
-              <div id="tot"></div>
+              <h1>Stats</h1>
+              <div id="chg" role="status"></div>
+            </div>
+            <div id="tot" class="og"></div>
+            <div class="op" id="every"></div>
+            <div class="op">
+              <h2>Does it all work?</h2>
+              <div id="out"></div>
               <label class="chk"
                 ><input type="checkbox" id="quest" />
                 <span

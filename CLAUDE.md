@@ -135,7 +135,7 @@ Next steps, from comparing the app with Maxroll and Path of Building. Ask the ow
 1. **Import fixes.** Live in 1.3.1.
 2. **Overview:** the whole build on one page, also for shared links. Live in 1.4.0.
 3. **Paste an item copied from the game into Loot.** Live in 1.5.0.
-4. **Mana cost:** live in 1.6.0. Then damage over time, then all skills together.
+4. **Mana cost:** live in 1.6.0. **Damage over time**, **what an item goes with** and the **Stats page** are built on the `over-time` branch, not released. Then all skills together.
 5. The value of each passive on the tree, and the order they were taken in.
 6. Several versions of one build.
 
@@ -150,7 +150,7 @@ What the security check taught (a fresh reviewer, before 1.3.0):
 
 How the menu works:
 
-- `TABS` in `js/ui/shell.js` is the menu. A screen in `under` opens from another screen and is not in the menu itself, so it needs its own way there and back. Skills and Gear open from Plan, and the four number screens have their own row, `NUMBERS`.
+- `TABS` in `js/ui/shell.js` is the menu. A screen in `under` opens from another screen and is not in the menu itself, so it needs its own way there and back. Skills and Gear open from Plan, and the four Stats screens have their own row, `NUMBERS`.
 - A tab always opens its first screen. `OLD` sends old addresses such as `#now` to their new place.
 - What Buddy did: warnings (`js/screens/fix.js`) and "I levelled up" are on Plan, "What did you just get?" and the bag are on Loot, and the next step is on Story.
 - "More ideas" on Plan is only worked out while a list is open, because Plan is drawn again after every tap.
@@ -179,9 +179,30 @@ How pasting an item works:
 - Unique items count at their average roll, and runes in them are not counted.
 - The format was checked against the public samples of Exiled Exchange 2, not in the game itself. `tools/copied.mjs` has our own samples. If a real item fails, add the same shape there.
 
+How damage over time works:
+
+- `js/engine/dots.js` works it out and `Dmg.calc()` adds it up: `dps` is the one total, `hitDps` the hits, `over` the list of lasting effects. Use `Dmg.counts(r)` to ask if a skill has any damage, because some never hit.
+- Only the strongest bleeding, poison or burning hurts an enemy, unless something allows more. The chance and how long it lasts decide how often one is there.
+- Different from Path of Building on purpose: a stronger effect "with Critical Hits" only counts for the critical share, a skill with a waiting time only counts while its effect is there, and when one hand alone causes it, half the hits count.
+- Not counted, and the Damage page says so: burning or poisoned ground, effects that spread, minions, and several skills together.
+
+How "what it goes with" works:
+
+- `js/engine/match.js` thinks, `goes()` in `js/screens/finds.js` draws. `TOPICS` lists what can go together: `give` causes it, `want` gets more from it, `may` is a weak sign such as added fire damage. `REACH` is for stats that only work for some skills.
+- `OTHER` leaves out lines about yourself, and `NOT` leaves out "cannot inflict". A new topic or line needs a line in the check "stat lines are linked to the right subject".
+- "Missing" offers a support only when it can be used in the build as it is now, not as it would be with the item on.
+- Some unique weapons have a base without damage in the data. `Loot.judge()` says to compare those in the game, and the list of unique items leaves them out.
+- A unique item or a rune opens on Loot first. The player decides if it goes in the bag.
+
+How Stats works:
+
+- `js/engine/numbers.js` lists every number, `js/screens/totals.js` draws them (the address is still `#totals`).
+- `js/core/past.js` keeps the build from before the last change. `seen()` is called in `strip()`, so every way of editing counts. It is only in memory: no new storage.
+- `last()` is the line in the header with what the last change did. A new number goes in `Numbers.all()` with `up: -1` when less is better.
+
 How mana works:
 
-- `js/engine/mana.js` works it out, `js/screens/mana-view.js` draws the table under Numbers, Damage. Overview and Plan use the same answer. The steps and rounding follow `CalcOffence.lua` in Path of Building.
+- `js/engine/mana.js` works it out, `js/screens/mana-view.js` draws the table under Stats, Damage. Overview and Plan use the same answer. The steps and rounding follow `CalcOffence.lua` in Path of Building.
 - Checked with the real level 11 character: cost, mana used a second and mana back a second are the same as in Path of Building.
 - `SOON` is the 10 seconds of the warning. A change that causes it gets `o.mana`, which is a note and not a `bad`, so the player can still try it. The buddy ranks it lower.
 - Only the main skill is warned about. The time is for one skill used without a break, without flasks, leech or mana for kills.

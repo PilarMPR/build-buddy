@@ -173,11 +173,40 @@ svg.i {
   font-weight: 700;
   text-overflow: ellipsis;
 }
-#me-s {
+#bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  justify-content: space-between;
+  align-items: baseline;
   color: var(--dim);
   background: var(--deep);
   font-size: var(--small);
   padding: 8px var(--page) 0;
+}
+#bar[hidden] {
+  display: none;
+}
+#last {
+  color: var(--ink);
+  text-decoration: none;
+}
+#last .lab {
+  display: inline;
+}
+#last:hover {
+  text-decoration: underline;
+}
+/* What a change did: blue is better, orange is worse */
+.df {
+  color: var(--dim);
+  font-weight: 700;
+}
+.df.up {
+  color: var(--ok);
+}
+.df.dn {
+  color: var(--warn);
 }
 .bad {
   color: var(--warn);

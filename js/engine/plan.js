@@ -387,6 +387,7 @@ export const Plan = (() => {
     basis,
     rooms,
     slots,
+    bases,
     dps,
     tough,
     mana,

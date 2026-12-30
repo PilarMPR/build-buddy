@@ -2,21 +2,32 @@
 import { app } from '../core/app.js';
 import { $, esc, panels } from '../core/dom.js';
 import { Loot } from '../engine/loot.js';
-import { ans, askSide, firstOf, label, none, panel } from './finds.js';
+import { Match } from '../engine/match.js';
+import { ans, askSide, firstOf, label, none, panel, wishes } from './finds.js';
 import { later } from './later.js';
 import { photoBox } from './photo.js';
 import { icon } from '../ui/icons.js';
 import { view } from '../ui/shell.js';
 
 const FINDS = [
-  ['paste', 'Paste an item'],
-  ['item', 'Weapon or armour'],
-  ['photo', 'Read a photo'],
-  ['uni', 'Unique item'],
-  ['rune', 'Rune'],
-  ['skill', 'Skill gem'],
-  ['support', 'Support gem'],
-  ['spirit', 'Spirit gem'],
+  [
+    'An item',
+    [
+      ['paste', 'Paste it from the game'],
+      ['item', 'Type it in'],
+      ['photo', 'Read a photo'],
+      ['uni', 'Unique item'],
+    ],
+  ],
+  [
+    'A gem or a rune',
+    [
+      ['skill', 'Skill gem'],
+      ['support', 'Support gem'],
+      ['spirit', 'Spirit gem'],
+      ['rune', 'Rune'],
+    ],
+  ],
 ];
 
 const row = (x) =>
@@ -32,22 +43,52 @@ const bag = (l) =>
               JSON.stringify(x),
               () => firstOf(x),
               (best) => ans(best, i) || none(x.k),
-            )}${x.k === 'item' ? askSide(x.it, i) : ''}</div>`,
+            )}${x.k === 'item' ? `${askSide(x.it, i)}<div class="row"><button data-act="bagsee" data-i="${i}" aria-label="What ${esc(label(x))} goes with">What it goes with</button></div>` : ''}</div>`,
         )
         .join('')}</div>`
     : '<p class="sub">Keep things you do not use yet here. The best place for each one updates as your build changes.</p>';
+
+// Every place in the gear, with the stats that would help most there
+function hopes() {
+  const draw = (l) =>
+    `<div class="hopes">${l
+      .map(
+        (p) =>
+          `<div class="ir hope"><div><b>${esc(p.name)}</b><em>${p.worn ? '' : 'empty'}</em>${p.worn ? `<small>Now ${esc(p.worn)}${p.e ? `: ${esc(p.e)}` : ''}</small>` : ''}${later(
+            'place ' + p.id,
+            () => Match.placeSteps(app.B, p.id),
+            (r) => (r.l.length ? wishes(r.l) : '<p class="sub">Any better plain one helps.</p>'),
+            'Working it out.',
+            '',
+          )}</div><button data-act="igear" data-s="${p.id}" aria-label="Choose ${esc(p.name)}">Choose</button></div>`,
+      )
+      .join('')}</div>`;
+  return later('places', () => Match.placesSteps(app.B), draw);
+}
 
 export function loot() {
   if (view() !== 'loot') return;
   const { B, found, shot } = app;
   const l = Loot.look(B, app.X);
-  $('v-loot').innerHTML = panels(`<h1>What did you just get?</h1><p class="sub">Pick it, and see its best use in your build.</p>
-<div class="gets">${FINDS.map(
-    ([k, t]) =>
-      `<button data-act="${k === 'photo' ? 'photo' : 'got'}" data-k="${k}" aria-pressed="${k === 'photo' ? !!shot : (found?.pasted ? 'paste' : found?.k) === k}">${icon(k)}<span>${t}</span></button>`,
-  ).join('')}</div>
-${photoBox()}${panel()}
+  const open = found?.bag != null ? '' : found?.from || (found?.pasted ? 'paste' : found?.k);
+  const body = panel();
+  $('v-loot').innerHTML =
+    panels(`<h1>What did you just get?</h1><p class="sub">Show it to me, and I say what to do with it, what it goes with in your build and what to look for next.</p>
+${FINDS.map(
+  ([h, l]) =>
+    `<h3 class="gt">${h}</h3><div class="gets">${l
+      .map(
+        ([k, t]) =>
+          `<button data-act="${k === 'photo' ? 'photo' : 'got'}" data-k="${k}" aria-pressed="${k === 'photo' ? !!shot : open === k}">${icon(k)}<span>${t}</span></button>`,
+      )
+      .join('')}</div>`,
+).join('')}
+${photoBox()}${body}
 <h2>My bag</h2>${bag(B.bag)}
-<h2>What to look for</h2><p class="sub">For ${esc(B.name)} at level ${B.level}. This changes as your build does.</p>
-<div class="ig">${part('Pick up', l.gear)}<div>${part('Pick up for crafting', l.orbs)}${part('You can leave', l.leave).replace('class="ib"', 'class="ib gap"')}</div></div>`);
+<h2>What to look for</h2><p class="sub">For ${esc(B.name)} at level ${B.level}. Empty places come first, then your weakest items. This changes as your build does.</p>${hopes()}
+<h2>Good to know when things drop</h2>
+<div class="ig">${part(
+      'First',
+      l.gear.filter((x) => !x.slot || x.slot === 'w1m'),
+    )}<div>${part('Pick up for crafting', l.orbs)}${part('You can leave', l.leave).replace('class="ib"', 'class="ib gap"')}</div></div>`);
 }

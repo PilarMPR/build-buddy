@@ -93,13 +93,55 @@
   background: var(--accent);
   color: var(--on-accent);
 }
-.bag {
+.bag,
+.hopes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: 10px 44px;
 }
 #v-loot .found {
   margin-top: 14px;
+}
+.gt {
+  margin-top: 18px;
+}
+.gt + .gets {
+  margin-top: 8px;
+}
+/* One item: its card, and beside it everything there is to say about it */
+.about {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 10px 36px;
+  align-items: start;
+}
+.about h3 {
+  margin-top: 20px;
+}
+.about .card1 h3 {
+  margin-top: 0;
+}
+.card1 li em,
+.wish em {
+  display: block;
+  font-size: var(--small);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--ok);
+}
+.wish {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.wish li {
+  padding: 5px 0;
+}
+.ir .wish em {
+  margin-left: 0;
+}
+.hope {
+  align-items: start;
 }
 #v-loot .ib h3,
 #v-craft .ib h3 {
@@ -666,16 +708,32 @@
 
 /* Numbers: totals */
 #tot {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 22px;
-  margin-top: 22px;
+  margin-block: 42px;
 }
-#tot .big {
-  font: 600 38px/1.1 var(--title);
+@media (min-width: 900px) {
+  #tot {
+    grid-template-columns: 1fr 1fr;
+  }
 }
-#tot .bad .big {
+.st dt small {
+  display: block;
+  margin: 0;
+}
+.st .low dt small {
   color: var(--warn);
+}
+.st .df,
+#every .df {
+  margin-right: 10px;
+  font-size: var(--small);
+}
+#chg h2 {
+  margin-top: 18px;
+}
+.chg {
+  margin-top: 16px;
+  font-size: 22px;
+  font-weight: 700;
 }
 #out ul {
   margin-top: 8px;

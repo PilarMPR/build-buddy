@@ -248,7 +248,7 @@ export const Pob = (() => {
       notes.push(
         `I ticked ${many(got.length, 'story reward')} from the code${pts.length ? `, and the passive points of the ${acts === 1 ? 'act' : acts + ' acts'} you finished` : ''}. Check them on Story.`,
       );
-    } else if (b.quest) notes.push('I count all permanent story rewards as done. You can change that under Numbers, on Totals.');
+    } else if (b.quest) notes.push('I count all permanent story rewards as done. You can change that under Stats.');
     const more = Object.keys(MORE_GIFTS).filter((x) => on.has(+x));
     if (more.length)
       notes.push(

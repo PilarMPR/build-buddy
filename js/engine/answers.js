@@ -228,7 +228,7 @@ How to answer:
     tree: 'Open the tree',
     gear: 'Open Gear',
     story: 'Open Story',
-    totals: 'Open Totals',
+    totals: 'Open Stats',
   };
   function local(q, b) {
     const l =

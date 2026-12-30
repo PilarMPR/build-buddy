@@ -1,4 +1,4 @@
-// Numbers tab: damage and defence, worked out by the engine.
+// Stats: damage and defence, worked out by the engine.
 import { app } from '../core/app.js';
 import { change } from '../core/change.js';
 import { Dmg } from '../engine/damage-engine.js';

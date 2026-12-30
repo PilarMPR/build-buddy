@@ -26,6 +26,9 @@ const { Photo } = await import('../js/engine/photo.js');
 const { Loot } = await import('../js/engine/loot.js');
 const { Craft } = await import('../js/engine/craft.js');
 const { Plan } = await import('../js/engine/plan.js');
+const { Match } = await import('../js/engine/match.js');
+const { Numbers } = await import('../js/engine/numbers.js');
+const Past = await import('../js/core/past.js');
 const { Mana } = await import('../js/engine/mana.js');
 const { Buddy } = await import('../js/engine/answers.js');
 const { cleanItem } = await import('../js/core/clean.js');
@@ -994,6 +997,145 @@ test('the total is always the hits and everything over time, for any build', () 
   }
   assert.ok(n > 40);
   return `${n} effects`;
+});
+const whole = (steps) => {
+  let r;
+  do r = steps.next();
+  while (!r.done);
+  return r.value;
+};
+const ringOf = (...l) => cleanItem({ k: 'r', n: 'Ring|Iron Ring', t: 'Test', b: 1, i: 70, q: 2, m: l.map((x, i) => ({ x, p: i % 2, g: 'test' + i })), r: [] });
+test('stat lines are linked to the right subject', () => {
+  const is = (line, k, ...ids) => assert.deepEqual(Match.read(line)[k], ids, `${line}: ${k}`);
+  is('25% chance to cause Bleeding on Hit', 'give', 'Bleeding');
+  is('30% increased Magnitude of Bleeding you inflict', 'want', 'Bleeding');
+  is('30% increased Magnitude of Bleeding you inflict', 'give');
+  is('20% increased Critical Damage Bonus against Bleeding Enemies', 'want', 'Bleeding', 'Crit');
+  is('20% increased Magnitude of Poison you inflict', 'want', 'Poison');
+  is('Adds 3 to 9 Lightning Damage', 'may', 'Shock');
+  is('Gain 5 Rage on Melee Hit', 'give', 'Rage');
+  is('+7 to Maximum Rage', 'want', 'Rage');
+  is('+2 to Maximum Frenzy Charges', 'want', 'Frenzy');
+  is('10% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge', 'give');
+  is('20% increased Magnitude of Damaging Ailments you inflict with Critical Hits', 'want', 'Crit', 'Bleeding', 'Poison', 'Ignite');
+  is('20% increased Magnitude of Non-Damaging Ailments you inflict', 'want');
+  // What happens to you is not about your hits
+  for (const x of [
+    '40% reduced Ignite Duration on you',
+    'Cannot be Ignited',
+    'You are Immune to Bleeding',
+    '+90 to Stun Threshold',
+    '20% increased Flask Charges gained',
+    '#% chance to be Poisoned',
+  ])
+    for (const k of ['give', 'want', 'may']) is(x, k);
+  // Supports that stop something do not cause it
+  assert.ok(!Match.read(G.gem.get('Bloodlust').d).give.includes('Bleeding'));
+  assert.ok(Match.read(G.gem.get('Bloodlust').d).want.includes('Bleeding'));
+  assert.ok(Match.read(G.gem.get('Bleed I').d).give.includes('Bleeding'));
+});
+test('an item says what it goes with, and what is missing', () => {
+  const b = cyclone();
+  const get = (x, z = b) => Match.combos(z, ringOf(x)).find((o) => o.d.startsWith(x));
+  const bleed = get('30% increased Magnitude of Bleeding you inflict');
+  assert.ok(!bleed.miss && bleed.who.includes('Bloodied Blade'), JSON.stringify(bleed));
+  // The same item in a build without bleeding
+  const fire = slowBuild('Witch', 'Fireball');
+  const none = get('30% increased Magnitude of Bleeding you inflict', fire);
+  assert.equal(none.miss, 'Missing');
+  assert.ok(!none.do || fire.skills[none.do.i], 'the change does not fit the build');
+  assert.ok(get('+2 to Level of all Melee Skills').who.includes('Cyclone'));
+  assert.equal(get('+2 to Level of all Minion Skills').miss, 'No use');
+  // A plain stat goes with nothing special
+  assert.equal(Match.combos(b, ringOf('+80 to maximum Life')).length, 0);
+});
+test('combos never break, and only offer what can be used', () => {
+  let n = 0;
+  let offers = 0;
+  for (let i = 0; i < 12; i++) {
+    const b = i < 3 ? cyclone() : randomBuild();
+    for (let k = 0; k < 25; k++) {
+      const u = pick(G.uniques);
+      const it =
+        k % 3
+          ? { k: 'u', n: `${u.n}|${u.b}`, r: [], v: 0 }
+          : ringOf(...Array.from({ length: 4 }, () => Rules.mid(pick(G.mods.filter((m) => Rules.okMod(m, G.base.get('Ring|Iron Ring')))).t[0][1])));
+      for (const o of Match.combos(b, it)) {
+        n++;
+        assert.ok(!/undefined|NaN|\[object|\.\. /.test(o.name + o.d), o.d);
+        if (!o.do) continue;
+        offers++;
+        const s = b.skills[o.do.i];
+        assert.ok(Rules.works(G.gem.get(o.do.n), G.gem.get(s.n)) && !s.sup.includes(o.do.n), `${o.do.n} in ${s.n}`);
+        assert.equal(Rules.lacks(b, o.do.n, 1, undefined, s).length, 0);
+      }
+    }
+  }
+  assert.ok(n > 50);
+  return `${n} answers, ${offers} offers`;
+});
+test('what to look for next can really land, and every place gets an answer', () => {
+  const b = cyclone();
+  const ring = cleanItem({ k: 'r', n: 'Ring|Iron Ring', t: 'Test', b: 1, i: 60, q: 2, m: [{ x: '+60 to maximum Life', p: 1, g: 'IncreasedLife' }], r: [] });
+  const next = whole(Match.nextSteps(b, ring));
+  assert.ok(next.here && next.l.length === 3 && next.l.every((o) => o.e && !/maximum Life$/.test(o.x)), JSON.stringify(next));
+  // Nothing can be added to a corrupted one, so this is about the next ring
+  const spent = whole(Match.nextSteps(b, { ...ring, c: 1 }));
+  assert.ok(!spent.here && spent.type === 'Ring' && spent.l.length);
+  const places = whole(Match.placesSteps(b));
+  assert.ok(places.length > 6);
+  for (const p of places) assert.ok(whole(Match.placeSteps(b, p.id)).l.length, p.name);
+  // Weapons whose damage is not in the data get no made-up verdict
+  const edge = G.uniques.find((u) => u.n === 'Sable Edge');
+  assert.match(Loot.judge(b, { k: 'u', n: `${edge.n}|${edge.b}`, r: [], v: 0 })[0].t, /^Compare/);
+});
+test('Stats agrees with the calculators, for any build', () => {
+  let n = 0;
+  for (let i = 0; i < 12; i++) {
+    const b = i ? randomBuild() : cyclone();
+    const x = Numbers.all(b);
+    const T = Rules.totals(b);
+    const of = (l, id) => l.find((r) => r.id === id)?.v;
+    assert.equal(of(x.alive, 'life'), T.life);
+    assert.equal(of(x.character, 'sattr'), T.s);
+    assert.equal(of(x.resist, 'f'), T.f);
+    const m = b.skills.findIndex((s) => s.n === x.main);
+    if (of(x.damage, 'dps') !== undefined) assert.equal(of(x.damage, 'dps'), Dmg.calc(b, m, 0, { quiet: 1 }).dps);
+    for (const r of [...x.damage, ...x.alive, ...x.resist, ...x.character]) {
+      n++;
+      assert.ok(typeof r.v === 'number' && !Number.isNaN(r.v), `${r.t}: ${r.v}`);
+    }
+    const same = Numbers.effect(b, b);
+    assert.ok(same.dmg === 0 && same.tough === 0);
+  }
+  return `${n} numbers`;
+});
+test('the last change is remembered, whatever it was', () => {
+  const b = cyclone();
+  Past.seen('t', b);
+  assert.equal(Past.before('t', 'last'), null);
+  // A name or a note is no change
+  b.name = 'Another';
+  Past.seen('t', b);
+  assert.equal(Past.turn('t'), 0);
+  b.skills[0].sup.push('Brutality I');
+  Past.seen('t', b);
+  b.gear.ring1 = ringOf('+80 to maximum Life');
+  Past.seen('t', b);
+  const last = Past.before('t', 'last');
+  const first = Past.before('t', 'first');
+  assert.ok(last.skills[0].sup.includes('Brutality I') && !last.gear.ring1);
+  assert.deepEqual(Past.words(last, b, Rules), ['Put on Test']);
+  assert.deepEqual(Past.words(first, b, Rules), ['Added Brutality I to Cyclone', 'Put on Test']);
+  assert.ok(Numbers.effect(first, b).dmg > 10 && Numbers.effect(last, b).tough > 0);
+  Past.restart('t');
+  assert.equal(Past.before('t', 'first'), null);
+  assert.ok(Past.before('t', 'last'));
+  // Another build has its own memory
+  Past.seen('u', cyclone());
+  assert.equal(Past.before('u', 'last'), null);
+  // Any two builds can be compared in words
+  for (let i = 0; i < 20; i++) for (const w of Past.words(randomBuild(), randomBuild(), Rules)) assert.ok(!/undefined/.test(w), w);
 });
 test('mana costs follow the steps of the game', () => {
   const make = (skills, more = {}) =>

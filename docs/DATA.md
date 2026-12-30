@@ -13,6 +13,7 @@ One thing is written by hand: what the crafting orbs, essences and omens do, in 
 | `words.json` | Explanations of game words |
 | `extras.json` | Corrupted, flask and charm stats, essences, liquid emotions, monsters, minions, areas, and monster numbers for each level |
 | `costs.json` | What each skill costs to use at every gem level, and which supports change that |
+| `dots.json` | Damage over time: what skills, supports and stat lines do to bleeding, poison, burning and other lasting damage |
 
 The first six were carried over from the first version of Build buddy. There is no script for them here, so a new game patch means rebuilding them by hand.
 
@@ -36,7 +37,13 @@ Put `act_dex`, `act_int`, `act_str`, `sup_dex`, `sup_int`, `sup_str` and `other`
 
 In the file, `m` is mana for each use and `s` is mana a minute while you hold the skill, as one number or one for each gem level. The letters in `k` and the other short names are explained in the script.
 
+## Rebuild dots.json
+
+Use the same folder as for `costs.json`, and add `SkillStatMap` from `src/Data` and `Misc`. Then run `node tools/build-dots.mjs <that folder> <commit id>`, the checks and the stamp. Do this after `gems.json` and `dmg.json` are up to date. The builder stops when a stat line it needs is gone, and lists the stats it does not understand.
+
 ## What to know
+
+- Burning or poisoned ground, effects that spread, and minions are not in the damage number.
 
 - Monsters are the ones Path of Building lists as spectres. Named bosses have no numbers there: its boss files still hold data from the first Path of Exile, so they are left out. Areas do list their bosses by name.
 - Numbers use the average roll of each stat.

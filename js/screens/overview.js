@@ -29,9 +29,10 @@ const ARMS = {
   Skills: 'M12 5.5c1 3 4 4 4 7.5a4 4 0 0 1-8 0c0-2 1.5-2.5 1.5-4.5 1 .5 1.5 1 2 2 .5-1.5.5-3 .5-5z',
   Gear: 'M8 17v-6a4 4 0 0 1 8 0v6h-2.5v-4h-3v4zM8 11h8M12 7v4',
   Passives: 'M12 18.5V10M12 14l-3-2.5M12 13l3-2.5M9 12a3.5 3.5 0 1 1 6 0',
+  Resistances: 'M12 4.5c3 4 4.500 5.5 4.500 8.500a4.500 4.500 0 0 1-9 0c0-3 1.500-4.500 4.500-8.500z',
   Notes: 'M8 18l2-3.5M10 14.5c-1-4 2-7.5 6.5-8 0 4.5-2 8-6.5 8zM10 14.5l4-5',
 };
-const h2 = (t) => `<h2><svg class="arms" viewBox="0 0 24 24" aria-hidden="true"><path class="field" d="${FIELD}"/><path d="${ARMS[t]}"/></svg>${t}</h2>`;
+export const h2 = (t) => `<h2><svg class="arms" viewBox="0 0 24 24" aria-hidden="true"><path class="field" d="${FIELD}"/><path d="${ARMS[t]}"/></svg>${t}</h2>`;
 const CREST = `<svg class="crest" viewBox="-4 0 32 26" aria-hidden="true"><path class="blade" d="M-2 1l26 22M26 1L0 23M20.5 23.5l5-5M3.5 23.5l-5-5"/><path class="field" d="${FIELD}"/><path d="M12 5c1.5 2 1.5 3.5 0 6-1.5-2.5-1.5-4 0-6zM11.5 11.5C10 8 6.5 8 7 11c.3 1.5 2 1.5 2.200.3M12.5 11.5C14 8 17.5 8 17 11c-.3 1.5-2 1.5-2.200.3M9 13h6M12 13v4.5M12 13.5c-.5 1.5-1.5 2.5-2.5 3M12 13.5c.5 1.5 1.5 2.5 2.5 3"/></svg>`;
 let st = { id: null, set: 1, open: '' }; // the weapon set and the item that are shown
 

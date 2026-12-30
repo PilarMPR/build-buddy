@@ -264,7 +264,19 @@ Object.assign(act, {
     app.found.res = next;
     loot();
   },
-  unbag: (d) => change(() => app.B.bag.splice(+d.i, 1), 'Removed from your bag'),
+  // Opens something from the bag, to see everything about it
+  bagsee(d) {
+    const x = app.B.bag[+d.i];
+    app.shot = null;
+    app.found = { k: 'item', pasted: true, res: x.it, notes: [], bag: +d.i };
+    loot();
+    $('found')?.scrollIntoView({ block: 'start' });
+  },
+  unbag: (d) => {
+    // What is open may have moved up a place
+    if (app.found?.bag != null) app.found = null;
+    change(() => app.B.bag.splice(+d.i, 1), 'Removed from your bag');
+  },
   nope() {
     app.LAST = { k: 'hide' };
     next();
@@ -277,7 +289,7 @@ Object.assign(act, {
       if (o.bag != null) app.B.bag.splice(o.bag, 1);
       // You wear it now, so Craft goes on with it there
       if (o.bag != null && app.craft?.w === o.bag && x.op === 'gear') app.craft = { b: app.S.cur, s: x.s };
-      app.found = null;
+      if (!o.keep) app.found = null;
     };
     if (x.op === 'pick') return act.igear({ s: x.s, q: x.q });
     if (x.op === 'show') return act.ishow({ n: x.id });

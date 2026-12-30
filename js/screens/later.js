@@ -43,7 +43,7 @@ function work(id, make, end) {
     return true;
   }
 }
-const show = (id, draw) => (known.rows.get(id) ? draw(known.rows.get(id)) : '<p class="sub">I could not work this one out.</p>');
+const show = (id, draw, none) => (known.rows.get(id) ? draw(known.rows.get(id)) : (none ?? '<p class="sub">I could not work this one out.</p>'));
 function go() {
   timer = 0;
   const end = performance.now() + PART;
@@ -58,22 +58,24 @@ function go() {
     fresh();
     if (!known.rows.has(j.id) && !work(j.id, j.make, end)) break;
     jobs.shift();
-    el.outerHTML = show(j.id, j.draw);
+    el.outerHTML = show(j.id, j.draw, j.none);
   }
   if (jobs.length) timer = setTimeout(go);
 }
 // The answer as HTML now, or a line that is replaced when it is ready
-// "wait" is the text of that line, for places too small for a paragraph
-export function later(id, make, draw, wait) {
+// "wait" is the text of that line, for places too small for a paragraph. "none" is what to show when there is no answer
+export function later(id, make, draw, wait, none) {
   fresh();
-  if (known.rows.has(id)) return show(id, draw);
+  if (known.rows.has(id)) return show(id, draw, none);
   if (!until) {
     until = performance.now() + FIRST;
     queueMicrotask(() => (until = 0));
   }
-  if (performance.now() < until && work(id, make, until)) return show(id, draw);
-  jobs.push({ n: ++count, id, make, draw });
+  if (performance.now() < until && work(id, make, until)) return show(id, draw, none);
+  jobs.push({ n: ++count, id, make, draw, none });
   timer ||= setTimeout(go);
+  // A whole piece of the page can stand there while its numbers are worked out
+  if (wait?.startsWith('<')) return `<div data-job="${count}">${wait}</div>`;
   return wait ? `<span class="lab" data-job="${count}">${wait}</span>` : `<p class="sub" data-job="${count}">Working it out.</p>`;
 }
 // The answer right away, for the one item that is open

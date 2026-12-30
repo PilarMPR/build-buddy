@@ -4,9 +4,10 @@ import { cleanItem } from '../core/clean.js';
 import { esc, opts } from '../core/dom.js';
 import { Ideas } from '../engine/ideas.js';
 import { Loot } from '../engine/loot.js';
+import { Match } from '../engine/match.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
-import { atOnce } from './later.js';
+import { atOnce, later } from './later.js';
 
 const G = Rules.G;
 const R = Rules;
@@ -58,8 +59,8 @@ export const none = (k) =>
 export const RARITY = ['Normal', 'Magic', 'Rare'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : /x$/.test(w) ? 'es' : 's'}`;
 // An item with the side of every stat, in the same card as on the Gear screen
-// With edit, each stat can be taken off again
-export function card(it, edit) {
+// With edit, each stat can be taken off again. "does" says what a stat does for this build
+export function card(it, edit, does) {
   const x = R.item(it);
   if (it.k === 'u')
     return `<article class="slot card1"><p class="lab">Unique ${esc(x.type.toLowerCase())}</p><h3 class="u">${esc(x.name)}</h3><ul>${[...x.imp, ...x.lines].map((l) => `<li><span>${esc(R.mid(l))}</span></li>`).join('')}</ul></article>`;
@@ -70,7 +71,45 @@ export function card(it, edit) {
   const open = stats.some((m) => m.p === 2 && !/^fixed /.test(m.g));
   const nums = (it.a || []).map((v, i) => (v ? `${['Armour', 'Evasion', 'Energy Shield', 'Block'][i]} ${v}${i === 3 ? '%' : ''}` : '')).filter(Boolean);
   return `<article class="slot card1"><p class="lab">${esc([it.q == null ? x.type : `${RARITY[it.q]} ${x.type.toLowerCase()}`, it.b && x.base.n !== x.name && x.base.n, it.i && `item level ${it.i}`, it.c && 'corrupted'].filter(Boolean).join(', '))}</p><h3 class="${['', 'm', 'r'][it.q ?? 2]}">${esc(x.name)}</h3>${nums.length ? `<p class="lab">${nums.join(', ')}</p>` : ''}${d ? `<p class="dps">${Math.round(d * 10) / 10} damage per second</p>` : ''}
-<ul>${x.imp.map((l) => `<li><span>${esc(l)}</span><span class="lab">built in</span></li>`).join('')}${stats.map((m, i) => `<li><span>${esc(m.x)}</span><span class="lab">${side(m)}</span>${edit && !/^fixed /.test(m.g) ? `<button class="un" data-act="crdrop" data-i="${i}" aria-label="Remove ${esc(m.x)}">×</button>` : ''}</li>`).join('')}</ul>${it.c ? '<p class="lab">Nothing can be added, because it is corrupted</p>' : stats.length && !open && it.q != null ? `<p class="lab">${free[0] + free[1] ? `Room for ${[free[0] && plural(free[0], 'prefix'), free[1] && plural(free[1], 'suffix')].filter(Boolean).join(' and ')}` : 'No room for more stats'}</p>` : ''}</article>`;
+<ul>${x.imp.map((l) => `<li><span>${esc(l)}</span><span class="lab">built in</span></li>`).join('')}${stats.map((m, i) => `<li><span>${esc(m.x)}${does?.get(m.x) ? `<em>${esc(does.get(m.x))}</em>` : ''}</span><span class="lab">${side(m)}</span>${edit && !/^fixed /.test(m.g) ? `<button class="un" data-act="crdrop" data-i="${i}" aria-label="Remove ${esc(m.x)}">×</button>` : ''}</li>`).join('')}</ul>${it.c ? '<p class="lab">Nothing can be added, because it is corrupted</p>' : stats.length && !open && it.q != null ? `<p class="lab">${free[0] + free[1] ? `Room for ${[free[0] && plural(free[0], 'prefix'), free[1] && plural(free[1], 'suffix')].filter(Boolean).join(' and ')}` : 'No room for more stats'}</p>` : ''}</article>`;
+}
+// What it goes with in the build, and what to look for next
+function goes(it, bag) {
+  const x = R.item(it);
+  if (!Loot.uses(app.B, x.type)) return '';
+  const id = JSON.stringify(it);
+  const l = atOnce('goes ' + id, () => Match.combos(app.B, it));
+  const row = (o) => {
+    const j = o.do && app.ACTS.push({ do: o.do, keep: true }) - 1;
+    return `<div class="ir${o.do ? '' : ' one'}"><div><span class="tagb${o.miss ? ' off' : ''}">${o.miss || o.tag || 'Fits'}</span><b>${esc(o.name)}</b><small>${esc(o.d)}</small></div>${o.do ? `<button data-act="do" data-j="${j}">Add it</button>` : ''}</div>`;
+  };
+  const kind = x.type.toLowerCase();
+  return `<h3>What it goes with</h3>${l.map(row).join('') || '<p class="sub">None of its stats work together with something special in your build. It only counts for what it gives.</p>'}${later(
+    'next ' + id,
+    () => Match.nextSteps(app.B, it),
+    (n) =>
+      `<h3>What to look for next</h3><p class="sub">${n.here ? 'It still has room. These stats would help you most on it' : `The best stats for you on another ${esc(kind)}`}.</p>${wishes(n.l)}`,
+    '',
+    '',
+  )}`;
+}
+// Stats to hope for, with what each would do
+export const wishes = (l) => `<ul class="wish">${l.map((o) => `<li>${esc(o.x)}${o.e ? `<em>${esc(o.e)}</em>` : ''}</li>`).join('')}</ul>`;
+// Everything the app knows about one item: its stats, the answer, what it goes with and what to look for next
+function about(it, where, extra = '') {
+  const bag = where === 'found' ? undefined : where;
+  const slot = Loot.uses(app.B, R.item(it).type) && Loot.place(app.B, it)?.s;
+  const shown =
+    slot && it.k === 'r'
+      ? later(
+          'each ' + JSON.stringify(it),
+          () => Match.eachSteps(app.B, it, slot),
+          (does) => card(it, false, does),
+          card(it),
+          card(it),
+        )
+      : card(it);
+  return `<div class="about"><div>${shown}${it.k === 'r' ? askSide(it, where) : ''}${extra}</div><div>${ans(judged(it), bag) || none('item')}${goes(it, bag)}</div></div>`;
 }
 // Some stats can be a prefix or a suffix. Only the game shows which, so the player says it
 export function askSide(it, where) {
@@ -173,17 +212,32 @@ export const SHD = (t) => /Shield|Targe|Buckler/.test(t);
 // An item copied in the game. The text is read as soon as it is pasted
 const pasteBox = (f) =>
   `<div class="found" id="found"><h3>Paste an item from the game</h3><ol class="how3"><li><b>Copy it in the game</b><p class="sub">Point at the item and press Ctrl+Alt+C. The game must be in English.</p></li><li><label for="f-paste"><b>Paste it here</b></label><textarea id="f-paste" rows="4" maxlength="20000" spellcheck="false" autocomplete="off"></textarea>${f.err ? `<p class="err" role="alert">${esc(f.err)}</p>` : ''}<div class="row"><button class="go" data-act="paread">Read it</button><button data-act="shut">Close</button></div></li></ol></div>`;
-const again = '<button data-act="got" data-k="paste">Paste another</button><button data-act="shut">Close</button>';
+const AGAIN = { uni: 'Another unique item', rune: 'Another rune', paste: 'Paste another' };
+const again = (k = 'paste') => `<button data-act="got" data-k="${k}">${AGAIN[k]}</button><button data-act="shut">Close</button>`;
 function pasted(f) {
   const it = f.res;
   const own = it.k === 'r';
   const unsure = own && Stats.read(it).lost.length;
-  return `<div class="found" id="found"><h3>What to do with it</h3><div id="ans" role="status">${card(it)}${f.notes.map((n) => `<p class="sub">${esc(n)}</p>`).join('')}${own ? askSide(it, 'found') : ''}${
-    unsure ? `<p class="sub">I could not tell what every stat is. Copy the item with Ctrl+Alt+C, and the game says it.</p>` : ''
-  }${ans(judged(it)) || none('item')}</div><div class="row"><button data-act="bag">Keep it in my bag</button>${own && KINDS.includes(R.item(it).type) ? '<button data-act="pafix">Correct the numbers</button>' : ''}${again}</div></div>`;
+  const extra = `${f.notes.map((n) => `<p class="sub">${esc(n)}</p>`).join('')}${
+    unsure && f.bag == null ? `<p class="sub">I could not tell what every stat is. Copy the item with Ctrl+Alt+C, and the game says it.</p>` : ''
+  }`;
+  return `<div class="found" id="found"><h3 class="vh">What to do with it</h3><div id="ans" role="status">${about(it, f.bag ?? 'found', extra)}</div><div class="row">${
+    f.bag == null
+      ? `<button data-act="bag">Keep it in my bag</button>${own && KINDS.includes(R.item(it).type) ? '<button data-act="pafix">Correct the numbers</button>' : ''}${again(f.from)}`
+      : '<button data-act="shut">Close</button>'
+  }</div></div>`;
 }
 export function panel() {
   if (!app.found) return '';
+  // Something in the bag that is open here can change or go while it is open
+  if (app.found.bag != null) {
+    const x = app.B.bag[app.found.bag];
+    if (x?.k !== 'item' || R.item(x.it)?.name !== R.item(app.found.res)?.name) {
+      app.found = null;
+      return '';
+    }
+    app.found.res = x.it;
+  }
   const f = app.found,
     inp = (k, l) =>
       `<label class="lab">${l}<input type="text" inputmode="decimal" id="f-${k}" data-fk="${k}" value="${esc(f[k] ?? '')}" autocomplete="off"></label>`;
@@ -218,9 +272,9 @@ export function panel() {
                   .join('')
           }<label class="lab all">Other stats, one on each line<textarea id="f-more" data-fk="more" rows="3" maxlength="1500" placeholder="For example: 12% increased Rarity of Items found">${esc(f.more || '')}</textarea></label><label class="ck all"><input type="checkbox" id="f-c" data-fk="c"${f.c ? ' checked' : ''}><span>It is corrupted</span></label>`
         : ''
-    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${card(f.res)}${askSide(f.res, 'found')}${lost(f.res)}${ans(judged(f.res)) || none('item')}${f.res.q == null || !f.res.i ? '<p class="sub">Fill in the rarity and item level too, and I can say if it is worth crafting on.</p>' : ''}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
+    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${about(f.res, 'found', `${lost(f.res)}${f.res.q == null || !f.res.i ? '<p class="sub">Fill in the rarity and item level too, and I can say if it is worth crafting on.</p>' : ''}`)}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
   if (f.k === 'rune')
-    return `<div class="found" id="found"><h3>${esc(f.n)}</h3><div id="ans" role="status">${ans(solve(f)) || none('rune')}</div><div class="row"><button data-act="bag">Keep it in my bag</button>${again}</div></div>`;
+    return `<div class="found" id="found"><h3>${esc(f.n)}</h3><div id="ans" role="status">${ans(solve(f)) || none('rune')}</div><div class="row"><button data-act="bag">Keep it in my bag</button>${again(f.from && 'rune')}</div></div>`;
   const lv = f.k === 'support' ? [1, 2, 3, 4, 5] : Array.from({ length: f.k === 'spirit' ? 17 : 20 }, (_, i) => i + (f.k === 'spirit' ? 4 : 1)),
     a = solve(f);
   return `<div class="found" id="found"><h3>${f.k === 'support' ? 'Uncut Support Gem' : f.k === 'spirit' ? 'Uncut Spirit Gem' : 'Uncut Skill Gem'}</h3><p class="lab">Which level is on it?</p><div class="lvls">${lv.map((l) => `<button data-act="lv" data-l="${l}" aria-pressed="${l === f.l}">${l}</button>`).join('')}</div><div id="ans" role="status">${ans(a) || none(f.k)}</div><div class="row"><button data-act="bag">Keep it in my bag</button><button data-act="shut">Close</button></div></div>`;

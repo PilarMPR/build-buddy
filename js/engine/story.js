@@ -78,7 +78,7 @@ export const Story = {
     { l: 60, a: '5', t: 'Finish Act 5: Lumerius', d: 'Aim to be around level 60.', i: 's19' },
     { l: 63, a: '6', t: "Kill Oriana in Oriana's Dream", d: '2 passive points. Wait about 30 seconds for the book to drop.', i: 's20' },
     { l: 64, a: '6', t: 'Finish Act 6: the Beast', d: 'Then speak to Doryani for 2 more points.', i: 's21' },
-    { l: 65, a: 'Maps', t: 'Cap your three resistances before your first map', d: 'The Totals tab tells you how much you are missing.', i: 's22' },
+    { l: 65, a: 'Maps', t: 'Cap your three resistances before your first map', d: 'The Stats page tells you how much you are missing.', i: 's22' },
   ],
   rewards: [
     { i: 'b0', a: 1, w: 'Clearfell', t: 'Kill Beira of the Rotten Pack', g: '+10% cold resistance', e: { c: 10 } },

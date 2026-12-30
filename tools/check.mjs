@@ -533,6 +533,57 @@ await step('an item copied in the game is read on Loot', async () => {
   await click('#found [data-act="shut"]', 200);
   return ok && !(await run('window.hacked'));
 });
+await step('an item says what it goes with, and opens again from the bag', async () => {
+  const was = JSON.stringify(await saved('b'));
+  const ready = async () => {
+    for (let i = 0; i < 200 && (await run("!!document.querySelector('#v-loot [data-job]')")); i++) await wait(50);
+  };
+  await run(
+    "Promise.all([import('./js/core/change.js'),import('./js/core/cyclone.js'),import('./js/core/app.js')]).then(([c,x,{app}])=>c.change(()=>{app.B=Object.assign(x.cyclone(),{name:app.B.name})}))",
+  );
+  await view('loot', 300);
+  await click('.gets [data-k="uni"]', 200);
+  await type('#q', 'Apron of Emiran');
+  await click('#res [data-hit]', 400);
+  await ready();
+  const found = await text('#found');
+  if (!/What it goes with/.test(found) || !/Bloodied Blade/.test(found)) throw new Error('no combos: ' + found);
+  if ((await saved('b.bag.length')) !== 0) throw new Error('it went into the bag by itself');
+  if (shots) await b.shot(`${shots}/combos.png`, { captureBeyondViewport: true });
+  await click('#found [data-act="bag"]', 300);
+  if (await run("!!document.getElementById('found')")) throw new Error('it stayed open');
+  await click('[data-act="bagsee"]', 300);
+  await ready();
+  if (!/What it goes with/.test(await text('#found')) || (await run("!!document.querySelector('#found [data-act=bag]')")))
+    throw new Error('not open from the bag');
+  await click('[data-act="unbag"]', 300);
+  if (await run("!!document.getElementById('found')")) throw new Error('a removed item stayed open');
+  if ((await run("document.querySelectorAll('.hope .wish').length")) < 7) throw new Error('places without an answer');
+  await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);
+});
+await step('Stats and the header follow every change', async () => {
+  const was = JSON.stringify(await saved('b'));
+  await view('totals', 200);
+  if (await run("document.getElementById('last').checkVisibility()")) throw new Error('the header line is on Stats too');
+  const big = () => text('#tot .big dd');
+  await run(
+    "Promise.all([import('./js/core/change.js'),import('./js/core/app.js'),import('./js/core/cyclone.js')]).then(([c,{app},x])=>{c.change(()=>{app.B=Object.assign(x.cyclone(),{name:app.B.name})});window.n0=document.querySelector('#tot .big dd').innerText;c.change(()=>app.B.skills[0].sup.push('Brutality I'))})",
+  );
+  await wait(300);
+  if (!/Added Brutality I to Cyclone/.test(await text('#chg')) || !/\+[\d.]+% Cyclone damage/.test(await text('#chg')))
+    throw new Error('no summary: ' + (await text('#chg')));
+  if (!/\+\d/.test(await big())) throw new Error('no difference beside the number: ' + (await big()));
+  if (shots) await b.shot(`${shots}/stats.png`, { captureBeyondViewport: true });
+  await click('[data-act="since"][data-v="first"]', 200);
+  await click('[data-act="restart"]', 200);
+  await view('plan', 300);
+  if (!/Last change: \+[\d.]+% Cyclone damage/.test(await text('#last'))) throw new Error('not in the header: ' + (await text('#last')));
+  // The tree does not go through the same code, and must count too
+  await view('tree', 400);
+  await click('[data-act="tclear"]', 300);
+  if (!/less tough|damage/.test(await text('#last'))) throw new Error('the tree is not followed: ' + (await text('#last')));
+  await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);
+});
 await step('a pasted photo answer fills in the build', async () => {
   await view('loot');
   await click('[data-act="photo"]', 300);
@@ -713,6 +764,14 @@ await step('a build made to be slow leaves the page usable', async () => {
     for (let i = 0; i < 12; i++) {
       t = Date.now();
       await run('1');
+      worst = Math.max(worst, Date.now() - t);
+      await wait(60);
+    }
+  }
+  for (const v of ['loot', 'totals']) {
+    for (let i = 0; i < 12; i++) {
+      const t = Date.now();
+      await run(i ? '1' : `location.hash='${v}'`);
       worst = Math.max(worst, Date.now() - t);
       await wait(60);
     }
