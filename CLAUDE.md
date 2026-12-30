@@ -6,7 +6,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 ## Where things stand (2026-12-30)
 
-- Version 1.3.1 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
+- Version 1.4.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
 - All checks passed on the released files.
 - Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are live.** A security check in a fresh session came before the release, and what it found is fixed. Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
@@ -133,7 +133,7 @@ Players could find the app confusing. The aim was alternatives, character number
 Next steps, from comparing the app with Maxroll and Path of Building. Ask the owner before each one:
 
 1. **Import fixes.** Live in 1.3.1.
-2. **Overview:** the whole build on one page, also for shared links. Built on the `overview` branch, not online yet. Ask before publishing it.
+2. **Overview:** the whole build on one page, also for shared links. Live in 1.4.0.
 3. Paste an item copied from the game into Loot.
 4. Mana cost, then damage over time, then all skills together.
 5. The value of each passive on the tree, and the order they were taken in.
