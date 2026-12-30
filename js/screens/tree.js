@@ -25,6 +25,7 @@ export const tm = () => {
 };
 export function tree() {
   app.past = null; // any change shows the tree of today again
+  $('t-say').textContent = '';
   tm();
   treeTip();
   Tree.refresh(app.B, app.mode);
@@ -178,11 +179,13 @@ function past(n) {
   app.past = n;
   app.info = null;
   Tree.pick(null);
-  Tree.refresh(Passives.after(app.B, o, n), app.mode);
+  hideToast(); // its Undo would change the build
+  Tree.refresh(Passives.after(app.B, o, n), app.mode, true);
   Tree.setMark(x.ids);
   $('info').innerHTML =
     `<h3>${esc(nameOf(x.ids.at(-1)))}</h3><p class="c">${x.from === x.to ? 'Passive' : 'Passives'} ${range(x)} of ${o.all}${o.own ? '' : ', in the suggested order'}</p><p>${says(x) ? `Added <b>${says(x)}</b>.` : 'No change the app can measure.'}</p><div class="row"><button data-act="tstep" data-d="-1"${n > 1 ? '' : ' disabled'}>Back</button><button data-act="tstep" data-d="1"${n < o.l.length ? '' : ' disabled'}>Next</button><button data-act="ninfo">Close</button></div>`;
   $('info').hidden = false;
+  $('t-say').textContent = `${nameOf(x.ids.at(-1))}, ${range(x)} of ${o.all}. ${says(x) || 'No change the app can measure'}`;
   // On a phone the card covers the bottom of the map
   const wide = $('info').offsetWidth < $('map').offsetWidth * 0.8;
   Tree.fit(
@@ -196,7 +199,12 @@ Object.assign(act, {
     $('map').scrollIntoView({ block: 'center' });
     $('info').querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
   },
-  tstep: (d) => past(app.past + +d.d),
+  tstep(d) {
+    past(app.past + +d.d);
+    // The same button again, or the other one at either end
+    const l = [...$('info').querySelectorAll('[data-act="tstep"]:not(:disabled)')];
+    (l.find((x) => x.dataset.d === d.d) || l[0])?.focus({ preventScroll: true });
+  },
   tmark() {
     if (app.past) tree();
     act.ninfo(); // the card of one passive would cover them

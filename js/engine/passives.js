@@ -51,6 +51,8 @@ export const Passives = (() => {
   };
   // Could they have been taken one by one in this order? Path of Building saves them by number, so its codes have none
   function isOrder(b, ids, sub) {
+    // By number is no order, even when a small tree happens to connect that way
+    if (ids.length > 3 && ids.every((id, i) => !i || id > ids[i - 1])) return false;
     const got = new Set(R.rootsOf(b, sub));
     return ids.every((id) => (G.near.get(id) || []).some((x) => got.has(x)) && got.add(id));
   }

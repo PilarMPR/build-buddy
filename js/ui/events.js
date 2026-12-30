@@ -1,6 +1,6 @@
 // Listens for taps and typing, and sends them to the right place.
 import { act, app } from '../core/app.js';
-import { change, hideToast, start, undo } from '../core/change.js';
+import { change, hideToast, start, toast, undo } from '../core/change.js';
 import { LINK, clean, fromCode } from '../core/clean.js';
 import { cyclone } from '../core/cyclone.js';
 import { $, copy, esc, num } from '../core/dom.js';
@@ -21,6 +21,8 @@ import { all, strip, view } from './shell.js';
 
 const G = Rules.G;
 const R = Rules;
+// What the buttons on Tree can change. While the map shows an earlier moment, they only bring back today
+const CHANGES = ['node', 'tundo', 'tclear', 'do'];
 // A Path of Building code becomes a new build. The window then says what came in and what did not
 async function fromPob(typed) {
   $('cd-e').textContent = '';
@@ -80,6 +82,9 @@ export function listen() {
     if (d.new) {
       start(cyclone());
       location.hash = 'overview';
+    } else if (app.past && CHANGES.includes(d.act)) {
+      tree();
+      toast('This is your tree of today again. Press once more to change it');
     } else if (d.act) act[d.act](d, t);
     else if (d.pick) openPick(d.pick, d);
     else if (d.z) Tree.zoom(+d.z);
@@ -131,6 +136,7 @@ export function listen() {
   };
   let ft = 0;
   $('tq').oninput = () => {
+    if (app.past) tree(); // what is found is about the tree of today
     clearTimeout(ft);
     ft = setTimeout(find, 140);
   };

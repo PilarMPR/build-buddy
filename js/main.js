@@ -19,7 +19,7 @@ import { list } from './screens/look.js';
 import { home, listenHome, openBuild } from './screens/home.js';
 import { loot } from './screens/loot.js';
 import { editShot, fillShot, formOf, readAnswer } from './screens/photo.js';
-import { showInfo, toggle, tree } from './screens/tree.js';
+import { showInfo, toggle } from './screens/tree.js';
 import { Tree } from './screens/tree-map.js';
 import { notes } from './screens/more.js';
 import { drawTree } from './screens/overview.js';
@@ -93,14 +93,12 @@ async function boot() {
   $('wait').remove();
   for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon) + el.innerHTML;
   Tree.init($('cv'), {
-    // While the map shows an earlier moment, a tap goes back to today and changes nothing
-    toggle: (id) => (app.past ? tree() : toggle(id)),
+    toggle,
     select(id) {
-      if (app.past) tree();
       app.info = id;
       showInfo(id);
     },
-    hover: (id) => app.past || (id ? showInfo(id, true) : showInfo(app.info)),
+    hover: (id) => (id ? showInfo(id, true) : showInfo(app.info)),
   });
   listen();
   listenChat();

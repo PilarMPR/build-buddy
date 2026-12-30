@@ -87,6 +87,7 @@ Object.assign(act, {
   rmr: (d) => change(() => app.B.gear[d.s].r.splice(+d.i, 1)),
   rma: (d) => change(() => delete app.B.gear[d.s].an),
   home() {
+    if (app.past) tree();
     Tree.home();
   },
   tundo() {
@@ -120,8 +121,11 @@ Object.assign(act, {
   ninfo() {
     app.info = null;
     Tree.pick(null);
-    if (app.past) return tree();
-    showInfo(null);
+    const n = app.past;
+    if (!n) return showInfo(null);
+    tree();
+    // Back to the row in the order that was open
+    document.querySelector(`[data-act="tpast"][data-n="${n}"]`)?.focus({ preventScroll: true });
   },
   show: (d) => {
     if (app.past) tree();

@@ -42,6 +42,7 @@ export const Tree = (() => {
     sel = null,
     hov = null,
     raf = 0,
+    only = false,
     anim = 0;
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   const inMode = (n) => (mode === 'sub' ? n.a === Rules.ascOf(b) : !n.a);
@@ -67,8 +68,10 @@ export const Tree = (() => {
     t = ((((t + 3 * Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
     return (e.s = { p, q, c, a, t });
   };
-  function refresh(build, m = mode) {
+  // "look" shows a build that is not the open one. Then the map moves, but a tap does nothing, not even the second of a double one
+  function refresh(build, m = mode, look = false) {
     b = build;
+    only = look;
     const moved = m !== mode;
     mode = m;
     own = new Set(b.tree);
@@ -307,6 +310,7 @@ export const Tree = (() => {
     }
   }
   const setHover = (n) => {
+    if (only) return;
     const id = n?.i || null;
     if (id === hov) return;
     hov = id;
@@ -381,7 +385,7 @@ export const Tree = (() => {
     const up = (e) => {
       const was = ps.delete(e.pointerId);
       gap = 0;
-      if (!was || moved || ps.size || e.type !== 'pointerup') return;
+      if (!was || moved || ps.size || only || e.type !== 'pointerup') return;
       const touch = e.pointerType !== 'mouse',
         n = hit(...at(e), touch);
       sel = n?.i || null;

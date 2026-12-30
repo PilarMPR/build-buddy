@@ -607,7 +607,19 @@ await step('the tree says what passives give, and shows their order without chan
   if (shots) await b.shot(`${shots}/tree-order.png`);
   await click('[data-act="tstep"][data-d="1"]', 200);
   if (!/16 of 89/.test(await text('#info')) || (await run('document.activeElement.innerText')) !== 'Next') throw new Error('Next does not work');
-  // A tap on the map while it shows an earlier moment must change nothing
+  // Nothing on this page may change the build while the map shows an earlier moment
+  await run("import('./js/core/app.js').then(({app})=>{app.treeUndo.push({tree:[],opt:{}});document.getElementById('tundo').disabled=false})");
+  for (const s of ['#tundo', '[data-act="tclear"]']) {
+    await click(s, 150);
+    if (JSON.stringify(await saved('b.tree')) !== tree) throw new Error(s + ' changed the build');
+    await click('[data-act="tpast"][data-n="3"]', 200);
+  }
+  await run("import('./js/core/app.js').then(({app})=>app.treeUndo.pop())");
+  await click('[data-act="home"]', 100);
+  if (!(await run("document.getElementById('info').hidden"))) throw new Error('Show my build still shows the past');
+  await click('[data-tl="order"] .nx:nth-last-child(2) [data-act="tpast"]', 200);
+  await click('[data-act="tstep"][data-d="1"]', 200);
+  if ((await run('document.activeElement.innerText')) !== 'Back' || !/89/.test(await text('#t-say'))) throw new Error('the keyboard lost its place');
   await run(
     "import('./js/screens/tree-map.js').then(({Tree})=>import('./js/core/app.js').then(({app})=>{window.spot=Tree.screen(app.B.tree.find((i)=>i&&Tree.screen(i)[1]>150&&Tree.screen(i)[1]<300))}))",
   );
@@ -615,9 +627,12 @@ await step('the tree says what passives give, and shows their order without chan
   const at = JSON.parse(
     await run("(()=>{const r=document.getElementById('cv').getBoundingClientRect();return JSON.stringify([r.x+window.spot[0],r.y+window.spot[1]])})()"),
   );
-  for (const t of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type: t, x: at[0], y: at[1], button: 'left', clickCount: 1 });
+  for (const n of [1, 2])
+    for (const t of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type: t, x: at[0], y: at[1], button: 'left', clickCount: n });
   await wait(200);
   if (JSON.stringify(await saved('b.tree')) !== tree) throw new Error('looking at the order changed the build');
+  await click('#info [data-act="ninfo"]', 100);
+  if ((await run('document.activeElement.dataset.act')) !== 'tpast') throw new Error('Close lost the place');
   if (await run("import('./js/core/app.js').then(({app})=>app.past)")) throw new Error('still in the past');
   await click('[data-tl="order"] summary', 100);
   await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);

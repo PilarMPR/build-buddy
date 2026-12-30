@@ -672,7 +672,7 @@ test('what a passive gives, and the order, end at the build as it is', () => {
     for (const sub of [false, true]) {
       const o = run(Passives.orderSteps(x, sub));
       const ids = o.l.flatMap((z) => z.ids);
-      if (!sub) assert.equal(o.own, own);
+      assert.equal(o.own, own);
       assert.deepEqual([...ids].sort(), b.tree.filter((id) => !!G.node.get(id).a === sub).sort());
       if (own && !sub) assert.deepEqual(ids, mine);
       assert.ok(Math.abs(o.l.at(-1).now[0] - from.dmg) < 1e-6 && Math.abs(o.l.at(-1).now[1] - from.tough) < 1e-6);
