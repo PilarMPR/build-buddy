@@ -6,6 +6,7 @@ import { clean } from '../core/clean.js';
 import { $, esc } from '../core/dom.js';
 import { Dmg } from '../engine/damage-engine.js';
 import { Guard } from '../engine/defence-engine.js';
+import { Mana } from '../engine/mana.js';
 import { Plan } from '../engine/plan.js';
 import { Rules } from '../engine/rules.js';
 import { wantAttr } from './finds.js';
@@ -49,12 +50,13 @@ function effect(o) {
   return `<em${l.length && l.every(([p]) => p < 0) ? ' class="dn"' : ''}>${l.map(([p, t]) => `${sign(p)}% ${t}`).join(', ') || 'No change in the numbers'}</em>`;
 }
 const blind = (o) => (o.blind ? `<small>You would lose ${esc(o.blind)}. The numbers cannot show what that does, so compare it yourself.</small>` : '');
+const dry = (o) => (o.mana ? `<small class="err">Careful: ${esc(o.mana[0].toLowerCase() + o.mana.slice(1))}</small>` : '');
 const button = (o, text, go) =>
   `<button${go ? ' class="go"' : ''} data-act="ptry" data-j="${app.ACTS.push(o) - 1}"${o.bad.length ? ' disabled' : ''}>${text}</button>`;
 const option = (o, text = 'Try it') =>
   `<div class="nx"><div><b>${esc(o.how || o.t)}</b>${o.tag ? ` <span class="lab in">${esc(o.tag)}</span>` : ''}${effect(o)}${
     o.bad.length ? `<small class="err">You cannot use it yet. ${esc(o.bad[0])}</small>` : ''
-  }<small>${esc(o.d)}</small>${blind(o)}</div>${button(o, text)}</div>`;
+  }${dry(o)}<small>${esc(o.d)}</small>${blind(o)}</div>${button(o, text)}</div>`;
 
 const tried = () => JSON.stringify(st.ops);
 function choices(b, id) {
@@ -209,7 +211,16 @@ function bar(b, T) {
   };
   const bad = Plan.breaks(a, b);
   const n = st.ops.length;
-  return `<div id="p-bar"><div class="pnum">${m >= 0 ? one(`${b.skills[m].n} damage`, Plan.dps(b, m), Plan.dps(a, m0)) : ''}${Guard.ready() ? one('Hits you survive', Plan.tough(b), Plan.tough(a)) : ''}${one('Life', T.life, T0.life)}${one(
+  // How long mana lasts, and what it was before the tried changes
+  const time = (x) => (x.lasts === Infinity ? 'Always enough' : x.lasts > 300 ? 'Over 5 min' : `${Math.floor(x.lasts)}\u00a0s`);
+  const fuel = () => {
+    const x = Plan.mana(b, m);
+    const y = n && Plan.mana(a, m0);
+    if (!x || x.lasts === null) return '';
+    const other = y && y.lasts !== null && time(y) !== time(x);
+    return `<div><small>Mana lasts</small><b${Mana.soon(x) ? ' class="dn"' : ''}>${time(x)}</b>${other ? `<span class="${x.lasts > y.lasts ? 'up' : 'dn'}">was ${time(y).toLowerCase()}</span>` : ''}</div>`;
+  };
+  return `<div id="p-bar"><div class="pnum">${m >= 0 ? one(`${b.skills[m].n} damage`, Plan.dps(b, m), Plan.dps(a, m0)) : ''}${Guard.ready() ? one('Hits you survive', Plan.tough(b), Plan.tough(a)) : ''}${fuel()}${one('Life', T.life, T0.life)}${one(
     `${{ f: 'Fire', c: 'Cold', l: 'Lightning' }[low]} resistance`,
     T[low],
     T0[low],
@@ -221,13 +232,19 @@ function bar(b, T) {
 function buddy(b) {
   const attr = wantAttr(b);
   const no = b.no || [];
+  const m = Plan.main(b);
+  const left = Plan.mana(b, m);
+  const mine = left ? app.B.skills.findIndex((s) => s.n === left.n) : -1;
+  const low = Mana.soon(left)
+    ? `<p class="err"><b>${esc(b.skills[m].n)} uses mana too fast.</b> ${esc(Mana.say(left))} More mana, faster mana regeneration or a cheaper support helps.</p>${mine >= 0 ? `<div class="row"><button data-act="dk" data-i="${mine}">See where it goes</button></div>` : ''}`
+    : '';
   const hidden = no.length ? `<button data-act="pshow">Show the ${no.length === 1 ? 'one' : no.length} I hid</button>` : '';
-  return `<div class="pbox"><h2>Your buddy</h2>${later(
+  return `<div class="pbox"><h2>Your buddy</h2>${low}${later(
     `plan best ${attr} ${tried()}`,
     () => Plan.bestSteps(b, attr),
     ([o, ...rest]) =>
       o
-        ? `<div class="tip"><b>${esc(o.how)}</b>${effect(o)}<small>${esc(o.d)}</small>${blind(o)}</div><div class="row">${button(o, 'Try it', true)}${
+        ? `<div class="tip"><b>${esc(o.how)}</b>${effect(o)}${dry(o)}<small>${esc(o.d)}</small>${blind(o)}</div><div class="row">${button(o, 'Try it', true)}${
             rest.length ? `<button data-act="pother" aria-expanded="${st.others}">${st.others ? 'Fewer options' : 'Other options'}</button>` : ''
           }<button data-act="pno" data-v="${esc(o.t)}">Not for me</button>${hidden}</div>${st.others ? rest.map((z) => option(z)).join('') : ''}`
         : `<p class="sub">I have no better idea right now. Find some loot, or level up.</p>${hidden && `<div class="row">${hidden}</div>`}`,

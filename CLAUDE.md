@@ -135,7 +135,7 @@ Next steps, from comparing the app with Maxroll and Path of Building. Ask the ow
 1. **Import fixes.** Live in 1.3.1.
 2. **Overview:** the whole build on one page, also for shared links. Live in 1.4.0.
 3. **Paste an item copied from the game into Loot.** Live in 1.5.0.
-4. Mana cost, then damage over time, then all skills together.
+4. **Mana cost:** built on the `mana-cost` branch, not live yet. Then damage over time, then all skills together.
 5. The value of each passive on the tree, and the order they were taken in.
 6. Several versions of one build.
 
@@ -170,6 +170,17 @@ How pasting an item works:
 - English only. Unidentified items, cut gems and things you do not wear get a plain message.
 - Unique items count at their average roll, and runes in them are not counted.
 - The format was checked against the public samples of Exiled Exchange 2, not in the game itself. `tools/copied.mjs` has our own samples. If a real item fails, add the same shape there.
+
+How mana works:
+
+- `js/engine/mana.js` works it out, `js/screens/mana-view.js` draws the table under Numbers, Damage. Overview and Plan use the same answer. The steps and rounding follow `CalcOffence.lua` in Path of Building.
+- Checked with the real level 11 character: cost, mana used a second and mana back a second are the same as in Path of Building.
+- `SOON` is the 10 seconds of the warning. A change that causes it gets `o.mana`, which is a note and not a `bad`, so the player can still try it. The buddy ranks it lower.
+- Only the main skill is warned about. The time is for one skill used without a break, without flasks, leech or mana for kills.
+- `Dmg.calc()` gives `use`, how often you use a skill. `sp` is how often it hits, which is not the same for skills that charge up.
+- `lasts` is `null` when the app cannot time a skill: totems, crossbow reloads, triggers, and skills that do not hit.
+- Stats that only work now and then are listed under the table and not counted. A new kind of stat goes in `STATS`.
+- One difference on purpose: for skills you hold, attack speed also raises the cost. The game data says so, and Path of Building does not count it.
 
 How step 1 works:
 

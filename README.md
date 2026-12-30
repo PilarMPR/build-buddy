@@ -16,9 +16,9 @@ It runs in the browser on a phone or computer. There is no account, and once it 
 
 The menu has five places:
 
-- **Plan:** a table of your skills, gear and passives with what each part gives you, and a warning when two things do not work together. Switch any part, watch damage and toughness change, then keep it, undo it or save it as a new build. The buddy beside it suggests the next change and other options, and leaves out what you mark as "Not for me".
+- **Plan:** a table of your skills, gear and passives with what each part gives you, and a warning when two things do not work together. Switch any part, watch damage, toughness and how long your mana lasts change, then keep it, undo it or save it as a new build. The buddy beside it suggests the next change and other options, warns when your main skill would empty your mana in under 10 seconds, and leaves out what you mark as "Not for me".
   - **Overview:** the whole build on one page, with its damage, defences, attributes, skills, gear and passives. Builds and shared links open here.
-  - **Numbers:** damage, defence and totals, and a calculator you can change and save as an Excel file with working formulas.
+  - **Numbers:** damage, mana, defence and totals, and a calculator you can change and save as an Excel file with working formulas.
   - **Details:** the name, class and level, your notes, and sharing. If your game shows other attributes or Spirit than the app works out, type them here.
 - **Loot:** pick the gem, rune or item you just got and see its best use. Copy an item in the game with Ctrl+Alt+C and paste it, read it from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. Your bag and what to look for are here too.
   - **Craft:** open an item and see its free places, the next orb to use and its risk, and which stats would help your build most.
@@ -75,7 +75,7 @@ Then open http://127.0.0.1:8080.
 | `js/ui` | Tabs, search windows, explanations, questions, and what each button does |
 | `css` | `tokens.css` holds the colours of the parchment and dark themes, the fonts and the sizes. Then plain elements, shared parts, single screens and the front page |
 | `data` | The game data. See [docs/DATA.md](docs/DATA.md) |
-| `tools` | The local server, the checks and the data builder |
+| `tools` | The local server, the checks and the data builders |
 
 - **A new screen**: write a function that draws it, add it to `SCREENS` and `TABS` in `js/ui/shell.js`, and add its section to `index.html`.
 - **A new button**: give it `data-act="name"` and add `name` to `act`.

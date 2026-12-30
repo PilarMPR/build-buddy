@@ -184,6 +184,27 @@ await step('Overview shows the whole build and changes nothing', async () => {
   await click('#cd-x');
   return n > 0 && (await run("localStorage.getItem('build-buddy-1')")) === was;
 });
+await step('mana is on Overview, Plan and Damage, and running dry gives a warning', async () => {
+  const change = (f) => run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{${f}}))`);
+  const was = JSON.stringify(await saved('b'));
+  await view('overview');
+  if (!/mana lasts|run out of mana/.test(await text('.ofuel')) || !/mana (a second|each time)/.test(await text('.os .main')))
+    throw new Error('not on Overview');
+  await view('plan', 300);
+  if (!(await text('#p-bar')).toLowerCase().includes('mana lasts')) throw new Error('not on Plan');
+  if ((await text('.pbox')).includes('uses mana too fast')) throw new Error('a warning for nothing');
+  // Without gear and passives there is too little mana
+  await change('app.B.gear={w1m:app.B.gear.w1m};app.B.tree=[]');
+  await wait(300);
+  if (!(await text('.pbox')).includes('uses mana too fast')) throw new Error('no warning');
+  if (shots) await b.shot(`${shots}/plan-mana.png`);
+  await click('.pbox [data-act="dk"]', 400);
+  if ((await run('location.hash')) !== '#damage') throw new Error('the button does not lead to Damage');
+  const table = await text('#mana ~ .scrl');
+  if (!/Mana back a second/.test(table) || !/How long it lasts/.test(table) || /NaN|undefined|Infinity/.test(table)) throw new Error('the table is not right');
+  await click('#tu', 200);
+  await change('app.B=' + was);
+});
 await step('levelling up and the long lists work on Plan', async () => {
   const was = await saved('b.level');
   await view('plan', 500);

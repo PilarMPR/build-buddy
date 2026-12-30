@@ -26,6 +26,7 @@ const { Photo } = await import('../js/engine/photo.js');
 const { Loot } = await import('../js/engine/loot.js');
 const { Craft } = await import('../js/engine/craft.js');
 const { Plan } = await import('../js/engine/plan.js');
+const { Mana } = await import('../js/engine/mana.js');
 const { Buddy } = await import('../js/engine/answers.js');
 const { cleanItem } = await import('../js/core/clean.js');
 const { Pob } = await import('../js/engine/pob.js');
@@ -37,6 +38,7 @@ const { buildWorkbook } = await import('../js/calc/export.js');
 Rules.load(json('gems'), json('tree'), json('items'));
 Dmg.load(json('dmg'));
 Guard.load(json('def'));
+Mana.load(json('costs'));
 const G = Rules.G;
 const extras = json('extras');
 
@@ -893,6 +895,82 @@ test('a build made to be slow is cut to a size the app can handle', () => {
     assert.deepEqual(Plan.gives(c, x, -1, Plan.basis(c)), Plan.gives(c, x));
   assert.equal(fromCode('BUILD1:' + 'A'.repeat(5e5)), null);
   assert.ok(fromCode(toCode(cyclone())));
+});
+test('mana costs follow the steps of the game', () => {
+  const make = (skills, more = {}) =>
+    clean({
+      name: 'Mana',
+      cls: 'Duelist',
+      level: 40,
+      skills,
+      gear: { w1m: { k: 'r', n: 'Two Hand Sword|' + G.bases.find((x) => x.t === 'Two Hand Sword').n, m: [], r: [] } },
+      ...more,
+    });
+  const one = (sup, l = 4, n = 'Bloodied Blade', more) => Mana.calc(make([{ n, l, w: 0, q: 1, sup }], more), 0);
+  const wear = (...x) => ({
+    gear: { ...make([]).gear, amulet: { k: 'r', n: 'Amulet|' + G.bases.find((z) => z.t === 'Amulet').n, m: x.map((l) => ({ x: l, p: 0, g: l })), r: [] } },
+  });
+  // Worked out by hand: level 4 costs 14, and each support makes it 20% more or 30% less
+  assert.equal(one([]).cost, 14);
+  assert.equal(one(['Brutality I']).cost, 16); // 16.8, rounded down
+  assert.equal(one(['Rage I', 'Brutality I']).cost, one(['Brutality I', 'Rage I']).cost);
+  assert.equal(one(['Efficiency I']).cost, 10); // 9.8, rounded up
+  assert.equal(one(['Lifetap']).cost, 0);
+  assert.equal(one([], 4, 'Bloodied Blade', wear('25% increased Mana Cost Efficiency')).cost, 11); // 14 ÷ 1.25 = 11.2
+  assert.equal(one([], 4, 'Bloodied Blade', wear('25% increased Mana Cost Efficiency of Spells')).cost, 14);
+  assert.equal(one([], 4, 'Bloodied Blade', wear('50% of Skill Mana Costs Converted to Life Costs')).cost, 7);
+  // 4% of all mana comes back each second, and increases add up
+  const plain = one([]);
+  close(plain.back, Math.round(plain.mana * 0.4) / 10, 'mana back');
+  const fast = one([], 4, 'Bloodied Blade', wear('50% increased Mana Regeneration Rate', '30% increased Mana Regeneration Rate'));
+  const own = one([], 4, 'Bloodied Blade', wear()); // the amulet may have a stat of its own
+  close(fast.rate, own.rate + 0.8, 'faster mana back');
+  close(fast.back, Math.round(fast.mana * 0.04 * fast.rate * 10) / 10, 'faster mana back');
+  close(plain.lasts, plain.mana / (plain.cost * plain.use - plain.back), 'how long it lasts');
+  // Lines that only work now and then are told, not counted
+  const now = one([], 4, 'Bloodied Blade', wear('40% increased Mana Regeneration Rate while stationary'));
+  assert.equal(now.back, own.back);
+  assert.equal(now.un.length, 1);
+  // A skill you hold costs by the second. A basic attack is free
+  const held = one([], 10, 'Cyclone');
+  assert.ok(held.holds > 0 && !held.cost && held.per === held.holds);
+  assert.equal(one([], 4, 'Sword Slash').lasts, Infinity);
+  // Archmage makes other spells cost more, and leaves attacks alone
+  const mage = (n) =>
+    Mana.calc(
+      make([
+        { n, l: 4, w: 0, q: 1, sup: [] },
+        { n: 'Archmage', l: 14, w: 0, q: 1, sup: [] },
+      ]),
+      0,
+    );
+  assert.ok(mage('Spark').cost > one([], 4, 'Spark').cost);
+  assert.equal(mage('Bloodied Blade').cost, 14);
+});
+test('mana answers never break, and a warning only comes for a change that causes it', () => {
+  let n = 0;
+  for (const b of builds.slice(0, 80))
+    b.skills.forEach((s, i) => {
+      const x = Mana.calc(b, i);
+      if (!x) return;
+      n++;
+      for (const k of ['cost', 'holds', 'back', 'mana']) assert.ok(Number.isFinite(x[k]) && x[k] >= 0, `${s.n} ${k} ${x[k]}`);
+      assert.ok(x.lasts === null || x.lasts >= 0, s.n);
+      assert.doesNotMatch(Mana.say(x) + Mana.price(x), /NaN|undefined|null|Infinity/);
+    });
+  assert.ok(n > 100, String(n));
+  const at = (lasts) => ({ lasts });
+  assert.ok(Mana.worse(at(20), at(8)) && Mana.worse(at(Infinity), at(3)) && Mana.worse(at(8), at(6)));
+  assert.ok(!Mana.worse(at(8), at(8)) && !Mana.worse(at(6), at(8)) && !Mana.worse(at(30), at(12)) && !Mana.worse(at(8), at(null)));
+  for (const k of ['constructor', '__proto__']) assert.equal(Mana.calc({ ...cyclone(), skills: [{ n: k, l: 1, sup: [k] }] }, 0), null);
+  // The buddy says it before you try it
+  const b = clean({ ...cyclone(), tree: [], gear: { w1m: cyclone().gear.w1m } });
+  const m = Plan.main(b);
+  const was = Mana.calc(b, m);
+  const l = Plan.options(b, `sup:${m}:0`);
+  for (const o of l) assert.equal(!!o.mana, Mana.worse(was, Mana.calc(Plan.apply(b, o.do), m)), o.t);
+  assert.ok(l.some((o) => o.mana) && l.some((o) => !o.mana));
+  return `${n} skills`;
 });
 test('extra data is complete', () => {
   for (const k of ['corrupted', 'flask', 'charm', 'essences', 'emotions', 'monsters', 'minions', 'areas']) assert.ok(extras[k].length, k);

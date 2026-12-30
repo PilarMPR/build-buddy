@@ -7,6 +7,7 @@ import { KEY, load, persist, sync } from './core/store.js';
 import { Rules } from './engine/rules.js';
 import { Dmg } from './engine/damage-engine.js';
 import { Guard } from './engine/defence-engine.js';
+import { Mana } from './engine/mana.js';
 import { Photo } from './engine/photo.js';
 import { Words } from './engine/words.js';
 import { icon } from './ui/icons.js';
@@ -139,7 +140,12 @@ async function boot() {
       .then(use)
       .catch(() => (app[fail] = true))
       .then(refresh);
-  await Promise.all([later('dmg', Dmg.load, 'dFail'), later('def', Guard.load, 'gFail'), later('extras', (x) => (app.X = x), 'xFail')]);
+  await Promise.all([
+    later('dmg', Dmg.load, 'dFail'),
+    later('def', Guard.load, 'gFail'),
+    later('costs', Mana.load, 'mFail'),
+    later('extras', (x) => (app.X = x), 'xFail'),
+  ]);
   if ('serviceWorker' in navigator && location.protocol === 'https:') offline();
 }
 function offline() {

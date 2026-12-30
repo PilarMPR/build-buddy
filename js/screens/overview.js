@@ -3,6 +3,7 @@ import { act, app } from '../core/app.js';
 import { $, esc } from '../core/dom.js';
 import { Dmg } from '../engine/damage-engine.js';
 import { Guard } from '../engine/defence-engine.js';
+import { Mana } from '../engine/mana.js';
 import { Rules } from '../engine/rules.js';
 import { Damage } from './damage-view.js';
 import { card } from './finds.js';
@@ -42,8 +43,9 @@ function damage(b, m) {
   if (!Dmg.ready()) return `<p class="sub">${app.dFail ? 'The damage numbers did not load.' : 'Loading the damage numbers.'}</p>`;
   const r = m >= 0 ? Dmg.calc(b, m, 0, { quiet: 1 }) : null;
   if (!r || r.bad) return '<p class="sub">I cannot work out damage for these skills yet. Some need a weapon first.</p>';
-  return `<dl class="on">${num(`${esc(b.skills[m].n)}, damage per second`, f(r.dps), { big: true })}${num('Average hit', f(r.avg))}${num('Hits a second', f(r.sp))}${num('Chance to hit', f(r.hc) + '%')}${num('Critical hits', f(r.cc) + '%')}</dl>`;
+  return `<dl class="on">${num(`${esc(b.skills[m].n)}, damage per second`, f(r.dps), { big: true })}${num('Average hit', f(r.avg))}${num('Hits a second', f(r.sp))}${num('Chance to hit', f(r.hc) + '%')}${num('Critical hits', f(r.cc) + '%')}</dl>${fuel(Mana.ready() ? Mana.calc(b, m, r) : null)}`;
 }
+const fuel = (x) => (Mana.say(x) ? `<p class="ofuel${Mana.soon(x) ? ' low' : ''}">${esc(Mana.say(x))}</p>` : '');
 function alive(b, T) {
   const d = Guard.ready() ? Guard.calc(b) : null;
   const some = (name, v) => (v ? num(name, f(v)) : '');
@@ -68,14 +70,17 @@ function character(T, P) {
 }
 function skills(b, m) {
   if (!b.skills.length) return '<p class="sub">No skills yet.</p>';
-  const l = b.skills.map((s, i) => ({ s, main: i === m, r: Dmg.ready() ? Dmg.calc(b, i, 0, { quiet: 1 }) : null }));
+  const l = b.skills.map((s, i) => {
+    const r = Dmg.ready() ? Dmg.calc(b, i, 0, { quiet: 1 }) : null;
+    return { s, main: i === m, r, cost: Mana.ready() ? Mana.calc(b, i, r) : null };
+  });
   return `<ul class="os">${l
     .sort((p, q) => q.main - p.main)
     .map(
-      ({ s, main, r }) =>
+      ({ s, main, r, cost }) =>
         `<li${main ? ' class="main"' : ''}><b>${esc(s.n)}</b>${main ? ' <span class="tagb">Main skill</span>' : ''}<small>Level ${s.l}${s.w ? `, weapon set ${s.w}` : ''}${
           r && !r.bad && r.dps ? `, ${f(r.dps)} damage per second` : ''
-        }</small>${s.sup.length ? esc(s.sup.join(', ')) : '<small>No supports yet</small>'}</li>`,
+        }${cost ? `<br>${esc(Mana.price(cost))}` : ''}</small>${s.sup.length ? esc(s.sup.join(', ')) : '<small>No supports yet</small>'}</li>`,
     )
     .join('')}</ul>`;
 }

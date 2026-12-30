@@ -4,6 +4,7 @@ import { Dmg } from './damage-engine.js';
 import { Guard } from './defence-engine.js';
 import { Ideas } from './ideas.js';
 import { Loot } from './loot.js';
+import { Mana } from './mana.js';
 import { Rules } from './rules.js';
 import { Damage } from '../screens/damage-view.js';
 import { Defence } from '../screens/defence-view.js';
@@ -63,10 +64,10 @@ export const Plan = (() => {
     return c;
   }
 
-  const dps = (b, i) => {
-    const r = b.skills[i] && Dmg.ready() ? Dmg.calc(b, i, 0, { quiet: 1, smooth: 1 }) : null;
-    return r && !r.bad ? r.dps || 0 : 0;
-  };
+  const result = (b, i) => (b.skills[i] && Dmg.ready() ? Dmg.calc(b, i, 0, { quiet: 1, smooth: 1 }) : null);
+  const damageOf = (r) => (r && !r.bad ? r.dps || 0 : 0);
+  const dps = (b, i) => damageOf(result(b, i));
+  const mana = (b, i, r) => (Mana.ready() && b.skills[i] ? Mana.calc(b, i, r) : null);
   const tough = (b) => (Guard.ready() ? Defence.hits(Guard.calc(b, { quiet: 1 })) : 0);
   const main = (b) => (Dmg.ready() ? Damage.main(b) : -1);
   const pct = (a, z) => (z ? (a / z - 1) * 100 : 0);
@@ -96,14 +97,20 @@ export const Plan = (() => {
 
   // Everything a list of options is compared with
   function start(b, at) {
-    const i = at >= 0 && dps(b, at) ? at : main(b);
-    return { b, at: i, dmg: dps(b, i), tough: tough(b), was: state(b) };
+    const m = main(b);
+    const i = at >= 0 && dps(b, at) ? at : m;
+    const r = result(b, i);
+    return { b, at: i, dmg: damageOf(r), tough: tough(b), was: state(b), main: i === m, mana: mana(b, i, r) };
   }
   const worth = (o) => (o.dmg || 0) / 4 + (o.tough || 0) / 3;
   function option(from, x, about) {
     const c = apply(from.b, x);
     if (!c) return null;
-    const o = { ...about, do: x, dmg: from.at < 0 ? 0 : pct(dps(c, from.at), from.dmg), tough: pct(tough(c), from.tough), bad: breaks(from.was, c) };
+    const r = result(c, from.at);
+    const o = { ...about, do: x, dmg: from.at < 0 ? 0 : pct(damageOf(r), from.dmg), tough: pct(tough(c), from.tough), bad: breaks(from.was, c) };
+    // Running dry is no reason to forbid a change, but the player should know before trying it
+    const left = from.main ? mana(c, from.at, r) : null;
+    if (Mana.worse(from.mana, left)) o.mana = Mana.say(left);
     o.s = worth(o);
     return o;
   }
@@ -265,7 +272,7 @@ export const Plan = (() => {
   const known = new Map();
   function* remember(b, id, make) {
     const { notes, name, at, no, ...z } = b;
-    const key = `${id} ${Dmg.ready()} ${Guard.ready()} ${JSON.stringify(z)}`;
+    const key = `${id} ${Dmg.ready()} ${Guard.ready()} ${Mana.ready()} ${JSON.stringify(z)}`;
     if (!known.has(key)) {
       const v = yield* make();
       if (known.size > 80) known.clear();
@@ -342,7 +349,7 @@ export const Plan = (() => {
       // A unique item is a rare find with its own drawbacks, so those are only in the list you open yourself
       const o = l.find((z) => !z.bad.length && !no.has(z.t) && !z.unique);
       if (!o) continue;
-      const s = o.s * (blind ? 0.4 : 1) * (k === 'sup' && +i !== m ? 0.5 : 1) * (o.tag === 'example' ? 0.1 : 1); // what you still have to find comes later
+      const s = o.s * (blind ? 0.4 : 1) * (o.mana ? 0.5 : 1) * (k === 'sup' && +i !== m ? 0.5 : 1) * (o.tag === 'example' ? 0.1 : 1); // what you still have to find comes later
       if (s < 0.3) continue;
       const how =
         k === 'sup'
@@ -382,6 +389,7 @@ export const Plan = (() => {
     slots,
     dps,
     tough,
+    mana,
     main,
     breaks: (a, b) => breaks(state(a), b),
     SMALL,

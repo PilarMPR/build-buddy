@@ -888,6 +888,7 @@ export const Dmg = (() => {
       avg,
       hit: mean('hit'),
       sp: hs,
+      use: sp, // how often you use it, which is not always how often it hits
       cc: mean('cc'),
       mu: mean('mu'),
       hc: mean('hc'),

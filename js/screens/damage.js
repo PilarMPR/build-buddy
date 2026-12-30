@@ -4,6 +4,7 @@ import { change } from '../core/change.js';
 import { Dmg } from '../engine/damage-engine.js';
 import { Damage } from './damage-view.js';
 import { Defence } from './defence-view.js';
+import { manaTable } from './mana-view.js';
 import { view } from '../ui/shell.js';
 import { $ } from '../core/dom.js';
 
@@ -24,7 +25,7 @@ export function defence() {
 export function damage() {
   const open = [...document.querySelectorAll('#v-damage details')].map((x) => x.open),
     x = document.querySelector('#v-damage .scrl')?.scrollLeft;
-  $('v-damage').innerHTML = Damage.render(app.B, { failed: app.dFail, test: '95 of every 100' });
+  $('v-damage').innerHTML = Damage.render(app.B, { failed: app.dFail, test: '95 of every 100' }) + manaTable(app.B, Damage.pick(app.B), app.mFail);
   document.querySelectorAll('#v-damage details').forEach((d, i) => (d.open = !!open[i]));
   const table = document.querySelector('#v-damage .scrl');
   if (table && x) table.scrollLeft = x;

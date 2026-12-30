@@ -12,6 +12,7 @@ One thing is written by hand: what the crafting orbs, essences and omens do, in 
 | `dmg.json`, `def.json` | What the damage and defence engines need |
 | `words.json` | Explanations of game words |
 | `extras.json` | Corrupted, flask and charm stats, essences, liquid emotions, monsters, minions, areas, and monster numbers for each level |
+| `costs.json` | What each skill costs to use at every gem level, and which supports change that |
 
 The first six were carried over from the first version of Build buddy. There is no script for them here, so a new game patch means rebuilding them by hand.
 
@@ -28,6 +29,12 @@ node tools/stamp.mjs
 ```
 
 The builder reads the files as text and never runs them. The commit used is kept in `extras.json` under `source`.
+
+## Rebuild costs.json
+
+Put `act_dex`, `act_int`, `act_str`, `sup_dex`, `sup_int`, `sup_str` and `other`, all ending in `.lua`, from `src/Data/Skills` in one folder. Then run `node tools/build-costs.mjs <that folder> <commit id>`, the checks and the stamp. Do this after `gems.json` is up to date, because only its gems are kept.
+
+In the file, `m` is mana for each use and `s` is mana a minute while you hold the skill, as one number or one for each gem level. The letters in `k` and the other short names are explained in the script.
 
 ## What to know
 

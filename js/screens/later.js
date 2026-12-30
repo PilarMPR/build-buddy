@@ -3,6 +3,7 @@
 import { app } from '../core/app.js';
 import { Dmg } from '../engine/damage-engine.js';
 import { Guard } from '../engine/defence-engine.js';
+import { Mana } from '../engine/mana.js';
 
 const FIRST = 40; // milliseconds a screen may spend on answers before it is shown
 const PART = 12; // and in one go after that
@@ -16,7 +17,7 @@ let until = 0;
 // Any change to the build can change every answer
 function fresh() {
   const { bag, notes, name, at, ...b } = app.B;
-  const key = JSON.stringify([b, Dmg.ready(), Guard.ready()]);
+  const key = JSON.stringify([b, Dmg.ready(), Guard.ready(), Mana.ready()]);
   if (key === known.key) return;
   known = { key, rows: new Map() };
   part = null;

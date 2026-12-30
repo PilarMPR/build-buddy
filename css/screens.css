@@ -781,6 +781,9 @@
   margin: 0;
   color: var(--warn);
 }
+.pbox .err + .row {
+  margin-bottom: 18px;
+}
 .plan th small {
   font-weight: 400;
 }
