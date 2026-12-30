@@ -2,6 +2,7 @@
 // With Alt the text also says which stats are prefixes and which are suffixes, so nothing has to be asked.
 import { Rules } from './rules.js';
 import { Stats } from './stats.js';
+import { Things } from './things.js';
 
 export const Paste = (() => {
   const R = Rules;
@@ -148,6 +149,8 @@ export const Paste = (() => {
     if (rune) return { k: 'rune', n: rune.n };
     if (rarity === 'gem') return err(`${names[0]} is a finished gem. Add it to your skills on Plan to see what it does.`);
     const type = typeOf(cls);
+    const find = type ? '' : cls === 'Waystones' ? 'Waystone' : names.map(Things.named).find(Boolean);
+    if (find) return { k: 'find', n: find };
     if (!type || !['normal', 'magic', 'rare', 'unique'].includes(rarity)) return err(`${names[0]} is not something you wear, so I have no answer for it.`);
     const states = rows.filter((l) => STATE.test(l));
     if (states.some((l) => l.startsWith('Unidentified'))) return err('This item is not identified yet. Identify it, then copy it again.');
@@ -171,6 +174,9 @@ export const Paste = (() => {
       if (m) info[m[1]] = m[2];
     }
     const b0 = base || same[0];
+    // Runes of the same kind share one line, so with runes in it the number of empty sockets is not certain
+    const sockets = (info.Sockets || '').split(/\s+/).filter(Boolean).length;
+    const filled = list.some((b) => b.fixed) || /\(rune\)$/m.test(t);
     const it = {
       k: 'r',
       n: `${b0.t}|${b0.n}`,
@@ -184,6 +190,9 @@ export const Paste = (() => {
     if (base) it.b = 1;
     else notes.push(`I do not know the item type ${names[two ? 1 : 0]} yet, so some stats may need a check.`);
     it.i = Math.min(100, Math.max(1, Math.round(num(sections[lvl].find((l) => /^Item Level: /.test(l)).slice(12)))));
+    if (b0.w || b0.a) it.y = Math.min(50, num((info.Quality || '').replace('+', '')));
+    if (b0.k && !sockets) it.o = 0;
+    else if (b0.k && !filled) it.o = 1;
     if (states.some((l) => /Corrupted$/.test(l))) it.c = 1;
     const final = states.find((l) => FINAL[l]);
     if (final) {

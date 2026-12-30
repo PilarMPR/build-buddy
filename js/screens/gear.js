@@ -42,9 +42,9 @@ ${
           )
           .join(', '),
       )} before stats</p>`
-    : it.a?.some(Boolean)
+    : x.a?.some(Boolean)
       ? `<p class="lab">${['Armour', 'Evasion', 'Energy Shield', 'Block']
-          .map((k, i) => (it.a[i] ? `${k} ${it.a[i]}${i === 3 ? '%' : ''}` : ''))
+          .map((k, i) => (x.a[i] ? `${k} ${x.a[i]}${i === 3 ? '%' : ''}` : ''))
           .filter(Boolean)
           .join(', ')}</p>`
       : ''

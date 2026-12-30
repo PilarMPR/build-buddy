@@ -130,7 +130,7 @@ export const Buddy = (() => {
       b.bag.map((x) =>
         x.k === 'item'
           ? R.item(x.it)?.name
-          : x.k === 'rune'
+          : x.k === 'rune' || x.k === 'find'
             ? x.n
             : `Uncut ${x.k === 'skill' ? 'Skill' : x.k === 'support' ? 'Support' : 'Spirit'} Gem, level ${x.l}`,
       ),

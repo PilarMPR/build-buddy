@@ -245,21 +245,29 @@ export const Dmg = (() => {
   function weapon(it) {
     const x = R.item(it);
     if (!x?.base?.w || !FLAG[x.type]) return null;
-    if (it.w)
+    if (x.w)
       return {
         type: x.type,
         name: x.name,
-        Physical: [it.w[0], it.w[1]],
-        Fire: it.w[3] ? [it.w[2], it.w[3]] : [0, 0],
-        rate: it.w[4],
-        crit: it.w[5] || x.base.w[2],
-        rest: [],
-        any: !!it.w[3],
+        Physical: [x.w[0], x.w[1]],
+        Fire: x.w[3] ? [x.w[2], x.w[3]] : [0, 0],
+        rate: x.w[4],
+        crit: x.w[5] || x.base.w[2],
+        rest: x.lines.map((l) => R.mid(l)).filter((l) => !R.local(l, x.base)),
+        any: !!x.w[3],
       };
     if (x.own && x.shown) {
       const W = x.base.w,
         k = x.shown / W[3] / ((W[0] + W[1]) / 2 || 1);
-      return { type: x.type, name: x.name, Physical: [rnd(W[0] * k, 1), rnd(W[1] * k, 1)], rate: W[3], crit: W[2], rest: [], guess: true };
+      return {
+        type: x.type,
+        name: x.name,
+        Physical: [rnd(W[0] * k, 1), rnd(W[1] * k, 1)],
+        rate: W[3],
+        crit: W[2],
+        rest: x.lines.map((l) => R.mid(l)).filter((l) => !R.local(l, x.base)),
+        guess: true,
+      };
     }
     const W = x.base.w,
       a = {},
@@ -286,7 +294,7 @@ export const Dmg = (() => {
       else rest.push(l);
     }
     if (!W[1] && !x.base.we) return x.own ? null : { type: x.type, name: x.name, rate: W[3] || 1, crit: W[2], rest, ...a, none: true };
-    a.Physical = a.Physical.map((v) => rnd(v * (1 + inc / 100)));
+    a.Physical = a.Physical.map((v) => rnd(v * (1 + inc / 100) * (1 + x.y / 100)));
     return { type: x.type, name: x.name, ...a, rate: rnd(W[3] * (1 + as / 100), 2), crit: rnd((W[2] + cr) * (1 + ci / 100), 2), rest };
   }
   const FOE = { n: { t: 'Normal monster', r: 0 }, b: { t: 'Boss', r: 30 }, p: { t: 'Pinnacle boss', r: 50 } };

@@ -584,6 +584,46 @@ await step('Stats and the header follow every change', async () => {
   if (!/less tough|damage/.test(await text('#last'))) throw new Error('the tree is not followed: ' + (await text('#last')));
   await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);
 });
+await step('an orb or other find says where to use it', async () => {
+  const was = JSON.stringify(await saved('b'));
+  const ready = async () => {
+    for (let i = 0; i < 200 && (await run("!!document.querySelector('#v-loot [data-job]')")); i++) await wait(50);
+  };
+  const find = async (group, name) => {
+    await click(`.gets [data-g="${group}"]`, 200);
+    await type('#q', name);
+    if (!(await text('#res [data-hit]')).startsWith(name)) throw new Error(`${name} is not the first result`);
+    await click('#res [data-hit]', 300);
+    await ready();
+  };
+  await run(
+    "Promise.all([import('./js/core/change.js'),import('./js/core/cyclone.js'),import('./js/core/app.js')]).then(([c,x,{app}])=>c.change(()=>{app.B=Object.assign(x.cyclone(),{name:app.B.name})}))",
+  );
+  await view('loot', 300);
+  await find('orb', "Artificer's Orb");
+  if (await run("!!document.querySelector('#ans [data-act=do]')")) throw new Error('an answer before the question');
+  await click('[data-act="sock"][data-o="0"]', 300);
+  await ready();
+  if (!/Rune in it/.test(await text('#ans'))) throw new Error('no rune: ' + (await text('#ans')));
+  if (shots) await b.shot(`${shots}/orb.png`, { captureBeyondViewport: true });
+  await click('#ans [data-act="do"]', 300);
+  if ((await saved('b.gear.w1m.o')) !== 1) throw new Error('the socket was not saved');
+  await find('orb', "Blacksmith's Whetstone");
+  await type('#ans [data-ql]', '20', 'change', 400);
+  if ((await saved('b.gear.w1m.y')) !== 20) throw new Error('the quality was not saved');
+  await find('drop', 'Liquid Paranoia');
+  await click('#found [data-act="bag"]', 300);
+  await ready();
+  if ((await saved('b.bag[0].n')) !== 'Liquid Paranoia' || !/Liquid Paranoia/.test(await text('.bag'))) throw new Error('not in the bag');
+  await click('[data-act="bagsee"]', 300);
+  await ready();
+  if (!/What it does/.test(await text('#found'))) throw new Error('not open from the bag');
+  await click('[data-act="unbag"]', 300);
+  await find('omen', 'Omen of Whittling');
+  await find('other', 'Waystone');
+  await click('#found [data-act="shut"]', 200);
+  await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);
+});
 await step('a pasted photo answer fills in the build', async () => {
   await view('loot');
   await click('[data-act="photo"]', 300);

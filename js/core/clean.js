@@ -7,7 +7,7 @@ const G = Rules.G;
 const R = Rules;
 export const BAG_MAX = 60;
 const CODE_MAX = 4e5; // characters in a code or link. A full build with a full bag stays far below
-export const BAG = ['skill', 'support', 'spirit', 'rune', 'item'];
+export const BAG = ['skill', 'support', 'spirit', 'rune', 'item', 'find'];
 export function cleanItem(it) {
   const str = (v, n) => String(v ?? '').slice(0, n);
   if (!it || !it.n || (it.k === 'u' ? !G.uni.has(it.n) : !G.base.has(it.n))) return null;
@@ -24,6 +24,8 @@ export function cleanItem(it) {
     if (it.c) c.c = 1; // corrupted, so nothing can be added
     if (it.b) c.b = 1; // the item type is known, not a guess
   }
+  if (it.y != null) c.y = num(it.y, 0, 50, 0); // quality. Missing when the player has not said it
+  if ([0, 1, 2].includes(it.o)) c.o = it.o; // sockets: 0 none empty, 1 one is empty, 2 full and no more can be added
   if (it.t) c.t = str(it.t, 60);
   if (+it.d > 0) c.d = Math.min(+it.d, 1e5);
   if (Array.isArray(it.w) && it.w.length === 6 && it.w.every((x) => Number.isFinite(+x) && +x >= 0) && +it.w[4] > 0) c.w = it.w.map((x) => Math.min(+x, 1e5));
@@ -91,7 +93,7 @@ export function clean(o) {
         y.it = cleanItem(x.it);
         return y.it && y;
       }
-      if (x.k === 'rune') {
+      if (x.k === 'rune' || x.k === 'find') {
         y.n = str(x.n, 120);
         return y;
       }

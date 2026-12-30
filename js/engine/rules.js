@@ -313,6 +313,80 @@ export const Rules = (() => {
       (r.s === 'armour' && ['Helmet', 'Body Armour', 'Gloves', 'Boots', 'Focus', ...SHIELD].includes(t))
     );
   };
+  // Lines the item's own numbers already include, such as armour on a helmet or damage on a sword
+  const WEAR = /Helmet|Body Armour|Gloves|Boots|Shield|Targe|Buckler|Focus/;
+  const LOCAL =
+    /^(Adds .* Damage$|.*% (increased|reduced) (Physical Damage|Attack Speed|Critical Hit Chance)$|\+.*% to Critical Hit Chance$|.*Accuracy Rating$)/i;
+  const LOCA = /(increased|reduced) (Armour|Evasion|Energy Shield|Block)|^\+\d+ to (Armour|Evasion Rating|maximum Energy Shield)( |$)/i;
+  const local = (line, base) => (base.w ? LOCAL.test(line) && !/to Attacks/i.test(line) : WEAR.test(base.t) && LOCA.test(line));
+
+  // One more of those lines in finished armour or damage numbers. "old" holds the lines that are already in them.
+  // With sign -1 the line is taken out again
+  const PCT = /^([\d.]+)% increased (.+)$/i;
+  function grow(it, l, old, sign = 1) {
+    const p = l.match(PCT);
+    const v = p ? +p[1] : 0;
+    const had = (re) => old.reduce((t, o) => t + (re.test(o) ? +(o.match(PCT)?.[1] || 0) : 0), 0);
+    const more = (re) => ((100 + had(re) + v) / (100 + had(re))) ** sign;
+    const quality = 1 + (it.y || 0) / 100;
+    if (it.w) {
+      const w = [...it.w];
+      const dmg = l.match(/^Adds ([\d.]+) to ([\d.]+) (\w+) Damage$/i);
+      if (dmg) {
+        const phys = /physical/i.test(dmg[3]);
+        const k = phys ? (1 + had(/Physical Damage$/i) / 100) * quality : 1;
+        w[phys ? 0 : 2] += sign * dmg[1] * k;
+        w[phys ? 1 : 3] += sign * dmg[2] * k;
+      } else if (/increased Physical Damage$/i.test(l)) for (const i of [0, 1]) w[i] *= more(/Physical Damage$/i);
+      else if (/increased Attack Speed$/i.test(l)) w[4] *= more(/Attack Speed$/i);
+      else if (/increased Critical Hit Chance$/i.test(l)) w[5] *= more(/Critical Hit Chance$/i);
+      else if (/to Critical Hit Chance$/i.test(l)) w[5] += sign * (parseFloat(l.replace('+', '')) || 0);
+      return worked({ ...it, w: w.map((n) => Math.max(0, n)) });
+    }
+    if (!it.a) return it;
+    const a = [...it.a];
+    ['Armour', 'Evasion', 'Energy Shield'].forEach((n, i) => {
+      const mine = new RegExp(`increased .*${n}`, 'i');
+      if (!new RegExp(n, 'i').test(l) || (p && !a[i])) return;
+      a[i] = Math.round(p ? a[i] * more(mine) : a[i] + sign * parseFloat(l.replace('+', '')) * (1 + had(mine) / 100) * quality);
+      a[i] = Math.max(0, a[i]);
+    });
+    if (/Block/i.test(l) && p) a[3] = Math.round(a[3] * more(/Block/i));
+    return { ...it, a };
+  }
+  const worked = (it) => ({ ...it, d: ((it.w[0] + it.w[1]) / 2 + (it.w[2] + it.w[3]) / 2) * it.w[4] });
+  // The same item with another quality. Finished numbers already have the old one in them
+  function quality(it, y) {
+    const k = (100 + y) / (100 + (it.y || 0));
+    const next = { ...it, y };
+    if (it.k === 'u' || !it.t) return next;
+    if (it.w) return worked({ ...next, w: it.w.map((n, i) => (i < 2 ? n * k : n)) });
+    if (it.d) next.d = it.d * k;
+    if (it.a) next.a = it.a.map((n, i) => (i < 3 ? Math.round(n * k) : n));
+    return next;
+  }
+  // Runes that were put in here are not in the finished numbers yet
+  function withRunes(it, base) {
+    const lines = (it.r || []).length
+      ? runeLines(it, base.t)
+          .map(mid)
+          .filter((l) => local(l, base))
+      : [];
+    if (!lines.length) return it;
+    let x = it;
+    const W = base.w;
+    // Only the damage per second is known, so the rest is a guess from the item type
+    if (W?.[1] && !it.w && it.d) {
+      const k = it.d / W[3] / ((W[0] + W[1]) / 2);
+      x = { ...it, w: [W[0] * k, W[1] * k, 0, 0, W[3], W[2]] };
+    }
+    const old = (it.h || []).map((m) => mid(m.x));
+    for (const l of lines) {
+      x = grow(x, l, old);
+      old.push(l);
+    }
+    return x;
+  }
   function item(it) {
     if (!it) return null;
     if (it.k === 'u') {
@@ -321,15 +395,19 @@ export const Rules = (() => {
       const base = G.base.get(u.t + '|' + u.b);
       const an = G.node.get(it.an)?.s || [],
         lines = u.m.filter((l) => !Array.isArray(l) || l[1].includes((it.v || 0) + 1)).map((l) => (Array.isArray(l) ? l[0] : l));
-      return { name: u.n, type: u.t, base, u, lines: [...lines, ...runeLines(it, u.t), ...an], imp: [] };
+      return { name: u.n, type: u.t, base, u, y: it.y || 0, lines: [...lines, ...runeLines(it, u.t), ...an], imp: [] };
     }
     const base = G.base.get(it.n);
+    const done = base && it.t ? withRunes(it, base) : it;
     return base
       ? {
           name: it.t || base.n,
           own: !!it.t,
           known: !it.t || !!it.b, // is the item type certain, so its level and attribute needs count
-          shown: it.d || 0,
+          shown: done.d || 0,
+          w: done.w, // finished damage and armour numbers, with the runes in
+          a: done.a,
+          y: it.y || 0,
           type: base.t,
           base,
           lines: [...it.m.flatMap((m) => m.x.split(' / ')), ...runeLines(it, base.t), ...(G.node.get(it.an)?.s || [])],
@@ -364,7 +442,7 @@ export const Rules = (() => {
       } else if ((m = l.match(/^([\d.]+)% increased Physical Damage$/i))) inc += +m[1];
       else if ((m = l.match(/^([\d.]+)% increased Attack Speed$/i))) as += +m[1];
     }
-    return (((lo + hi) / 2) * (1 + inc / 100) + el) * w[3] * (1 + as / 100);
+    return (((lo + hi) / 2) * (1 + inc / 100) * (1 + (x.y || 0) / 100) + el) * w[3] * (1 + as / 100);
   }
 
   // Totals
@@ -620,6 +698,9 @@ export const Rules = (() => {
     has,
     okMod,
     okRune,
+    local,
+    grow,
+    quality,
     item,
     mid,
     dps,

@@ -36,6 +36,8 @@ const { Pob } = await import('../js/engine/pob.js');
 const { ITEMS, heavy, pack, xmlOf } = await import('./pobcode.mjs');
 const { Paste } = await import('../js/engine/paste.js');
 const { COPIED } = await import('./copied.mjs');
+const { Things } = await import('../js/engine/things.js');
+const { Uses } = await import('../js/engine/uses.js');
 const { evaluate } = await import('../js/calc/formula.js');
 const { buildWorkbook } = await import('../js/calc/export.js');
 Rules.load(json('gems'), json('tree'), json('items'));
@@ -291,7 +293,8 @@ await test('text that is not an item is turned down quickly and in plain words',
   says('', /Copy an item/);
   says('hello', /not an item/);
   says(COPIED.unknown, /not identified/);
-  says(COPIED.map, /not something you wear/);
+  assert.deepEqual(Paste.read(COPIED.map), { k: 'find', n: 'Waystone' });
+  says(COPIED.map.replace('Waystones', 'Quest Items').replace('Waystone (', 'Odd thing ('), /not something you wear/);
   says(COPIED.spanish, /in English/);
   says('Item Class: Rings', /missing/);
   says('Item Class: Rings\nRarity: Rare\nA\nSapphire Ring', /missing/);
@@ -1246,6 +1249,136 @@ test('mana answers never break, and a warning only comes for a change that cause
   for (const o of l) assert.equal(!!o.mana, Mana.worse(was, Mana.calc(Plan.apply(b, o.do), m)), o.t);
   assert.ok(l.some((o) => o.mana) && l.some((o) => !o.mana));
   return `${n} skills`;
+});
+const sword = (o) => cleanItem({ k: 'r', n: 'Two Hand Sword|Dread Longsword', t: 'Test', m: [], r: [], q: 2, b: 1, ...o });
+const plate = (o) => cleanItem({ k: 'r', n: 'Body Armour|Heavy Plate', ...(o && { t: 'Test' }), m: [], r: [], q: 2, b: 1, ...o });
+const wearing = (s, it) => clean({ ...cyclone(), gear: { ...cyclone().gear, [s]: it } });
+const near = (a, b, what) => assert.ok(Math.abs(a - b) <= Math.max(0.02, Math.abs(b) * 0.002), `${what}: ${a}, not ${b}`);
+
+test('a rune counts on an item with finished numbers', () => {
+  // 100 to 200 before the 50% on it, so 18% more of that is 118 + 50 and 236 + 100
+  const h = [{ x: '50% increased Physical Damage', p: 1, g: 'LocalPhysicalDamagePercent' }];
+  const it = sword({ w: [150, 300, 0, 0, 1.2, 5], h, r: ['Greater Iron Rune'] });
+  const x = Rules.item(it);
+  near(x.w[0], 168, 'lowest damage');
+  near(x.w[1], 336, 'highest damage');
+  assert.deepEqual(it.w, [150, 300, 0, 0, 1.2, 5], 'the saved numbers stay as they were');
+  const dps = (o) => Dmg.calc(wearing('w1m', sword({ h, ...o })), 0).dps;
+  near(dps({ w: [150, 300, 0, 0, 1.2, 5], r: ['Greater Iron Rune'] }), dps({ w: [168, 336, 0, 0, 1.2, 5] }), 'damage');
+  const none = Rules.item(plate({ a: [453, 0, 0, 0] })).a[0];
+  const one = G.runes.find((r) => / Rune$/.test(r.n) && Rules.okRune(r, 'Body Armour') && /increased Armour/.test(r.m[0]));
+  assert.ok(one, 'no rune with armour');
+  near(Rules.item(plate({ a: [453, 0, 0, 0], r: [one.n] })).a[0], none * (1 + Rules.mid(one.m[0]).match(/\d+/)[0] / 100), 'armour');
+});
+test('quality makes an item stronger, and going back gives the old numbers', () => {
+  const plain = plate();
+  near(Guard.piece(Rules.quality(plain, 20)).Armour, Guard.piece(plain).Armour * 1.2, 'armour');
+  for (const it of [sword({ w: [150, 300, 0, 0, 1.2, 5], y: 10 }), plate({ a: [453, 0, 0, 0], y: 5 })]) {
+    const back = Rules.quality(Rules.quality(it, 20), it.y);
+    for (const k of ['w', 'a']) it[k]?.forEach((v, i) => near(back[k][i], v, k));
+  }
+  const w = sword({ w: [150, 300, 0, 0, 1.2, 5], y: 0 });
+  near(Rules.quality(w, 20).w[0], 180, 'damage');
+});
+const answer = (b, n) => {
+  const g = Uses.steps(b, n, extras);
+  let worst = 0;
+  for (let r = {}; ; ) {
+    const t = performance.now();
+    r = g.next();
+    worst = Math.max(worst, performance.now() - t);
+    if (r.done) return { l: r.value, worst };
+  }
+};
+test('every orb, omen, essence and other find gets an answer, for any build', () => {
+  const all = Things.list(extras);
+  assert.ok(all.length > 300 && new Set(all.map((x) => x.n)).size === all.length, 'a find is missing or listed twice');
+  for (const x of all) assert.ok(x.w && x.r && Things.GROUPS[x.k], `${x.n} is not complete`);
+  const builds = [clean({ name: 'New', cls: 'Witch', level: 1 }), cyclone(), ...Array.from({ length: 6 }, randomBuild)];
+  for (const b of builds) {
+    const was = JSON.stringify(b);
+    for (const x of all) {
+      const { l } = answer(b, x.n);
+      assert.ok(l.length, `${x.n} has no answer`);
+      for (const o of l) assert.ok(o.t && o.d && !/undefined|NaN|null|\[object|\.\.|  /.test(o.t + (o.e || '') + o.d), `${x.n}: ${o.t} | ${o.e} | ${o.d}`);
+    }
+    assert.equal(JSON.stringify(b), was, 'asking changed the build');
+  }
+  assert.equal(answer(cyclone(), 'Not a real orb').l.length, 0);
+  return `${all.length} finds, ${builds.length} builds`;
+});
+test("an Artificer's Orb asks about the socket, and names the rune to put in", () => {
+  let b = cyclone();
+  let { l } = answer(b, "Artificer's Orb");
+  assert.ok(l.ask && l.ask.o == null, 'no question');
+  assert.ok(/ Rune in it/.test(l[0].d) && /damage|tougher/.test(l[0].e), JSON.stringify(l[0]));
+  const s = l.ask.s;
+  // What it promises is what the build gets
+  const n = l[0].d.match(/put an? (.+? Rune) in it/)[1];
+  const c = structuredClone(b);
+  c.gear[s].r = [...(c.gear[s].r || []), n];
+  const up = (Dmg.calc(c, 0, 0, { smooth: 1 }).dps / Dmg.calc(b, 0, 0, { smooth: 1 }).dps - 1) * 100;
+  near(+l[0].e.match(/\+([\d.]+)%/)[1], Math.round(up * 10) / 10, 'damage');
+  b.gear[s].o = 1;
+  ({ l } = answer(b, "Artificer's Orb"));
+  assert.match(l[0].t, /^Keep the orb/);
+  b.gear[s].o = 2;
+  ({ l } = answer(b, "Artificer's Orb"));
+  assert.ok(
+    l.every((o) => o.do?.s !== s),
+    'a full item is still offered',
+  );
+  b = clean({ ...b, gear: { [s]: { ...b.gear[s], o: 0, c: 1, m: [{ x: '+1 to Strength', p: 0, g: 'Strength' }] } } });
+  assert.ok(answer(b, "Artificer's Orb").l[0].no, 'a corrupted item is still offered');
+});
+test('answers for finds stay quick in a build made to be slow', () => {
+  const b = clean(heavy(Rules));
+  let worst = [0];
+  for (const n of [
+    "Artificer's Orb",
+    "Greater Jeweller's Orb",
+    'Exalted Orb',
+    'Chaos Orb',
+    'Omen of Whittling',
+    'Liquid Paranoia',
+    'Perfect Essence of the Body',
+    'Flesh Catalyst',
+  ]) {
+    const r = answer(b, n);
+    if (r.worst > worst[0]) worst = [r.worst, n];
+  }
+  assert.ok(worst[0] < 1000, `${worst[1]}: one part took ${Math.round(worst[0])} ms`);
+  return `longest part ${Math.round(worst[0])} ms, ${worst[1]}`;
+});
+await test('finds, quality and sockets travel with a build, and nothing else does', async () => {
+  const b = cyclone();
+  b.gear.w1m = { ...b.gear.w1m, y: 20, o: 1 };
+  b.bag = [
+    { k: 'find', n: "Artificer's Orb" },
+    { k: 'find', n: 'x'.repeat(500) },
+    { k: 'find', n: { a: 1 }, z: 1 },
+  ];
+  const c = clean(await fromCode(await toCode(b)));
+  assert.deepEqual([c.gear.w1m.y, c.gear.w1m.o, c.bag[0]], [20, 1, { k: 'find', n: "Artificer's Orb" }]);
+  assert.ok(
+    c.bag.every((x) => typeof x.n === 'string' && x.n.length <= 120 && Object.keys(x).length === 2),
+    JSON.stringify(c.bag).slice(0, 300),
+  );
+  const d = cleanItem({ ...b.gear.w1m, y: 1e9, o: 'many' });
+  assert.ok(d.y === 50 && !('o' in d), JSON.stringify(d));
+  assert.deepEqual(Paste.read(COPIED.orb), { k: 'find', n: "Artificer's Orb" });
+});
+test('a flask or charm is never called useless, because the app cannot measure it', () => {
+  for (const type of ['Flask', 'Charm']) {
+    const [one, two] = G.bases
+      .filter((x) => x.t === type && (x.rl || 0) <= 65)
+      .map((x) => cleanItem({ k: 'r', n: `${type}|${x.n}`, m: [], r: [], q: 1, i: 60, b: 1 }));
+    const b = cyclone();
+    const free = Loot.judge(b, one)[0];
+    assert.ok(free.t === 'Wear it' && free.do.s.startsWith(type.toLowerCase()), JSON.stringify(free));
+    for (const s of Rules.SLOTS) if (s.types.includes(type)) b.gear[s.id] = one;
+    assert.match(Loot.judge(b, two)[0].t, /^Compare it with your /);
+  }
 });
 test('extra data is complete', () => {
   for (const k of ['corrupted', 'flask', 'charm', 'essences', 'emotions', 'monsters', 'minions', 'areas']) assert.ok(extras[k].length, k);

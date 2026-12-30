@@ -3,9 +3,11 @@ import { app } from '../core/app.js';
 import { $, esc, panels } from '../core/dom.js';
 import { Loot } from '../engine/loot.js';
 import { Match } from '../engine/match.js';
+import { Things } from '../engine/things.js';
 import { ans, askSide, firstOf, label, none, panel, wishes } from './finds.js';
 import { later } from './later.js';
 import { photoBox } from './photo.js';
+import { useId, useSteps } from './uses.js';
 import { icon } from '../ui/icons.js';
 import { view } from '../ui/shell.js';
 
@@ -28,6 +30,7 @@ const FINDS = [
       ['rune', 'Rune'],
     ],
   ],
+  ['An orb or something else', Object.entries(Things.GROUPS)],
 ];
 
 const row = (x) =>
@@ -40,10 +43,10 @@ const bag = (l) =>
         .map(
           (x, i) =>
             `<div><div class="bh"><h3>${esc(label(x))}</h3><button class="un" data-act="unbag" data-i="${i}" aria-label="Remove ${esc(label(x))}">×</button></div>${later(
-              JSON.stringify(x),
-              () => firstOf(x),
-              (best) => ans(best, i) || none(x.k),
-            )}${x.k === 'item' ? `${askSide(x.it, i)}<div class="row"><button data-act="bagsee" data-i="${i}" aria-label="What ${esc(label(x))} goes with">What it goes with</button></div>` : ''}</div>`,
+              x.k === 'find' ? useId(x.n) : JSON.stringify(x),
+              x.k === 'find' ? useSteps(x.n) : () => firstOf(x),
+              (best) => ans(best.slice(0, 1), i) || none(x.k),
+            )}${x.k === 'item' ? `${askSide(x.it, i)}<div class="row"><button data-act="bagsee" data-i="${i}" aria-label="What ${esc(label(x))} goes with">What it goes with</button></div>` : x.k === 'find' ? `<div class="row"><button data-act="bagsee" data-i="${i}" aria-label="See every place for ${esc(label(x))}">See every place</button></div>` : ''}</div>`,
         )
         .join('')}</div>`
     : '<p class="sub">Keep things you do not use yet here. The best place for each one updates as your build changes.</p>';
@@ -71,6 +74,7 @@ export function loot() {
   const { B, found, shot } = app;
   const l = Loot.look(B, app.X);
   const open = found?.bag != null ? '' : found?.from || (found?.pasted ? 'paste' : found?.k);
+  const group = found?.k === 'find' && found.bag == null ? Things.get(found.n, app.X)?.k : '';
   const body = panel();
   $('v-loot').innerHTML =
     panels(`<h1>What did you just get?</h1><p class="sub">Show it to me, and I say what to do with it, what it goes with in your build and what to look for next.</p>
@@ -79,7 +83,7 @@ ${FINDS.map(
     `<h3 class="gt">${h}</h3><div class="gets">${l
       .map(
         ([k, t]) =>
-          `<button data-act="${k === 'photo' ? 'photo' : 'got'}" data-k="${k}" aria-pressed="${k === 'photo' ? !!shot : open === k}">${icon(k)}<span>${t}</span></button>`,
+          `<button data-act="${k === 'photo' ? 'photo' : 'got'}" ${Things.GROUPS[k] ? `data-k="find" data-g="${k}"` : `data-k="${k}"`} aria-pressed="${k === 'photo' ? !!shot : Things.GROUPS[k] ? group === k : open === k}">${icon(k)}<span>${t}</span></button>`,
       )
       .join('')}</div>`,
 ).join('')}

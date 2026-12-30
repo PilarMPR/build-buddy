@@ -189,6 +189,10 @@ Object.assign(act, {
       openPick('bagrune', {});
       return;
     }
+    if (k === 'find') {
+      openPick('bagfind', { g: d.g });
+      return;
+    }
     if (k === 'uni') {
       openPick('bagitem', {});
       return;
@@ -227,7 +231,10 @@ Object.assign(act, {
   bag: () => {
     const f = app.found;
     if (!bagRoom()) return;
-    change(() => app.B.bag.push(f.k === 'item' ? { k: 'item', it: f.res } : f.k === 'rune' ? { k: 'rune', n: f.n } : { k: f.k, l: f.l }), 'Saved in your bag');
+    change(
+      () => app.B.bag.push(f.k === 'item' ? { k: 'item', it: f.res } : f.k === 'rune' || f.k === 'find' ? { k: f.k, n: f.n } : { k: f.k, l: f.l }),
+      'Saved in your bag',
+    );
     app.found = null;
     loot();
   },
@@ -268,7 +275,7 @@ Object.assign(act, {
   bagsee(d) {
     const x = app.B.bag[+d.i];
     app.shot = null;
-    app.found = { k: 'item', pasted: true, res: x.it, notes: [], bag: +d.i };
+    app.found = x.k === 'find' ? { k: 'find', n: x.n, bag: +d.i } : { k: 'item', pasted: true, res: x.it, notes: [], bag: +d.i };
     loot();
     $('found')?.scrollIntoView({ block: 'start' });
   },
@@ -286,13 +293,27 @@ Object.assign(act, {
       x = o?.do;
     if (!x) return;
     const used = () => {
-      if (o.bag != null) app.B.bag.splice(o.bag, 1);
+      if (o.bag != null && !x.spare) app.B.bag.splice(o.bag, 1);
       // You wear it now, so Craft goes on with it there
       if (o.bag != null && app.craft?.w === o.bag && x.op === 'gear') app.craft = { b: app.S.cur, s: x.s };
       if (!o.keep) app.found = null;
     };
     if (x.op === 'pick') return act.igear({ s: x.s, q: x.q });
     if (x.op === 'show') return act.ishow({ n: x.id });
+    if (x.op === 'craft') return act.craft(x);
+    if (x.op === 'sock')
+      return change(
+        () => {
+          app.B.gear[x.s].o = 1;
+          used();
+        },
+        `Saved. Your ${R.item(app.B.gear[x.s]).name} has an empty socket now`,
+      );
+    if (x.op === 'socks')
+      return change(() => {
+        app.B.skills[x.i].k = x.k;
+        used();
+      }, `Saved. ${app.B.skills[x.i].n} has ${x.k} support sockets now`);
     if (x.op === 'take') {
       const before = copy({ tree: app.B.tree, opt: app.B.opt }),
         n = G.node.get(x.id);
@@ -343,6 +364,7 @@ Object.assign(act, {
       change(
         () => {
           (app.B.gear[x.s].r ||= []).push(x.n);
+          delete app.B.gear[x.s].o; // the empty socket may be filled now
           used();
         },
         `Added ${x.n}`,

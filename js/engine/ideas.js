@@ -992,7 +992,7 @@ export const Ideas = (() => {
         }, 0);
       out.push({
         t: `Put it in ${x.name}, ${sl.name.toLowerCase()}`,
-        d: `It gives ${l.join('. ')}. The item needs an empty rune socket.`,
+        d: `It gives ${l.join('. ')}. ${b.gear[sl.id].o === 1 ? 'It has an empty socket.' : "The item needs an empty rune socket. An Artificer's Orb adds one."}`,
         s,
         do: { op: 'rune', s: sl.id, n },
         btn: 'Put it here',

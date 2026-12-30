@@ -71,13 +71,13 @@ export const Guard = (() => {
     }
     const o = { name: x.name, type: x.type, rest, isA };
     if (x.own) {
-      const v = it.a || (it.f ? [it.f / 2, it.f / 2, 0, 0] : [0, 0, 0, 0]);
+      const v = x.a || (it.f ? [it.f / 2, it.f / 2, 0, 0] : [0, 0, 0, 0]);
       ['Armour', 'Evasion', 'EnergyShield'].forEach((k, i) => (o[k] = isA ? v[i] || 0 : 0));
       o.Ward = isA ? flat.Ward : 0;
       o.Block = isA ? v[3] || 0 : 0;
       o.guess = !it.a && it.f > 0;
     } else {
-      for (const k of KIND) o[k] = isA ? rnd(((a[k] || 0) + flat[k]) * (1 + inc[k] / 100)) : 0;
+      for (const k of KIND) o[k] = isA ? rnd(((a[k] || 0) + flat[k]) * (1 + inc[k] / 100) * (k === 'Ward' ? 1 : 1 + x.y / 100)) : 0;
       o.Block = a.BlockChance ? Math.floor((a.BlockChance + bf) * (1 + bi / 100)) : 0;
     }
     return o;

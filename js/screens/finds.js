@@ -7,7 +7,9 @@ import { Loot } from '../engine/loot.js';
 import { Match } from '../engine/match.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
+import { Things } from '../engine/things.js';
 import { atOnce, later } from './later.js';
+import { useHTML } from './uses.js';
 
 const G = Rules.G;
 const R = Rules;
@@ -25,7 +27,16 @@ export const ans = (l, bag) =>
   l
     .map((x, i) => {
       const j = app.ACTS.push({ ...x, bag }) - 1;
-      return `<div class="ir${i ? '' : ' best'}"><div>${i ? '' : `<span class="tagb">${x.no ? 'Verdict' : x.later ? 'Best plan' : 'Best'}</span>`}<b>${esc(x.t)}</b>${x.tag ? `<em>${esc(x.tag)}</em>` : ''}<small>${esc(x.d)}</small></div>${x.do && !(bag != null && x.later) ? `<button${i || x.later ? '' : ' class="go"'} data-act="do" data-j="${j}">${esc(x.btn)}</button>` : x.craft ? `<button${i ? '' : ' class="go"'} data-act="craft" data-w="${bag ?? 'found'}">Craft</button>` : ''}</div>`;
+      const tagb = x.mark
+        ? `<span class="tagb off">${esc(x.mark)}</span>`
+        : i
+          ? ''
+          : `<span class="tagb">${x.no ? 'Verdict' : x.later ? 'Best plan' : 'Best'}</span>`;
+      const quality =
+        x.y && bag == null
+          ? `<label class="lab">${x.y.know ? 'Quality now' : 'Quality it has now'}<input type="number" id="ql-${x.y.s}" data-ql="${x.y.s}" min="0" max="${x.y.max}" inputmode="numeric" value="${x.y.now}"></label>`
+          : '';
+      return `<div class="ir${i ? '' : ' best'}${x.do || x.craft || quality ? '' : ' one'}"><div>${tagb}<b>${esc(x.t)}</b>${x.tag ? `<em>${esc(x.tag)}</em>` : ''}${x.e ? `<em class="up">${esc(x.e)}</em>` : ''}<small>${esc(x.d)}</small></div>${quality}${x.do && !(bag != null && x.later) ? `<button${i || x.later ? '' : ' class="go"'} data-act="do" data-j="${j}">${esc(x.btn)}</button>` : x.craft ? `<button${i ? '' : ' class="go"'} data-act="craft" data-w="${bag ?? 'found'}">Craft</button>` : ''}</div>`;
     })
     .join('');
 export const solve = (x) =>
@@ -51,7 +62,7 @@ export const label = (x) =>
       ? `Uncut Spirit Gem, level ${x.l}`
       : x.k === 'support'
         ? `Uncut Support Gem, level ${x.l}`
-        : x.k === 'rune'
+        : x.k === 'rune' || x.k === 'find'
           ? x.n
           : R.item(x.it)?.name || 'Item';
 export const none = (k) =>
@@ -69,7 +80,7 @@ export function card(it, edit, does) {
   const stats = [...(it.h || []), ...(it.m || [])];
   const free = [1, 0].map((p) => Math.max(0, Stats.cap(it) - Stats.count(it, p)));
   const open = stats.some((m) => m.p === 2 && !/^fixed /.test(m.g));
-  const nums = (it.a || []).map((v, i) => (v ? `${['Armour', 'Evasion', 'Energy Shield', 'Block'][i]} ${v}${i === 3 ? '%' : ''}` : '')).filter(Boolean);
+  const nums = (x.a || []).map((v, i) => (v ? `${['Armour', 'Evasion', 'Energy Shield', 'Block'][i]} ${v}${i === 3 ? '%' : ''}` : '')).filter(Boolean);
   return `<article class="slot card1"><p class="lab">${esc([it.q == null ? x.type : `${RARITY[it.q]} ${x.type.toLowerCase()}`, it.b && x.base.n !== x.name && x.base.n, it.i && `item level ${it.i}`, it.c && 'corrupted'].filter(Boolean).join(', '))}</p><h3 class="${['', 'm', 'r'][it.q ?? 2]}">${esc(x.name)}</h3>${nums.length ? `<p class="lab">${nums.join(', ')}</p>` : ''}${d ? `<p class="dps">${Math.round(d * 10) / 10} damage per second</p>` : ''}
 <ul>${x.imp.map((l) => `<li><span>${esc(l)}</span><span class="lab">built in</span></li>`).join('')}${stats.map((m, i) => `<li><span>${esc(m.x)}${does?.get(m.x) ? `<em>${esc(does.get(m.x))}</em>` : ''}</span><span class="lab">${side(m)}</span>${edit && !/^fixed /.test(m.g) ? `<button class="un" data-act="crdrop" data-i="${i}" aria-label="Remove ${esc(m.x)}">×</button>` : ''}</li>`).join('')}</ul>${it.c ? '<p class="lab">Nothing can be added, because it is corrupted</p>' : stats.length && !open && it.q != null ? `<p class="lab">${free[0] + free[1] ? `Room for ${[free[0] && plural(free[0], 'prefix'), free[1] && plural(free[1], 'suffix')].filter(Boolean).join(' and ')}` : 'No room for more stats'}</p>` : ''}</article>`;
 }
@@ -132,6 +143,7 @@ export const KINDS = [
   'Quarterstaff',
   'Bow',
   'Crossbow',
+  'Talisman',
   'Wand',
   'Sceptre',
   'Staff',
@@ -147,6 +159,10 @@ export const KINDS = [
   'Targe',
   'Buckler',
   'Focus',
+  'Quiver',
+  'Jewel',
+  'Flask',
+  'Charm',
 ];
 export const WEAP = (t) => G.bases.find((b) => b.t === t)?.w;
 export const FIELDS = [
@@ -162,6 +178,7 @@ export const FIELDS = [
   ['spi', 'Spirit', '+# to Spirit'],
   ['mov', 'Movement speed %', '#% increased Movement Speed'],
 ];
+const FEW = /Quiver|Jewel|Flask|Charm/; // their stats are typed as lines
 export const val = (k) => {
   const v = parseFloat(String(app.found[k] ?? '').replace(',', '.'));
   return Number.isFinite(v) ? v : 0;
@@ -235,6 +252,11 @@ export function panel() {
   // Something in the bag that is open here can change or go while it is open
   if (app.found.bag != null) {
     const x = app.B.bag[app.found.bag];
+    if (app.found.k === 'find') {
+      if (x?.k === 'find' && x.n === app.found.n) return useHTML(app.found, (l) => ans(l, app.found.bag), '<button data-act="shut">Close</button>');
+      app.found = null;
+      return '';
+    }
     if (x?.k !== 'item' || R.item(x.it)?.name !== R.item(app.found.res)?.name) {
       app.found = null;
       return '';
@@ -270,12 +292,18 @@ export function panel() {
                 inp('elo', 'Elemental damage, low') +
                 inp('ehi', 'Elemental damage, high')
               : (ARM(f.type) ? inp('ar', 'Armour') + inp('ev', 'Evasion') + inp('es', 'Energy shield') + (SHD(f.type) ? inp('bl', 'Block %') : '') : '') +
-                FIELDS.filter((x) => x[0] !== 'mov' || f.type === 'Boots')
+                FIELDS.filter((x) => !FEW.test(f.type) && (x[0] !== 'mov' || f.type === 'Boots'))
                   .map((x) => inp(x[0], x[1]))
                   .join('')
           }<label class="lab all">Other stats, one on each line<textarea id="f-more" data-fk="more" rows="3" maxlength="1500" placeholder="For example: 12% increased Rarity of Items found">${esc(f.more || '')}</textarea></label><label class="ck all"><input type="checkbox" id="f-c" data-fk="c"${f.c ? ' checked' : ''}><span>It is corrupted</span></label>`
         : ''
-    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${about(f.res, 'found', `${lost(f.res)}${f.res.q == null || !f.res.i ? '<p class="sub">Fill in the rarity and item level too, and I can say if it is worth crafting on.</p>' : ''}`)}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
+    }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${about(f.res, 'found', `${lost(f.res)}${(f.res.q == null || !f.res.i) && !/^(Flask|Charm|Quiver|Jewel)\|/.test(f.res.n) ? '<p class="sub">Fill in the rarity and item level too, and I can say if it is worth crafting on.</p>' : ''}`)}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
+  if (f.k === 'find')
+    return useHTML(
+      f,
+      (l) => ans(l),
+      `<button data-act="bag">Keep it in my bag</button><button data-act="got" data-k="find" data-g="${Things.get(f.n, app.X)?.k || ''}">Another one</button><button data-act="shut">Close</button>`,
+    );
   if (f.k === 'rune')
     return `<div class="found" id="found"><h3>${esc(f.n)}</h3><div id="ans" role="status">${ans(solve(f)) || none('rune')}</div><div class="row"><button data-act="bag">Keep it in my bag</button>${again(f.from && 'rune')}</div></div>`;
   const lv = f.k === 'support' ? [1, 2, 3, 4, 5] : Array.from({ length: f.k === 'spirit' ? 17 : 20 }, (_, i) => i + (f.k === 'spirit' ? 4 : 1)),

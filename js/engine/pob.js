@@ -329,6 +329,7 @@ export const Pob = (() => {
     const it = { k: 'r', n: `${base.t}|${base.n}`, t: name, b: 1, m: [], h: [], r: [], q: ['NORMAL', 'MAGIC', 'RARE'].indexOf(rarity) };
     if (it.q < 0) delete it.q;
     if (+info['Item Level'] >= 1) it.i = Math.min(100, Math.round(+info['Item Level']));
+    if (base.w || base.a) it.y = Math.min(50, Math.round(quality));
     if (bad) it.c = 1;
     if (an) it.an = an;
     if (base.w) Object.assign(it, weapon(base, lines, quality));

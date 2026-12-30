@@ -308,7 +308,8 @@
 }
 .fg {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  /* Always two columns or more, so "all" is the whole row on a small phone too */
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 50% - 6px), 1fr));
   gap: 12px;
   margin-top: 12px;
   align-items: end;

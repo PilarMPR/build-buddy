@@ -4,6 +4,7 @@ import { change } from '../core/change.js';
 import { cleanItem } from '../core/clean.js';
 import { $, esc, opts } from '../core/dom.js';
 import { Rules } from '../engine/rules.js';
+import { Things } from '../engine/things.js';
 import { n1 } from '../screens/gear.js';
 import { loot } from '../screens/loot.js';
 import { view } from './shell.js';
@@ -167,6 +168,13 @@ export function openPick(kind, d) {
     }
     rows = [...m.values()].sort((a, b) => a.t.localeCompare(b.t));
   }
+  if (kind === 'bagfind') {
+    K.t = 'What did you find?';
+    F = [...Object.entries(Things.GROUPS), ['', 'Everything']];
+    rows = Things.list(app.X)
+      .map((x) => ({ t: x.n, e: '', d: x.w, s: '', c: 'x', lv: 0, f: [x.k], v: x.n }))
+      .sort((a, b) => a.t.localeCompare(b.t));
+  }
   if (kind === 'bagitem') {
     K.t = 'Which unique item did you find?';
     rows = G.uniques
@@ -208,7 +216,7 @@ export function openPick(kind, d) {
   }
   K.rows = rows;
   $('pk-t').textContent = K.t;
-  $('f').innerHTML = opts(F, F[0][0]);
+  $('f').innerHTML = opts(F, d.g ?? F[0][0]);
   $('f').hidden = F.length < 2;
   $('q').value = '';
   if (!$('pk').open) $('pk').showModal();
@@ -219,7 +227,9 @@ export function listPick() {
     w = q.toLowerCase().split(/\s+/).filter(Boolean),
     f = $('f').value,
     hit = K.rows.filter((r) => (!f || r.f.includes(f)) && w.every((z) => (r.t + ' ' + r.e + ' ' + r.d + ' ' + r.s).toLowerCase().includes(z)));
-  if (w.length) hit.sort((a, b) => b.t.toLowerCase().includes(w.join(' ')) - a.t.toLowerCase().includes(w.join(' ')));
+  // Names that start with the words come first, then names with the words in them
+  const near = (t) => (t.startsWith(w.join(' ')) ? 2 : +t.includes(w.join(' ')));
+  if (w.length) hit.sort((a, b) => near(b.t.toLowerCase()) - near(a.t.toLowerCase()));
   K.hit = hit;
   $('res').innerHTML =
     hit
@@ -244,7 +254,11 @@ export function choose(v, own) {
     const [k, ...n] = v.split('|');
     app.shot = null;
     app.found =
-      kind === 'bagrune' ? { k: 'rune', n: v, from: 'rune' } : { k: 'item', pasted: true, from: 'uni', res: cleanItem({ k, n: n.join('|') }), notes: [] };
+      kind === 'bagfind'
+        ? { k: 'find', n: v }
+        : kind === 'bagrune'
+          ? { k: 'rune', n: v, from: 'rune' }
+          : { k: 'item', pasted: true, from: 'uni', res: cleanItem({ k, n: n.join('|') }), notes: [] };
     $('pk').close();
     if (view() !== 'loot') return void (location.hash = 'loot');
     loot();
@@ -274,6 +288,7 @@ export function choose(v, own) {
       if (kind === 'corrupt') app.B.gear[sid].m.push(JSON.parse(v));
       if (kind === 'rune') {
         (app.B.gear[sid].r ||= []).push(v);
+        delete app.B.gear[sid].o; // the empty socket may be filled now
         more = app.B.gear[sid].r.length < (R.item(app.B.gear[sid]).base?.k || 0);
       }
       if (kind === 'anoint') app.B.gear[sid].an = +v;

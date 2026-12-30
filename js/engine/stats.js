@@ -40,12 +40,7 @@ export const Stats = (() => {
     return pools.get(key);
   }
 
-  // Lines the item's own numbers already include, such as armour on a helmet or damage on a sword
-  const WEAR = /Helmet|Body Armour|Gloves|Boots|Shield|Targe|Buckler|Focus/;
-  const LOCAL =
-    /^(Adds .* Damage$|.*% (increased|reduced) (Physical Damage|Attack Speed|Critical Hit Chance)$|\+.*% to Critical Hit Chance$|.*Accuracy Rating$)/i;
-  const LOCA = /(increased|reduced) (Armour|Evasion|Energy Shield|Block)|^\+\d+ to (Armour|Evasion Rating|maximum Energy Shield)( |$)/i;
-  const local = (line, base) => (base.w ? LOCAL.test(line) && !/to Attacks/i.test(line) : WEAR.test(base.t) && LOCA.test(line));
+  const { local } = R;
 
   let texts = null;
   // Writes a typed line the way the game does, so capitals and a missing + do not matter

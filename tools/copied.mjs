@@ -102,5 +102,14 @@ export const COPIED = {
   gem: text('Item Class: Uncut Support Gems', 'Rarity: Currency', 'Uncut Support Gem (Level 3)', S, 'Creates a Support Gem'),
   unknown: text('Item Class: Wands', 'Rarity: Rare', 'Volatile Wand', S, 'Item Level: 69', S, 'Unidentified'),
   map: text('Item Class: Waystones', 'Rarity: Rare', 'Test Road', 'Waystone (Tier 14)', S, 'Item Level: 82'),
+  orb: text(
+    'Item Class: Stackable Currency',
+    'Rarity: Currency',
+    "Artificer's Orb",
+    S,
+    'Stack Size: 3/20',
+    S,
+    'Adds a Rune Socket to a Martial Weapon or Armour',
+  ),
   spanish: text('Clase de objeto: Anillos', 'Rareza: Raro', 'Prueba', S, 'Nivel de objeto: 80'),
 };

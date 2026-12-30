@@ -235,7 +235,13 @@ export function listen() {
           else delete s.k;
         } else s[d.f] = d.f === 'w' ? +t.value : num(t.value, 1, d.f === 'l' ? 40 : 50, s[d.f]);
       });
-    else if (d.fix) {
+    else if (d.ql) {
+      // Finished numbers already have their quality in them, so the first answer only says how much that is
+      const it = app.B.gear[d.ql];
+      const v = num(t.value, 0, +t.max, it.y || 0);
+      change(() => (app.B.gear[d.ql] = R.item(it).own && it.y == null ? { ...it, y: v } : R.quality(it, v)));
+      keep();
+    } else if (d.fix) {
       // Only the difference is saved, so it stays right when gear or passives change
       const own = app.T.own[d.fix],
         v = t.value.trim() === '' ? 0 : num(t.value, 0, 2000, app.T[d.fix]) - own;

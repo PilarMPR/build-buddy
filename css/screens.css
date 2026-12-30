@@ -320,6 +320,9 @@
   max-width: 460px;
   margin: 14px 0 6px;
 }
+.card1 .does {
+  margin-top: 6px;
+}
 .card1 li .lab {
   flex: none;
   margin-left: auto;

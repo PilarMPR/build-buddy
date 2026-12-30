@@ -15,6 +15,10 @@ const PATHS = {
   photo: 'M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 100-6 3 3 0 000 6z',
   level: 'M12 20V5M6 11l6-6 6 6',
   look: 'M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5',
+  orb: 'M12 3a9 9 0 100 18 9 9 0 000-18zM8.500 9.500a4 4 0 013.500-2.500',
+  drop: 'M9 3h6M10 3v5l-4 7a4 4 0 003.500 6h5a4 4 0 003.500-6l-4-7V3M8 15h8',
+  omen: 'M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  other: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
   ask: 'M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5',
 };
 export const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`;

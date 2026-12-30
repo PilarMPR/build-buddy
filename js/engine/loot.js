@@ -10,7 +10,7 @@ export const Loot = (() => {
   const R = Rules;
   const G = R.G;
   const CASTER = ['Wand', 'Staff', 'Sceptre', 'Focus'];
-  const MARTIAL = ['One Hand Sword', 'Two Hand Sword', 'One Hand Mace', 'Two Hand Mace', 'Dagger', 'Spear', 'Quarterstaff', 'Bow', 'Crossbow'];
+  const MARTIAL = ['One Hand Sword', 'Two Hand Sword', 'One Hand Mace', 'Two Hand Mace', 'Dagger', 'Spear', 'Quarterstaff', 'Bow', 'Crossbow', 'Talisman'];
   const MANY = { Staff: 'staves', Quarterstaff: 'quarterstaves', Focus: 'foci' };
   const many = (t) => MANY[t] || t.toLowerCase() + 's';
   const list = (l) => l.join(', ').replace(/, (?=[^,]*$)/, ' and ');
@@ -28,10 +28,9 @@ export const Loot = (() => {
   }
 
   // The same item with one more stat. Typed items show their armour and damage as finished numbers, so those are worked out again
-  const PCT = /^([\d.]+)% increased (.+)$/i;
   // With sign -1 a line that is no longer in h is taken out of those numbers
   function add(item, stat, sign = 1) {
-    const it = { ...item, m: [...(item.m || [])], h: [...(item.h || [])] };
+    let it = { ...item, m: [...(item.m || [])], h: [...(item.h || [])] };
     const x = R.item(it);
     const lines = stat.x.split(' / ').map((l) => R.mid(l));
     if (!x.own) return { ...it, m: [...it.m, stat] };
@@ -43,35 +42,7 @@ export const Loot = (() => {
         continue;
       }
       if (sign > 0) it.h.push(s);
-      const p = l.match(PCT);
-      const v = p ? +p[1] : 0;
-      const had = (re) => old.reduce((t, o) => t + (re.test(o) ? +(o.match(PCT)?.[1] || 0) : 0), 0);
-      const grow = (re) => ((100 + had(re) + v) / (100 + had(re))) ** sign;
-      if (it.w) {
-        const w = [...it.w];
-        const dmg = l.match(/^Adds ([\d.]+) to ([\d.]+) (\w+) Damage$/i);
-        if (dmg) {
-          const phys = /physical/i.test(dmg[3]);
-          const k = phys ? 1 + had(/Physical Damage$/i) / 100 : 1;
-          w[phys ? 0 : 2] += sign * dmg[1] * k;
-          w[phys ? 1 : 3] += sign * dmg[2] * k;
-        } else if (/increased Physical Damage$/i.test(l)) for (const i of [0, 1]) w[i] *= grow(/Physical Damage$/i);
-        else if (/increased Attack Speed$/i.test(l)) w[4] *= grow(/Attack Speed$/i);
-        else if (/increased Critical Hit Chance$/i.test(l)) w[5] *= grow(/Critical Hit Chance$/i);
-        else if (/to Critical Hit Chance$/i.test(l)) w[5] += sign * (parseFloat(l.replace('+', '')) || 0);
-        it.w = w.map((n) => Math.max(0, n));
-        it.d = ((w[0] + w[1]) / 2 + (w[2] + w[3]) / 2) * w[4];
-      } else if (it.a) {
-        const a = [...it.a];
-        ['Armour', 'Evasion', 'Energy Shield'].forEach((n, i) => {
-          const mine = new RegExp(`increased .*${n}`, 'i');
-          if (!new RegExp(n, 'i').test(l) || (p && !a[i])) return;
-          a[i] = Math.round(p ? a[i] * grow(mine) : a[i] + sign * parseFloat(l.replace('+', '')) * (1 + had(mine) / 100));
-          a[i] = Math.max(0, a[i]);
-        });
-        if (/Block/i.test(l) && p) a[3] = Math.round(a[3] * grow(/Block/i));
-        it.a = a;
-      }
+      it = R.grow(it, l, old, sign);
     }
     return it;
   }
@@ -158,7 +129,7 @@ export const Loot = (() => {
   function* craft(b, it, slot) {
     if (it.q == null || !it.i || it.c || it.k !== 'r') return null;
     const x = R.item(it);
-    if (/Flask|Charm|Quiver/.test(x.type)) return null;
+    if (/Flask|Charm|Quiver|Jewel/.test(x.type)) return null;
     const free = room(it);
     const have = Stats.count(it, 0) + Stats.count(it, 1);
     const steps = Math.min(free[0] + free[1], it.q === 2 ? 2 : 4 - have);
@@ -193,13 +164,18 @@ export const Loot = (() => {
   // How many of its stats help this build, and how many it has
   const good = (...a) => all(goodSteps(...a));
   function* goodSteps(b, it, slot) {
-    const stats = [...(it.m || []), ...(it.h || [])].filter((m) => m.p < 2);
-    let n = 0;
-    for (const m of stats) {
-      if (Ideas.worth(R.mid(m.x), Ideas.profile(b))[0] > 1 || helps(b, it, m, slot)) n++;
+    const poor = yield* poorSteps(b, it, slot);
+    const n = [...(it.m || []), ...(it.h || [])].filter((m) => m.p < 2).length;
+    return [n - poor.length, n];
+  }
+  // The stats that do nothing for this build
+  function* poorSteps(b, it, slot) {
+    const l = [];
+    for (const m of [...(it.m || []), ...(it.h || [])].filter((z) => z.p < 2)) {
+      if (!(Ideas.worth(R.mid(m.x), Ideas.profile(b))[0] > 1 || helps(b, it, m, slot))) l.push(m);
       yield;
     }
-    return [n, stats.length];
+    return l;
   }
   const helps = (b, it, m, slot) => {
     if ((it.h || []).includes(m)) return true;
@@ -237,6 +213,16 @@ export const Loot = (() => {
       ];
     }
     if (later) return [later];
+    // Totals leave out what only works now and then, so there is nothing to compare these with
+    if (/Flask|Charm/.test(x.type) && !wear.length && can) {
+      const old = R.item(b.gear[at.s]);
+      const only = `The app does not count what ${x.type.toLowerCase()}s do`;
+      return [
+        old
+          ? { t: `Compare it with your ${old.name} in the game`, d: `${only}, so it cannot say which one is better.`, no: true }
+          : { t: 'Wear it', d: `You have an empty place for it. ${only}, so there is no number here.`, do: { op: 'gear', s: at.s, it } },
+      ];
+    }
     if (wear.length && one) return wear.slice(0, 1);
     const c = can ? yield* craft(b, it, at.s) : null;
     if (wear.length) {
@@ -302,5 +288,5 @@ export const Loot = (() => {
       leave.push({ t: `Shields${no.includes('Focus') ? '' : ' and foci'}`, d: `Your ${two.name} needs both hands.` });
     return { gear: Ideas.all(b).gear.now, orbs, leave };
   }
-  return { judge, judgeSteps, look, adds, addsSteps, add, drop, value, good, room, uses, place };
+  return { judge, judgeSteps, look, adds, addsSteps, add, drop, value, good, poorSteps, room, uses, place };
 })();

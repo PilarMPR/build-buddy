@@ -139,28 +139,25 @@ Next steps, from comparing the app with Maxroll and Path of Building. Ask the ow
 5. The value of each passive on the tree, and the order they were taken in.
 6. Several versions of one build.
 
-### In progress: "What do I do with this?" (branch `finds`, stopped 2026-12-30)
+### "What do I do with this?" (branch `finds`, built 2026-12-30, not published)
 
-The owner approved building Part 1 like the mock-up, with the rune fix, on this branch and without publishing. **No app code is written yet.** The branch only holds this note and the mock-up: open `docs/mockups/what-do-i-do-with-this.html` in a browser. Its "Mock-up" bar and the messages of its buttons are not part of the design.
+Part 1 is built like the mock-up in `docs/mockups/what-do-i-do-with-this.html`, with the rune fix. It still needs a security check in a fresh session and the owner's yes before it goes to `main`.
 
 What it is: a third row on Loot, "An orb or something else", with four groups: orb or quality item, essence or emotion, omen, something else. Each opens the search window. The answer says what the find does, what can go wrong, and the best places in this build. No prices and no odds.
 
-Suggested parts, none of them made yet:
+How it works:
 
-1. **Rune fix, first.** On a weapon or armour with finished numbers (`it.w`, `it.d`, `it.a`), a rune added in the app (`it.r`) does not change those numbers, because `weapon()` in `js/engine/damage-engine.js` and `piece()` in `js/engine/defence-engine.js` skip the local lines. Shown for typed weapons; the code is the same for pasted ones and for armour. Fix it when reading, in `R.item()`, so saved builds are right too: work out `x.w`, `x.a` and `shown` with the runes in, and use those everywhere. The sums are already in `Loot.add()`. Runes from a pasted item or a Path of Building code are in `h` and not in `r`, so they will not count twice.
-2. **`js/engine/things.js`:** every find, with its group, what it does and its risk in our own words. Essences and emotions come from `extras.json`.
-3. **`js/engine/uses.js`:** the answers, as generators, drawn with `later()`. `later()` ignores the bag, so put the bag in the id when an answer uses it.
-4. **`js/screens/uses.js`:** draws the answer. The picker needs a new kind, `Paste` can recognise currency by name, and the bag needs a new kind that goes through `clean()`.
-5. **"Type it in":** add Talisman, Quiver, Jewel, Flask and Charm to `KINDS`, and Talisman to `MARTIAL` in `js/engine/loot.js`. `craft()` there must leave out jewels, because Craft cannot open them.
-
-Details that are easy to miss:
-
-- **Sockets:** the app does not know them. Ask "Does your X have an empty socket?" (no, yes, the game lets me add no more), and keep the answer on the item. Forget it when a rune goes in. Leave out sceptres and corrupted items.
-- **Which skill counts:** `Damage.effect()` only looks at the main skill, so a weapon in set 2 needs the best skill of that set.
-- **Runes to suggest:** ordinary ones the level allows, not Perfect ones. Name the Perfect one as an extra.
-- **Quality:** the app does not save it. It multiplies physical damage or armour after the other increases, and pasted and imported numbers already include it.
-- **Jeweller's Orbs:** `s.k` is often unknown, so go by the supports in the skill and say so.
-- **Omen of Whittling:** the lowest stat is found by matching a stat's numbers with its tiers in `items.json`.
+- `js/engine/things.js` lists every find: `n` name, `k` group, `w` what it does, `r` the risk, `u` which answer in `uses.js` it gets. Essences and emotions come from `extras.json`. A new orb is one new line there.
+- `js/engine/uses.js` works out the answers as generators, drawn with `later()`. `later()` ignores the bag, so `useId()` in `js/screens/uses.js` puts the bag in the id. An answer row is `t`, `d`, `e` (the blue effect), `mark` (a label), `no` (a verdict), `do` and `btn` (the button), and `y` (the quality box).
+- **Runes in finished numbers:** `R.item()` gives `w`, `a` and `shown` with the runes from `it.r` in them. Use those and never `it.w` or `it.a`, which stay as they were saved. Runes from a pasted item or a Path of Building code are in `h` and not in `r`, so they do not count twice. `R.grow()` adds or removes one such line.
+- **Stats on a typed or pasted weapon** that are not part of its own numbers, such as fire damage to attacks, did not count for damage before. Now they do.
+- **Quality** is `it.y`, missing when the player has not said it. `R.quality()` changes it. It counts for physical damage and for armour, evasion and energy shield. Not for gems, flasks or jewels.
+- **Sockets** are `it.o`: 0 none empty, 1 one empty, 2 full. The app asks, and forgets the answer when a rune goes in. Sceptres and corrupted items are left out.
+- A weapon in set 2 counts for the best skill of that set, because `Damage.effect()` only looks at the main skill.
+- It suggests ordinary runes the level allows, and names the Perfect one as an extra.
+- `s.k` is often unknown, so Jeweller's Orbs go by the supports in the skill, and the answer says so. Supports that only work after moving or waiting ("Conditional") are not suggested there.
+- The Omen of Whittling finds the lowest stat by matching its numbers with the tiers in `items.json`.
+- Flasks and charms are never called useless, because the app cannot measure them.
 
 Texts read on 2026-12-30, with no patch named: the poe2db pages Stackable_Currency, Omen, Catalysts, Waystones, Map_Fragments, Vault_Keys, Expedition, Breach, Ritual, Abyss and Delirium. What the table under "Crafting rules" does not have:
 

@@ -4,6 +4,8 @@ All of it comes from [Path of Building for Path of Exile 2](https://github.com/P
 
 One thing is written by hand: what the crafting orbs, essences and omens do, in `js/engine/loot.js` and `js/engine/craft.js`. It follows the in-game texts on poe2db for [orbs](https://poe2db.tw/us/Stackable_Currency), [essences](https://poe2db.tw/us/Essence) and [omens](https://poe2db.tw/us/Omen), read on 2026-12-29. Those pages do not name a patch. Which stat an essence gives comes from `extras.json`.
 
+`js/engine/things.js` is written by hand too: what every other orb, quality item, omen, key and map item does. It follows the same site, read on 2026-12-30: the pages for orbs and omens above, and Catalysts, Waystones, Map_Fragments, Vault_Keys, Expedition, Breach, Ritual, Abyss and Delirium. After a new patch, check both by hand.
+
 | File | What is in it |
 | --- | --- |
 | `gems.json` | Skill and support gems |
