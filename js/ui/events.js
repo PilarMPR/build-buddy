@@ -237,7 +237,8 @@ export function listen() {
       });
     else if (d.every) {
       const s = app.B.skills[+d.every];
-      change(() => (s.e = num(t.value, +t.min || 1, +t.max, s.e)));
+      // An empty field keeps what it was
+      change(() => (s.e = t.value.trim() ? num(t.value, +t.min || 1, +t.max, s.e) : s.e));
       keep();
     } else if (d.ql) {
       // Finished numbers already have their quality in them, so the first answer only says how much that is

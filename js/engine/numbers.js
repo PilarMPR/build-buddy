@@ -4,6 +4,7 @@ import { Guard } from './defence-engine.js';
 import { Mana } from './mana.js';
 import { Rules } from './rules.js';
 import { Together } from './together.js';
+import * as Past from '../core/past.js';
 import { Damage } from '../screens/damage-view.js';
 import { Defence } from '../screens/defence-view.js';
 
@@ -20,8 +21,8 @@ export const Numbers = (() => {
   function all(b) {
     const T = R.totals(b);
     const P = R.check(b, T);
-    const main = Dmg.ready() && b.skills.length ? Damage.main(b) : -1;
     const raw = b.skills.map((_, i) => (Dmg.ready() ? Dmg.calc(b, i, 0, { quiet: 1 }) : null));
+    const main = Dmg.ready() && b.skills.length ? Damage.main(b, raw) : -1;
     const res = raw.map((r) => (r && !r.bad ? r : null));
     const cost = b.skills.map((_, i) => (Mana.ready() ? Mana.calc(b, i, res[i]) : null));
     const row = (id, t, v, o = {}) => ({ id, t, v, u: '', up: 1, ...o });
@@ -89,25 +90,46 @@ export const Numbers = (() => {
     const together = Dmg.ready() && Mana.ready() ? Together.calc(b, raw, cost, main) : null;
     return { damage, alive, resist, character, skills, together, main: b.skills[main]?.n };
   }
-  // Damage of all skills together. Only when the player said how often another skill is used, because it takes longer
-  function whole(b) {
-    const res = b.skills.map((_, i) => Dmg.calc(b, i, 0, { quiet: 1 }));
-    const cost = b.skills.map((_, i) => Mana.calc(b, i, res[i] && !res[i].bad ? res[i] : null));
-    return Together.calc(b, res, cost, Damage.main(b)).dps;
+  // The few numbers that a change is measured with. The last ones are kept, because the build before a change was just worked out
+  const kept = new Map();
+  function brief(b) {
+    const key = Past.key(b) + Dmg.ready() + Guard.ready() + Mana.ready();
+    let x = kept.get(key);
+    if (!x) {
+      const res = b.skills.map((_, i) => (Dmg.ready() ? Dmg.calc(b, i, 0, { quiet: 1 }) : null));
+      const main = Dmg.ready() && b.skills.length ? Damage.main(b, res) : -1;
+      x = {
+        main: b.skills[main]?.n,
+        dps: b.skills.map((s, i) => [s.n, res[i] && !res[i].bad ? res[i].dps : 0]),
+        tough: Guard.ready() ? Defence.hits(Guard.calc(b, { quiet: 1 })) : 0,
+      };
+      x.some = b.skills.some((s) => s.e);
+      // Only worked out when it is asked for
+      let all;
+      x.all = () => {
+        if (all === undefined) {
+          const cost = b.skills.map((_, i) => Mana.calc(b, i, res[i] && !res[i].bad ? res[i] : null));
+          all = Dmg.ready() && Mana.ready() ? Together.calc(b, res, cost, main).dps : 0;
+        }
+        return all;
+      };
+    }
+    kept.delete(key);
+    kept.set(key, x);
+    if (kept.size > 4) kept.delete(kept.keys().next().value);
+    return x;
   }
   // How much a change did: damage of the main skill, of all skills together, and how long you last
   function effect(a, b) {
-    const i = Dmg.ready() && b.skills.length ? Damage.main(b) : -1;
-    const n = b.skills[i]?.n;
-    const j = a.skills.findIndex((s) => s.n === n);
-    const dps = (x, k) => {
-      const r = k < 0 ? null : Dmg.calc(x, k, 0, { quiet: 1 });
-      return r && !r.bad ? r.dps : 0;
-    };
-    const [d0, d1] = [j < 0 ? 0 : dps(a, j), dps(b, i)];
-    const [t0, t1] = Guard.ready() ? [a, b].map((x) => Defence.hits(Guard.calc(x, { quiet: 1 }))) : [0, 0];
-    const both = Dmg.ready() && Mana.ready() && [a, b].some((x) => x.skills.some((s) => s.e)) ? [whole(a), whole(b)] : [0, 0];
-    return { n, from: d0, to: d1, all: both[0] ? (both[1] / both[0] - 1) * 100 : 0, dmg: d0 ? (d1 / d0 - 1) * 100 : 0, tough: t0 ? (t1 / t0 - 1) * 100 : 0 };
+    const [p, q] = [brief(a), brief(b)];
+    const n = q.main;
+    const of = (x) => x.dps.find(([m]) => m === n)?.[1] || 0;
+    const [d0, d1] = n ? [of(p), of(q)] : [0, 0];
+    const more = (x, y) => (x ? (y / x - 1) * 100 : 0);
+    const any = p.some || q.some;
+    // From nothing to something has no percentage, so that total is given as it is
+    const first = any && !p.all() ? q.all() : 0;
+    return { n, from: d0, to: d1, first, all: any ? more(p.all(), q.all()) : 0, dmg: more(d0, d1), tough: more(p.tough, q.tough) };
   }
   return { all, effect };
 })();

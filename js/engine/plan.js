@@ -28,8 +28,9 @@ export const Plan = (() => {
   function apply(b, x) {
     const c = structuredClone(b);
     if (x.op === 'sup') {
-      const s = c.skills[x.i];
-      if (s?.n !== x.sk) return null;
+      // Another main skill changes the order, so the name finds it again
+      const s = c.skills[x.i]?.n === x.sk ? c.skills[x.i] : c.skills.find((z) => z.n === x.sk);
+      if (!s) return null;
       const j = x.old ? s.sup.indexOf(x.old) : s.sup.length;
       if (j < 0 || (x.n && s.sup.includes(x.n)) || (!x.old && j >= (s.k || 5))) return null;
       s.sup.splice(j, x.old ? 1 : 0, ...(x.n ? [x.n] : []));

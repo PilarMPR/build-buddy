@@ -1161,6 +1161,57 @@ test('all skills together share one time, and nothing counts twice', () => {
   assert.ok(!full.over || full.l[c].dmg === 0, 'the main skill is used without time for it');
   assert.ok(full.l.reduce((a, x) => a + (x.part || 0), 0) <= 1 + 1e-9);
 });
+test('lasting damage of several skills is not counted twice', () => {
+  const wield = (t, sk) => {
+    const base = G.bases.filter((z) => z.t === t).at(-1);
+    const c = cyclone();
+    return clean({
+      ...c,
+      gear: { w1m: { k: 'r', n: `${t}|${base.n}`, m: [], r: [] } },
+      skills: sk.map(([n, e]) => ({ n, l: 15, w: 0, q: 1, sup: [], ...(e && { e }) })),
+    });
+  };
+  const of = (b) => ({ t: Numbers.all(b).together, r: b.skills.map((_, i) => Dmg.calc(b, i, 0, { quiet: 1 })) });
+  // Bleeding that overlaps does not make up for hits that are missing
+  let { t, r } = of(wield('Staff', [['Fireball'], ['Bleeding Concoction', 2]]));
+  const bleed = r[1].over.find((o) => o.k === 'Bleed');
+  const often = 0.5 / r[1].use;
+  assert.ok(t.l[1].dmg <= r[1].hitDps * often + bleed.dps + 1e-6 && t.l[1].dmg < r[1].dps * 0.8, JSON.stringify(t.l[1]));
+  // Two poisons: never more than the hits and the strongest one all the time
+  ({ t, r } = of(wield('Bow', [['Gas Arrow'], ['Poisonburst Arrow', 4]])));
+  const poison = r.map((x) => x.over.find((o) => o.k === 'Poison')).filter(Boolean);
+  assert.equal(poison.length, 2);
+  const rest = r.reduce((a, x, i) => a + (x.dps - (x.over.find((o) => o.k === 'Poison')?.dps || 0)) * t.l[i].share, 0);
+  assert.ok(t.dps <= rest + Math.max(...poison.map((o) => o.one * o.max)) + 1e-6, JSON.stringify(t));
+  // A skill you hold that hurts over time does its share
+  ({ t, r } = of(wield('Staff', [['Fireball'], ['Soul Extraction', 10]])));
+  assert.ok(t.l[1].no || Math.abs(t.l[1].dmg - r[1].dps * t.l[1].part) < 0.01 * r[1].dps, JSON.stringify(t.l[1]));
+  // Mana that is not known is said, and a skill that is too dear is left out
+  ({ t } = of(wield('Talisman', [['Rampage'], ['Flame Breath', 5]])));
+  if (t.unknown.length) assert.ok(t.lasts === null && t.l.filter((x) => x.free).every((x) => !x.mana), JSON.stringify(t));
+  const dear = clean({
+    cls: 'Witch',
+    level: 1,
+    skills: [
+      { n: 'Contagion', l: 1 },
+      { n: 'Comet', l: 20, e: 120 },
+    ],
+  });
+  assert.match(of(dear).t.l[1].no, /more mana than you have/);
+  // A main skill that cannot be timed is named, and not replaced in silence
+  const b = wield('Talisman', [['Pounce'], ['Rampage']]);
+  ({ t } = of(b));
+  assert.ok(!t.main && t.l[0].no && !t.dps, JSON.stringify(t));
+  const more = clean({ ...b, skills: b.skills.map((s, i) => (i ? { ...s, e: 10 } : s)) });
+  assert.ok(Numbers.effect(b, more).first > 0, 'the summary would say same damage');
+  // Crossbow bolts have a reason of their own
+  assert.match(of(wield('Crossbow', [['Explosive Shot']])).t.l[0].no, /crossbow bolts/);
+  // A tried support finds its skill again when another one is the main skill
+  const c = cyclone();
+  const x = { op: 'sup', i: 0, sk: 'Cyclone', n: 'Brutality I' };
+  c.skills.unshift(c.skills.splice(2, 1)[0]);
+  assert.ok(Plan.apply(c, x).skills[1].sup.includes('Brutality I'));
+});
 test('all skills together never breaks, for any build', () => {
   const swords = G.gems.filter((g) => !g.s && !g.sp && (g.k === 'Spell' || /Two Hand Sword/.test(g.w || '')));
   let n = 0;
@@ -1180,7 +1231,7 @@ test('all skills together never breaks, for any build', () => {
       t.alone,
       t.mana,
       t.back,
-      ...t.l.filter((z) => !z.no).flatMap((z) => [z.dps, z.takes, z.min, z.one, z.price, z.dmg || 0, z.mana || 0, z.part || 0]),
+      ...t.l.filter((z) => !z.no).flatMap((z) => [z.dps, z.takes, z.min, z.price, z.dmg || 0, z.mana || 0, z.part || 0]),
     ];
     assert.ok(
       all.every((z) => Number.isFinite(z) && z >= 0),

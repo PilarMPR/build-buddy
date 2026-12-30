@@ -18,9 +18,36 @@ export const Together = (() => {
     if (g?.k === 'Minion' || /\bMinion\b/.test(g?.g || '')) return 'Minions fight on their own, and the app does not count them.';
     if (m?.when === 'totem' || /\bTotem\b/.test(g?.g || '')) return 'Totems fight on their own, and the app cannot time them.';
     if (r?.bad) return 'It does not work with your weapons as they are now.';
+    if (!Dmg.counts(r) && /\bAmmunition\b/.test(g?.g || '')) return 'The app cannot work out crossbow bolts that you load first.';
     if (!Dmg.counts(r)) return 'It does no damage that the app can count. It may still help your other skills.';
     if (m?.when === 'trigger' || !r.takes || !r.use) return 'It goes off by itself, and the app cannot time it.';
+    if (m?.short) return 'One use costs more mana than you have.';
     return '';
+  }
+
+  // The damage of each skill. Share is how often it is used, compared with using it without a break.
+  // Hits get less in the same way. A lasting effect stays on the enemy between uses, but never does more than it can alone.
+  // Of bleeding, poison and burning only the strongest hurts, so a weaker one from another skill only fills the gaps
+  function damage(on, res) {
+    const same = {};
+    for (const x of on) {
+      const r = res[x.i];
+      x.dmg = r.hitDps * x.share;
+      for (const o of r.over) {
+        const d = Math.min(o.dps, Math.max(o.dps, o.use * r.use) * x.share);
+        if (o.k === 'Skill') x.dmg += d;
+        else if (d > 0) (same[o.k] ||= []).push({ x, d, one: o.one, max: o.max });
+      }
+    }
+    for (const l of Object.values(same)) {
+      const max = Math.max(...l.map((o) => o.max));
+      let there = 0; // how many are already on the enemy, on average
+      for (const o of l.sort((p, q) => q.one - p.one)) {
+        const free = Math.max(0, 1 - there / max);
+        o.x.dmg += o.d * free;
+        there += (o.d / o.one) * free;
+      }
+    }
   }
 
   // "res" and "cost" are what Dmg.calc() and Mana.calc() gave for each skill
@@ -36,11 +63,9 @@ export const Together = (() => {
       if (i === main) x.how = 'main';
       else if (s.e) Object.assign(x, { how: 'some', every: Math.max(x.min, s.e) });
       else x.how = 'off';
-      // What one time does and costs. Lasting damage can overlap, so it never does more than using the skill without a break
-      const uses = held ? HOLD * r.use : 1;
-      x.one = uses * (r.hitDps / r.use + r.over.reduce((a, o) => a + o.use, 0));
-      x.price = held ? HOLD * m.holds : m?.cost || 0;
+      x.uses = held ? HOLD * r.use : 1; // how many uses one time is
       x.free = !m || (m.per === null && m.cost > 0); // its mana is not known
+      x.price = x.free ? 0 : held ? HOLD * m.holds : m.cost;
       return x;
     });
     const some = l.filter((x) => x.how === 'some');
@@ -48,7 +73,7 @@ export const Together = (() => {
     const fit = busy > 1 ? 1 / busy : 1; // more than fits, so everything happens less often
     for (const x of some) {
       const often = fit / x.every;
-      Object.assign(x, { part: x.takes * often, dmg: Math.min(x.dps, x.one * often), mana: x.price * often });
+      Object.assign(x, { part: x.takes * often, share: Math.min(1, (x.uses * often) / res[x.i].use), mana: x.price * often });
     }
     const m = l.find((x) => x.how === 'main');
     const left = Math.max(0, 1 - busy);
@@ -56,21 +81,24 @@ export const Together = (() => {
       const r = res[m.i];
       const need = m.held ? 1 : Math.min(1, r.use * r.takes); // a skill with a waiting time does not fill every moment
       const k = Math.min(1, left / need);
-      Object.assign(m, { part: need * k, dmg: r.dps * k, mana: (cost[m.i]?.per || 0) * k });
+      Object.assign(m, { part: need * k, share: k, mana: (cost[m.i]?.per || 0) * k });
     }
-    const on = l.filter((x) => x.dmg !== undefined);
+    const on = l.filter((x) => x.how === 'main' || x.how === 'some');
+    damage(on, res);
     const mana = on.reduce((a, x) => a + x.mana, 0);
     const c = cost[main] || cost.find(Boolean);
     const back = c?.back || 0;
     return {
       l,
       dps: on.reduce((a, x) => a + x.dmg, 0),
+      main: m?.n || '', // empty when the main skill cannot be in the total
       alone: m ? m.dps : 0,
       others: some.length > 0,
       over: busy > 1 + 1e-9,
       mana,
       back,
-      lasts: !c ? null : mana <= back ? Infinity : c.mana / (mana - back),
+      known: !!c,
+      lasts: !c || on.some((x) => x.free) ? null : mana <= back ? Infinity : c.mana / (mana - back),
       unknown: on.filter((x) => x.free).map((x) => x.n),
     };
   }

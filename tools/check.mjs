@@ -604,8 +604,24 @@ await step('all skills together: how often, another main skill, and undo', async
   if (shots) await b.shot(`${shots}/together.png`, { captureBeyondViewport: true });
   await click('#use-2-main', 200);
   if ((await saved('b.skills[0].n')) !== 'Worldcutter' || !/Worldcutter\s*Main skill/.test(await text('#every'))) throw new Error('not the main skill');
+  if (!(await run("document.activeElement===document.querySelector('#every h2')"))) throw new Error('the keyboard is on a button of another skill');
   await click('#tu', 200);
   if ((await saved('b.skills[0].n')) !== 'Cyclone' || (await saved('b.skills[2].e')) !== 3) throw new Error('not undone');
+  await type('#ev-2', '', 'change', 200);
+  if ((await saved('b.skills[2].e')) !== 3) throw new Error('an empty field changed it');
+  // A real press on a button right after typing: leaving the field must not lose it
+  await run("(()=>{const e=document.getElementById('ev-2');e.scrollIntoView({block:'center'});e.focus();e.select()})()");
+  await b.send('Input.insertText', { text: '9' });
+  const at = JSON.parse(
+    await run("(()=>{const r=document.getElementById('use-1-some').getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"),
+  );
+  for (const t of ['mousePressed', 'mouseReleased']) {
+    await b.send('Input.dispatchMouseEvent', { type: t, x: at[0], y: at[1], button: 'left', clickCount: 1 });
+    await wait(80);
+  }
+  await wait(200);
+  if ((await saved('b.skills[2].e')) !== 9 || (await saved('b.skills[1].e')) !== 10) throw new Error('the press or the number was lost');
+  await click('#use-1-off', 200);
   await click('#use-2-off', 200);
   if ((await total()) !== one) throw new Error('off still counts');
   await run(`Promise.all([import('./js/core/change.js'),import('./js/core/app.js')]).then(([c,{app}])=>c.change(()=>{app.B=${was}}))`);

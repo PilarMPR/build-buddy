@@ -40,6 +40,7 @@ const change = (e) =>
   [
     Math.abs(e.dmg) >= 0.05 && [e.dmg, `${sign(e.dmg)}${show(Math.abs(e.dmg))}% ${e.n} damage`],
     !e.from && e.to && [1, `${show(e.to)} ${e.n} damage per second`],
+    e.first >= 0.5 && [1, `${f0(e.first)} damage per second with all skills together`],
     Math.abs(e.all) >= 0.05 && [e.all, `${sign(e.all)}${show(Math.abs(e.all))}% damage of all skills together`],
     Math.abs(e.tough) >= 0.05 && [e.tough, `${show(Math.abs(e.tough))}% ${e.tough > 0 ? 'tougher' : 'less tough'}`],
   ].filter(Boolean);
@@ -111,32 +112,43 @@ function use(x, s, old) {
     x.how === 'main'
       ? '<p class="sub how">Fills the time that is left</p>'
       : `<div class="segs" role="group" aria-label="How you use ${esc(x.n)}">${pick.map(([k, t]) => `<button id="use-${x.i}-${k}" data-act="use" data-i="${x.i}" data-v="${k}" aria-pressed="${x.how === k}">${t}</button>`).join('')}</div>`
-  }${x.how === 'some' ? `<label class="ev">Once every <input type="number" id="ev-${x.i}" data-every="${x.i}" min="${x.min}" max="${Together.LONGEST}" inputmode="numeric" value="${x.every}"> seconds</label>` : ''}<p class="skn">${
+  }${x.how === 'some' ? `<label class="ev">Once every <input type="number" id="ev-${x.i}" aria-label="Seconds between two uses of ${esc(x.n)}" data-every="${x.i}" min="${x.min}" max="${Together.LONGEST}" inputmode="numeric" value="${x.every}"> seconds</label>` : ''}<p class="skn">${
     x.how === 'off' ? 'Not counted' : `<b>${f0(x.dmg)}</b> damage per second <span>${Math.round(x.part * 100)}% of your time</span>`
   }</p></div>`;
 }
 function together(now, was) {
   const t = now.together;
-  const h = '<h2>All skills together</h2>';
+  const h = '<h2 tabindex="-1">All skills together</h2>';
   if (!now.skills.length) return `${h}<p class="sub">No skills yet. Add them on Plan.</p>`;
-  if (!t) return `${h}${app.dFail ? skillTable(now.skills, was?.skills) : '<p class="sub">Loading the numbers.</p>'}`;
+  if (!t) return `${h}${app.dFail || app.mFail ? skillTable(now.skills, was?.skills) : '<p class="sub">Loading the numbers.</p>'}`;
   const old = was?.together;
   const d = t.dps - t.alone;
+  const lost = now.main && !t.main ? t.l.find((x) => x.n === now.main)?.no : ''; // the main skill cannot be in the total
   const note = !t.others
     ? 'Only your main skill counts so far'
-    : `${esc(now.main)} alone: ${f0(t.alone)}${Math.abs(d) < 0.5 ? '' : d > 0 ? `. The others add ${f0(d)}` : `. The others take its time, and that costs ${f0(-d)}`}`;
+    : !t.main
+      ? 'Without your main skill'
+      : `${esc(now.main)} alone: ${f0(t.alone)}${Math.abs(d) < 0.5 ? '' : d > 0 ? `. The others add ${f0(d)}` : `. The others take its time, and that costs ${f0(-d)}`}`;
   const [on, out] = [t.l.filter((x) => !x.no), t.l.filter((x) => x.no)];
   const low = t.lasts !== null && t.lasts < Mana.SOON;
   // Skills with the same reason share one line
   const by = new Map();
   for (const x of out) by.set(x.no, [...(by.get(x.no) || []), x.n]);
   return `${h}<p class="sub">Say how you use each skill, and get one number for all of them. Time is shared: while you use one skill, you do not use another.</p>${
+    lost
+      ? `<p class="err">${esc(now.main)} is your main skill, and it is not in the total. ${esc(lost)}${on.some((x) => x.can) ? ' You can choose another one as Main.' : ''}</p>`
+      : ''
+  }${
     on.length
-      ? `<dl class="on st"><div class="big"><dt>Damage per second<small>${note}</small></dt><dd>${step({ v: t.dps, up: 1 }, old ? old.dps : undefined)}${f0(t.dps)}</dd></div>${
-          t.lasts === null
+      ? `${
+          lost && !t.others
             ? ''
-            : `<div><dt>Mana used a second<small>You get ${f0(t.back)} back${t.unknown.length ? `. Without ${esc(t.unknown.join(', '))}, because the app cannot time that cost` : ''}</small></dt><dd>${step({ v: t.mana, up: -1 }, old ? old.mana : undefined)}${f0(t.mana)}</dd></div><div class="${low ? 'low' : ''}"><dt>Your mana<small>if you never stop</small></dt><dd>${t.lasts === Infinity ? 'does not run out' : `lasts ${Mana.seconds(t.lasts)}`}</dd></div>`
-        }</dl>${t.over ? `<p class="err">That is more than fits in your time, so ${esc(now.main)} is never used. Use something less often.</p>` : ''}<h3>How you use your skills</h3>${on.map((x) => use(x, now.skills[x.i], old && was.skills)).join('')}`
+            : `<dl class="on st"><div class="big"><dt>Damage per second<small>${note}</small></dt><dd>${step({ v: t.dps, up: 1 }, old ? old.dps : undefined)}${f0(t.dps)}</dd></div>${
+                !t.known
+                  ? ''
+                  : `<div><dt>Mana used a second<small>You get ${f0(t.back)} back${t.unknown.length ? `. Without ${esc(t.unknown.join(', '))}, because the app cannot time that cost` : ''}</small></dt><dd>${step({ v: t.mana, up: -1 }, old ? old.mana : undefined)}${f0(t.mana)}</dd></div><div class="${low ? 'low' : ''}"><dt>Your mana<small>if you never stop</small></dt><dd>${t.lasts === null ? 'not known' : t.lasts === Infinity ? 'does not run out' : `lasts ${Mana.seconds(t.lasts)}`}</dd></div>`
+              }</dl>`
+        }${t.over ? `<p class="err">That is more than fits in your time, so ${t.main ? `${esc(t.main)} is never used` : 'everything happens less often'}. Use something less often.</p>` : ''}<h3>How you use your skills</h3>${on.map((x) => use(x, now.skills[x.i], old && was.skills)).join('')}`
       : '<p class="sub">None of your skills does damage that the app can count.</p>'
   }${
     by.size
@@ -145,6 +157,23 @@ function together(now, was) {
   }<p class="sub">Changing weapons takes a moment in the game, and that is not counted.</p>`;
 }
 
+let held = false;
+let waiting = false;
+const letGo = () => {
+  held = false;
+  if (waiting) totals();
+};
+document.addEventListener('pointerdown', (e) => (held = !!e.target.closest?.('#every button')), true);
+document.addEventListener('pointerup', () => held && setTimeout(() => held && letGo()), true);
+document.addEventListener('pointercancel', () => held && letGo(), true);
+document.addEventListener(
+  'click',
+  () => {
+    held = false;
+    if (waiting) setTimeout(() => waiting && totals());
+  },
+  true,
+);
 let memo = { key: '', v: null };
 export function totals() {
   const { P } = app;
@@ -167,7 +196,9 @@ export function totals() {
   $('tot').innerHTML = all
     .map(([t, l, o]) => `<section class="op">${h2(t)}${l.length ? rows(l, o) : '<p class="sub">Loading the numbers.</p>'}</section>`)
     .join('');
-  $('every').innerHTML = together(now, was);
+  // While the mouse or finger is down on a button, drawing it again would lose the press
+  waiting = held;
+  if (!held) $('every').innerHTML = together(now, was);
   const m = new Map();
   for (const id of app.B.tree) {
     const n = G.node.get(id);
@@ -213,13 +244,16 @@ Object.assign(act, {
       return $(`use-${i}-${d.v}`)?.focus({ preventScroll: true });
     }
     // The first skill in the list is the main one, everywhere in the app. The old one is still used now and then
-    const old = app.B.skills.find((z) => z.n === Numbers.all(app.B).main);
+    const now = Numbers.all(app.B);
+    const old = app.B.skills[now.together?.l.find((x) => x.how === 'main')?.i];
     edit(() => {
       if (old && old !== s) old.e ||= Together.USUAL;
       delete s.e;
       app.B.skills.splice(i, 1);
       app.B.skills.unshift(s);
     }, `${s.n} is your main skill now, on every screen`);
+    // Every skill has another place now, so the same button would be one of another skill
+    $('every').querySelector('h2')?.focus({ preventScroll: true });
   },
   since(d) {
     since = d.v;

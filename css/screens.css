@@ -730,6 +730,9 @@
   margin-right: 10px;
   font-size: var(--small);
 }
+#every h2:focus {
+  outline: none;
+}
 #every h3 {
   margin-top: 28px;
 }

@@ -136,9 +136,10 @@ export const Damage = (() => {
   }
 
   const val = (r) => (r && !r.bad ? r.dps : 0),
-    has = (b) => b.skills.map((s, i) => [i, Dmg.calc(b, i, 0, { quiet: 1 })]).filter(([, r]) => Dmg.counts(r));
-  function main(b) {
-    const h = has(b);
+    has = (b, res) => b.skills.map((s, i) => [i, res ? res[i] : Dmg.calc(b, i, 0, { quiet: 1 })]).filter(([, r]) => Dmg.counts(r));
+  // "res" is what Dmg.calc() gave for each skill, when the caller has it already
+  function main(b, res) {
+    const h = has(b, res);
     if (!h.length) return -1;
     const m = Ideas.mainOf(b);
     return h.some((x) => x[0] === m) ? m : h.sort((a, c) => c[1].dps - a[1].dps)[0][0];

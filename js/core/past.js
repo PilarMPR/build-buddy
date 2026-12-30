@@ -6,6 +6,8 @@ const useful = ({ bag, notes, name, at, no, ...b }) => b;
 // Undo writes the same build with its parts in another order, and that is no change
 const sorted = (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : 1))) : v);
 const text = (x) => JSON.stringify(x, sorted);
+// The same text for two builds with the same numbers
+export const key = (b) => text(useful(b));
 const same = (a, b) => text(a) === text(b);
 
 // Called every time the numbers are worked out, so no way of editing can be missed

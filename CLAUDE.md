@@ -6,7 +6,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 ## Where things stand (2026-12-30)
 
-- Version 1.9.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds "What do I do with this?" for orbs, essences, omens and other finds. 1.8.0 added damage over time, what an item goes with, and the Stats page. 1.7.0 gave every screen the look of Overview. 1.6.0 added mana: what each skill costs and how long your mana lasts. 1.5.0 added pasting an item from the game into Loot. 1.4.0 added the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
+- Version 1.10.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds one total for all skills together. 1.9.0 added "What do I do with this?" for orbs, essences, omens and other finds. 1.8.0 added damage over time, what an item goes with, and the Stats page. 1.7.0 gave every screen the look of Overview. 1.6.0 added mana: what each skill costs and how long your mana lasts. 1.5.0 added pasting an item from the game into Loot. 1.4.0 added the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
 - All checks passed on the released files.
 - Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are live.** A security check in a fresh session came before the release, and what it found is fixed. Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
@@ -135,7 +135,7 @@ Next steps, from comparing the app with Maxroll and Path of Building. Ask the ow
 1. **Import fixes.** Live in 1.3.1.
 2. **Overview:** the whole build on one page, also for shared links. Live in 1.4.0.
 3. **Paste an item copied from the game into Loot.** Live in 1.5.0.
-4. **Mana cost:** live in 1.6.0. **Damage over time**, **what an item goes with** and the **Stats page:** live in 1.8.0. **What to do with every orb, omen and other find:** live in 1.9.0. **All skills together:** built, not published.
+4. **Mana cost:** live in 1.6.0. **Damage over time**, **what an item goes with** and the **Stats page:** live in 1.8.0. **What to do with every orb, omen and other find:** live in 1.9.0. **All skills together:** live in 1.10.0.
 5. The value of each passive on the tree, and the order they were taken in.
 6. Several versions of one build.
 
@@ -177,9 +177,9 @@ Texts read on 2026-12-30, with no patch named: the poe2db pages Stackable_Curren
 | Hinekora's Lock | Shows what the next currency will do |
 | Omens | Only work while active in the inventory, and change the next orb |
 
-### All skills together (branch `skills`, built 2026-12-30, not published)
+### All skills together (live in 1.10.0)
 
-Part 2, built like the mock-up in `docs/mockups/all-skills-together.html`. It still needs a security check in a fresh session and the owner's yes before it goes to `main`.
+Part 2, built like the mock-up in `docs/mockups/all-skills-together.html`. A fresh reviewer checked it before the release, and what they found is fixed. The total has not been compared with the real game.
 
 - `js/engine/together.js` shares the time, `together()` in `js/screens/totals.js` draws it in the `#every` panel. It takes the place of the table "Every skill".
 - `s.e` on a skill means "used once every `e` seconds". Without it a skill is off, so nobody's numbers change until they choose.
@@ -188,7 +188,10 @@ Part 2, built like the mock-up in `docs/mockups/all-skills-together.html`. It st
 - A skill you hold, such as Cyclone, has no single use, so one time counts as `HOLD` seconds.
 - When everything takes more time than there is, all of it happens less often and the main skill gets nothing. The page says so.
 - `why()` gives the reason a skill is left out: Spirit gems, minions, totems, skills that go off by themselves, skills without damage, and skills that do not fit the weapons.
-- `Numbers.effect()` also gives `all`, the change of this total, but only when some skill has `e`, because it works out every skill.
+- `damage()` adds it up. Hits go down with the share of the time. A lasting effect stays between uses, but never does more than it can alone. Of bleeding, poison and burning only the strongest hurts, so a weaker one from another skill only fills the gaps.
+- When the main skill itself is left out, `main` is empty and the page says so in place of a total of 0. When the mana cost of a skill is not known, `lasts` is `null` and the page says "not known".
+- `Numbers.effect()` also gives `all`, the change of this total, but only when some skill has `e`. `brief()` keeps the last 4 builds, because working out every skill twice made each change slow.
+- The `#every` panel is not drawn again while a button in it is pressed down. Without that, leaving the seconds field by pressing a button lost the press.
 - Advice on Plan and Loot still looks at the main skill only.
 
 Left out on purpose: trade search and prices, party play, and most of Path of Building's settings.
