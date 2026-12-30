@@ -19,6 +19,19 @@ const TYPES = [
   ['Lightning', 'Light.', 'l'],
   ['Chaos', 'Chaos', 'h'],
 ];
+// A small shield in front of each heading, with its own sign on it
+const FIELD = 'M3 2h18v9c0 6-4 9.5-9 11.5C7 20.5 3 17 3 11z';
+const ARMS = {
+  Damage: 'M12 5v11M9 14h6M12 16v2.5',
+  'Staying alive': 'M8 17V7h2v2h1V7h2v2h1V7h2v10zM11 17v-3h2v3',
+  Character: 'M7.5 15.5V8l2.5 3 2-4 2 4 2.5-3v7.5z',
+  Skills: 'M12 5.5c1 3 4 4 4 7.5a4 4 0 0 1-8 0c0-2 1.5-2.5 1.5-4.5 1 .5 1.5 1 2 2 .5-1.5.5-3 .5-5z',
+  Gear: 'M8 17v-6a4 4 0 0 1 8 0v6h-2.5v-4h-3v4zM8 11h8M12 7v4',
+  Passives: 'M12 18.5V10M12 14l-3-2.5M12 13l3-2.5M9 12a3.5 3.5 0 1 1 6 0',
+  Notes: 'M8 18l2-3.5M10 14.5c-1-4 2-7.5 6.5-8 0 4.5-2 8-6.5 8zM10 14.5l4-5',
+};
+const h2 = (t) => `<h2><svg class="arms" viewBox="0 0 24 24" aria-hidden="true"><path class="field" d="${FIELD}"/><path d="${ARMS[t]}"/></svg>${t}</h2>`;
+const CREST = `<svg class="crest" viewBox="-4 0 32 26" aria-hidden="true"><path class="blade" d="M-2 1l26 22M26 1L0 23M20.5 23.5l5-5M3.5 23.5l-5-5"/><path class="field" d="${FIELD}"/><path d="M12 5c1.5 2 1.5 3.5 0 6-1.5-2.5-1.5-4 0-6zM11.5 11.5C10 8 6.5 8 7 11c.3 1.5 2 1.5 2.200.3M12.5 11.5C14 8 17.5 8 17 11c-.3 1.5-2 1.5-2.200.3M9 13h6M12 13v4.5M12 13.5c-.5 1.5-1.5 2.5-2.5 3M12 13.5c.5 1.5 1.5 2.5 2.5 3"/></svg>`;
 let st = { id: null, set: 1, open: '' }; // the weapon set and the item that are shown
 
 const num = (name, v, { small = '', low = false, big = false } = {}) =>
@@ -79,7 +92,7 @@ function cell(b, id) {
   return `<button class="oi q${q}" data-act="oitem" data-v="${id}" aria-expanded="${st.open === id}"><small>${esc(name)}</small><b>${esc(x.name)}</b></button>`;
 }
 const unique = (x) =>
-  `<article class="slot card1"><p class="lab">Unique ${esc(x.type.toLowerCase())}</p><h3>${esc(x.name)}</h3><ul>${[...x.imp, ...x.lines].map((l) => `<li><span>${esc(R.mid(l))}</span></li>`).join('')}</ul></article>`;
+  `<article class="slot card1"><p class="lab">Unique ${esc(x.type.toLowerCase())}</p><h3 class="u">${esc(x.name)}</h3><ul>${[...x.imp, ...x.lines].map((l) => `<li><span>${esc(R.mid(l))}</span></li>`).join('')}</ul></article>`;
 // Gear sits where it sits in the game
 function gear(b) {
   const w = `w${st.set}`;
@@ -108,16 +121,16 @@ export function overview() {
     .filter((n) => n.t === 'big' || n.t === 'key')
     .map((n) => R.nodeText(b, n).name);
   $('v-overview').innerHTML =
-    `<div class="oh"><div><h1>${esc(b.name)}</h1><p class="sub">Level ${b.level} ${esc(b.sub ? `${b.sub}, ${b.cls}` : b.cls)}</p></div><div class="row"><button class="go" data-act="bcode" data-id="${esc(app.S.cur)}">Share</button><a class="btn" href="#plan">Change this build</a></div></div>
-<div class="og o3"><section class="op"><h2>Damage</h2>${damage(b, m)}</section><section class="op"><h2>Staying alive</h2>${alive(b, T)}</section><section class="op"><h2>Character</h2>${character(T, P)}</section></div>
-<div class="og o2"><section class="op"><h2>Skills</h2>${skills(b, m)}</section><section class="op"><div class="oa"><h2>Gear</h2>${
+    `<div class="oh"><div>${CREST}<h1>${esc(b.name)}</h1><p class="sub">Level ${b.level} ${esc(b.sub ? `${b.sub}, ${b.cls}` : b.cls)}</p></div><div class="row"><button class="go" data-act="bcode" data-id="${esc(app.S.cur)}">Share</button><a class="btn" href="#plan">Change this build</a></div></div>
+<div class="og o3"><section class="op">${h2('Damage')}${damage(b, m)}</section><section class="op">${h2('Staying alive')}${alive(b, T)}</section><section class="op">${h2('Character')}${character(T, P)}</section></div>
+<div class="og o2"><section class="op">${h2('Skills')}${skills(b, m)}</section><section class="op"><div class="oa">${h2('Gear')}${
       sets.length > 1
         ? `<div class="segs" role="group" aria-label="Weapon set">${sets.map((k) => `<button data-act="oset" data-v="${k}" aria-pressed="${st.set === k}">Set ${k}</button>`).join('')}</div>`
         : ''
     }</div>${gear(b)}</section></div>
-<section class="op"><div class="oa"><h2>Passives</h2><a class="btn" href="#tree">Open the tree</a></div><canvas class="oc" id="o-tree" role="img" aria-label="Your part of the passive tree"></canvas>${
+<section class="op"><div class="oa">${h2('Passives')}<a class="btn" href="#tree">Open the tree</a></div><canvas class="oc" id="o-tree" role="img" aria-label="Your part of the passive tree"></canvas>${
       big.length ? `<ul class="ow">${big.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''
-    }</section>${b.notes ? `<section class="op"><h2>Notes</h2><p class="onote">${esc(b.notes)}</p></section>` : ''}`;
+    }</section>${b.notes ? `<section class="op">${h2('Notes')}<p class="onote">${esc(b.notes)}</p></section>` : ''}`;
   drawTree();
 }
 

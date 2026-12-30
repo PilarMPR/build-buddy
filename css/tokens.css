@@ -74,6 +74,16 @@
   --t-jewel: #7fd0c4;
   --t-path: #fff4de;
 
+  /* Overview: the page behind the black panels, and the halo around them */
+  --sheet-top: #f7eed9;
+  --sheet-mid: #ead9b4;
+  --burn: rgb(74 38 10 / 0.55);
+  --halo: rgb(20 8 2 / 0.85);
+  --halo-far: rgb(20 8 2 / 0.5);
+  --title-ink: #2a1712;
+  --initial: #960f20;
+  --arms: #f0d7a0; /* what is painted on the shields */
+
   /* Type */
   --brand: Grenze, Georgia, serif; /* titles */
   --title: 'Alegreya Sans', system-ui, sans-serif; /* numbers and small headings */
@@ -112,6 +122,39 @@
   --dex: #7fdca0;
   --int: #8fbcff;
   --any: #d0bb98;
+  --sheet-top: #7d6c56;
+  --sheet-mid: #5d5040;
+  --burn: rgb(0 0 0 / 0.6);
+  --halo: rgb(0 0 0 / 0.95);
+  --halo-far: rgb(0 0 0 / 0.6);
+  --title-ink: #ffe9bd;
+  --initial: #ffb3a4;
+}
+/* The black panels on Overview. The same in both themes */
+.op {
+  --pan: #0f0b08;
+  --pan-top: #17120d;
+  --bg: #0f0b08;
+  --deep: #17120d;
+  --cell: #1d1711;
+  --line: #6b5535;
+  --faint: #33291b;
+  --metal: #b08d57;
+  --gold: #f0d7a0;
+  --main: #241a10;
+  --ink: #f6eedc;
+  --dim: #d2c4a6;
+  --word: #f0cd8c;
+  --accent: #a81a2c;
+  --warn: #ffae66;
+  --ok: #92d3ee;
+  --unique: #ff9d5c;
+  --magic: #a3b4ff;
+  --rare: #fbe98a;
+  --fire: #ff9a7a;
+  --cold: #9cc8ff;
+  --lightning: #ffe27a;
+  --chaos: #dba6ff;
 }
 @media (min-width: 1024px) {
   :root {

@@ -1,0 +1,426 @@
+/* Overview: the whole build on one page. Black panels in iron frames, on parchment.
+   Colours are in tokens.css. The frame, the line and the parchment are drawn in icons/. */
+body[data-view='overview']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(farthest-corner, transparent 52%, var(--burn)), url(../icons/parchment.svg), linear-gradient(var(--sheet-top), var(--sheet-mid));
+}
+#v-overview {
+  --small: 16px;
+  font-size: 18px;
+}
+#v-overview:not([hidden]) {
+  display: grid;
+  gap: 42px;
+  padding-block: 28px 56px;
+}
+
+/* The title, like the first page of an old book */
+.oh {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+}
+.oh > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.oh h1 {
+  margin: 0;
+  color: var(--title-ink);
+  font-size: clamp(36px, 6vw, 54px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.oh h1::first-letter {
+  color: var(--initial);
+  font-size: 1.45em;
+}
+.oh p,
+.oh .row {
+  margin: 0;
+}
+.oh .row {
+  justify-content: center;
+}
+.oh .sub {
+  max-width: none;
+  margin-top: 6px;
+  color: var(--ink);
+  font-size: 19px;
+}
+.oh > div:first-child::after {
+  content: '';
+  display: block;
+  width: min(460px, 100%);
+  height: 26px;
+  margin: 12px auto 0;
+  background: var(--initial);
+  mask: url(../icons/rule.svg) center / contain no-repeat;
+}
+.crest {
+  display: block;
+  width: 74px;
+  height: 80px;
+  margin: 0 auto 6px;
+}
+:root[data-theme='dark'] .oh {
+  padding-block: 20px 26px;
+  background: radial-gradient(min(420px, 50%) 50%, rgb(0 0 0 / 0.78) 50%, transparent);
+}
+
+/* A panel: black, with an iron frame and a black halo */
+.og {
+  display: grid;
+  gap: 42px 38px;
+}
+.op {
+  position: relative;
+  min-width: 0;
+  padding: 32px 30px 30px;
+  background: linear-gradient(var(--pan-top), var(--pan) 220px) var(--pan);
+  box-shadow:
+    0 0 14px 7px var(--halo),
+    0 0 46px 16px var(--halo-far);
+  color: var(--ink);
+}
+.op::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 48px solid transparent;
+  border-image: url(../icons/frame.svg) 48;
+  pointer-events: none;
+}
+.op > * {
+  position: relative;
+}
+.op h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0 0 16px;
+  color: var(--gold);
+  font-size: 30px;
+}
+.op > h2::before,
+.op h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--metal));
+}
+.op h2::after {
+  background: linear-gradient(270deg, transparent, var(--metal));
+}
+.arms {
+  flex: none;
+  width: 34px;
+  height: 36px;
+}
+.arms path,
+.crest path {
+  fill: none;
+  stroke: var(--arms);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arms .field,
+.crest .field {
+  fill: var(--accent);
+}
+.crest .blade {
+  stroke: var(--title-ink);
+  stroke-width: 1.6;
+}
+.oa {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.oa h2 {
+  flex: 1;
+  margin: 0;
+}
+.oa .segs {
+  margin: 0;
+}
+
+/* Numbers: the name on the left, the value on the right */
+.on {
+  margin: 0;
+}
+.on > div {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--faint);
+}
+.on > div:last-child {
+  border: 0;
+}
+.on dt {
+  color: var(--dim);
+}
+.on dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.on small {
+  display: inline;
+  margin-left: 8px;
+  color: var(--dim);
+  font-size: var(--small);
+  font-weight: 400;
+}
+.on .big {
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  padding: 4px 0 16px;
+  text-align: center;
+}
+.on .big dd {
+  font: 600 62px/1 var(--brand);
+}
+.on .low dd,
+.ot .low {
+  color: var(--warn);
+}
+.ot {
+  width: 100%;
+  margin-top: 18px;
+  border-collapse: collapse;
+}
+.ot th,
+.ot td {
+  padding: 7px 0 7px 5px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+.ot td {
+  font-size: 19px;
+  font-weight: 700;
+}
+.ot thead th {
+  color: var(--dim);
+  font-size: var(--small);
+  font-weight: 400;
+}
+.ot thead th:nth-of-type(2) {
+  color: var(--fire);
+}
+.ot thead th:nth-of-type(3) {
+  color: var(--cold);
+}
+.ot thead th:nth-of-type(4) {
+  color: var(--lightning);
+}
+.ot thead th:nth-of-type(5) {
+  color: var(--chaos);
+}
+.ot thead > tr > * {
+  border: 0;
+}
+.ot tbody th {
+  padding-left: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Words with an explanation keep the colour of their line, so the text reads as one */
+#v-overview .w {
+  color: inherit;
+  text-decoration-color: var(--metal);
+  text-decoration-thickness: 1px;
+}
+
+.os {
+  display: grid;
+  gap: 0 34px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.os li {
+  padding: 13px 0;
+  border-top: 1px solid var(--faint);
+}
+.os b {
+  color: var(--gold);
+  font-size: 21px;
+}
+.os .tagb {
+  margin: 0 0 0 6px;
+  font-size: var(--small);
+}
+.os small {
+  display: block;
+  color: var(--dim);
+  font-size: var(--small);
+}
+.os .main {
+  margin-inline: -12px;
+  padding-inline: 12px;
+  background: var(--main);
+  box-shadow: inset 0 2px var(--metal);
+}
+
+/* Gear: the edge has the item's colour, as in the game */
+.og2 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.oi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 88px;
+  padding: 10px 8px;
+  border: 1px solid var(--faint);
+  border-radius: 2px;
+  color: var(--dim);
+  font-size: var(--small);
+  font-weight: 400;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}
+.oi small {
+  margin-bottom: 3px;
+  color: var(--dim);
+  font-size: var(--small);
+}
+button.oi {
+  background: var(--cell);
+  border-color: color-mix(in srgb, var(--q, var(--metal)) 70%, black);
+  box-shadow: inset 0 0 18px black;
+  color: var(--ink);
+}
+button.oi:hover {
+  background: var(--main);
+}
+.oi b {
+  color: var(--q, var(--ink));
+  font-size: 17px;
+}
+.oi.q1 {
+  --q: var(--magic);
+}
+.oi.q2 {
+  --q: var(--rare);
+}
+.oi.q3 {
+  --q: var(--unique);
+}
+.oi[aria-expanded='true'] {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 1px var(--gold),
+    inset 0 0 18px black;
+}
+.od {
+  margin-top: 14px;
+}
+.od .slot {
+  max-width: none;
+  border: 1px solid var(--metal);
+  border-radius: 2px;
+}
+
+.oc {
+  display: block;
+  width: 100%;
+  height: 340px;
+  background: var(--map);
+  border: 1px solid var(--line);
+}
+.ow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ow li {
+  padding: 5px 12px;
+  background: var(--cell);
+  border: 1px solid var(--line);
+}
+.onote {
+  max-width: 68ch;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (max-width: 799px) {
+  #v-overview:not([hidden]),
+  .og {
+    gap: 36px;
+  }
+  .op {
+    padding: 26px 18px 22px;
+  }
+  .op h2 {
+    font-size: 28px;
+  }
+  .ot th,
+  .ot td {
+    padding-left: 3px;
+  }
+  .ot td {
+    font-size: 17px;
+  }
+  .oi {
+    min-height: 80px;
+    padding: 8px 5px;
+  }
+  .oi b {
+    font-size: 16px;
+  }
+}
+@media (min-width: 800px) {
+  .o3,
+  .os {
+    grid-template-columns: 1fr 1fr;
+  }
+  .o3 > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1024px) {
+  .o3 {
+    grid-template-columns: 1fr 1.35fr 1fr;
+  }
+  .o3 > :last-child {
+    grid-column: auto;
+  }
+  .o2 {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: start;
+  }
+}
+/* The narrowest phones */
+@media (max-width: 359px) {
+  .op {
+    padding: 22px 14px 18px;
+  }
+  .og2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

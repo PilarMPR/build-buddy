@@ -159,6 +159,7 @@ How Overview works:
 
 - `js/screens/overview.js` draws it, and it never changes the build. It is the first screen of the Plan tab, so builds, imports and shared links open there. A brand-new build still opens on Plan.
 - An opened item uses `card()` from `js/screens/finds.js`. Unique items have no `h` or `m`, so they have their own small card.
+- It has its own look, in `css/overview.css`: black panels in iron frames on parchment, the same in both themes. The panel colours are under `.op` in `css/tokens.css`, and the frame, line and parchment are drawn for this app in `icons/`. The other screens keep the plain style.
 - The tree picture is `Tree.snapshot()`. `redraw` in `js/main.js` draws it again when the size or the colours change.
 
 How step 1 works:
