@@ -139,6 +139,49 @@ Next steps, from comparing the app with Maxroll and Path of Building. Ask the ow
 5. The value of each passive on the tree, and the order they were taken in.
 6. Several versions of one build.
 
+### In progress: "What do I do with this?" (branch `finds`, stopped 2026-12-30)
+
+The owner approved building Part 1 like the mock-up, with the rune fix, on this branch and without publishing. **No app code is written yet.** The branch only holds this note and the mock-up: open `docs/mockups/what-do-i-do-with-this.html` in a browser. Its "Mock-up" bar and the messages of its buttons are not part of the design.
+
+What it is: a third row on Loot, "An orb or something else", with four groups: orb or quality item, essence or emotion, omen, something else. Each opens the search window. The answer says what the find does, what can go wrong, and the best places in this build. No prices and no odds.
+
+Suggested parts, none of them made yet:
+
+1. **Rune fix, first.** On a weapon or armour with finished numbers (`it.w`, `it.d`, `it.a`), a rune added in the app (`it.r`) does not change those numbers, because `weapon()` in `js/engine/damage-engine.js` and `piece()` in `js/engine/defence-engine.js` skip the local lines. Shown for typed weapons; the code is the same for pasted ones and for armour. Fix it when reading, in `R.item()`, so saved builds are right too: work out `x.w`, `x.a` and `shown` with the runes in, and use those everywhere. The sums are already in `Loot.add()`. Runes from a pasted item or a Path of Building code are in `h` and not in `r`, so they will not count twice.
+2. **`js/engine/things.js`:** every find, with its group, what it does and its risk in our own words. Essences and emotions come from `extras.json`.
+3. **`js/engine/uses.js`:** the answers, as generators, drawn with `later()`. `later()` ignores the bag, so put the bag in the id when an answer uses it.
+4. **`js/screens/uses.js`:** draws the answer. The picker needs a new kind, `Paste` can recognise currency by name, and the bag needs a new kind that goes through `clean()`.
+5. **"Type it in":** add Talisman, Quiver, Jewel, Flask and Charm to `KINDS`, and Talisman to `MARTIAL` in `js/engine/loot.js`. `craft()` there must leave out jewels, because Craft cannot open them.
+
+Details that are easy to miss:
+
+- **Sockets:** the app does not know them. Ask "Does your X have an empty socket?" (no, yes, the game lets me add no more), and keep the answer on the item. Forget it when a rune goes in. Leave out sceptres and corrupted items.
+- **Which skill counts:** `Damage.effect()` only looks at the main skill, so a weapon in set 2 needs the best skill of that set.
+- **Runes to suggest:** ordinary ones the level allows, not Perfect ones. Name the Perfect one as an extra.
+- **Quality:** the app does not save it. It multiplies physical damage or armour after the other increases, and pasted and imported numbers already include it.
+- **Jeweller's Orbs:** `s.k` is often unknown, so go by the supports in the skill and say so.
+- **Omen of Whittling:** the lowest stat is found by matching a stat's numbers with its tiers in `items.json`.
+
+Texts read on 2026-12-30, with no patch named: the poe2db pages Stackable_Currency, Omen, Catalysts, Waystones, Map_Fragments, Vault_Keys, Expedition, Breach, Ritual, Abyss and Delirium. What the table under "Crafting rules" does not have:
+
+| Find | What it does |
+| --- | --- |
+| Artificer's Orb | Adds a socket to a martial weapon, wand, staff or armour |
+| Lesser, Greater, Perfect Jeweller's Orb | Sets a skill gem to 3, 4 or 5 support sockets |
+| Blacksmith's Whetstone, Arcanist's Etcher, Armourer's Scrap, Glassblower's Bauble, Gemcutter's Prism | Quality on a martial weapon; wand, staff or sceptre; armour; flask; skill gem |
+| Vaal infusers | Quality up to 10% over the maximum, and it may corrupt |
+| Catalysts | Quality for one kind of stat on a ring or amulet. Refined ones are for jewels. Each replaces the other kinds |
+| Liquid emotions | Remove 1 random stat from a rare jewel, then add a known one. Ancient ones are for Time-Lost jewels |
+| Alloys, and Essences of Hysteria, Delirium, Horror, Insanity, the Abyss and the Breach | Remove 1 random stat from a rare item, then add a known one |
+| Jawbone, Rib, Collarbone, Cranium, Vertebrae | Desecrate a rare weapon or quiver, armour, jewellery or belt, jewel, waystone |
+| Blazing, Chilling, Crackling, Void Flux | Turn a random resistance stat into fire, cold, lightning or chaos |
+| Orb of Chance | Turns a normal item into a unique one, or destroys it |
+| Orb of Extraction | Destroys an item and gives back the runes that are not bound to it |
+| Hinekora's Lock | Shows what the next currency will do |
+| Omens | Only work while active in the inventory, and change the next orb |
+
+After this, Part 2: **all skills together** on Stats. Each skill is main, sometimes or off, with how often it is used. One total for damage and one for mana, time is shared so nothing counts twice, and each skill uses its own weapon set. Minions and skills without a known time are left out, and the page says so. It has a plan but no mock-up and no yes to build.
+
 Left out on purpose: trade search and prices, party play, and most of Path of Building's settings.
 
 What the security check taught (a fresh reviewer, before 1.3.0):
