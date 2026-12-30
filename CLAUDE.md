@@ -6,7 +6,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 ## Where things stand (2026-12-30)
 
-- Version 1.3.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds the Plan screen, the Path of Building import, your own numbers and a simpler menu.
+- Version 1.3.1 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
 - All checks passed on the released files.
 - Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are live.** A security check in a fresh session came before the release, and what it found is fixed. Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
@@ -127,13 +127,13 @@ Players could find the app confusing. The aim was alternatives, character number
 
 1. **Gems that fit, and the player's own numbers.**
 2. **Plan:** one table of gems, gear and passives. Each row can be switched, the totals stay in view, and the buddy sits beside it with other options and "Not for me".
-3. **Path of Building import.** Tried with one real code, a level 11 character: after the fixes on `import-fix`, life, mana, attributes, resistances, armour, evasion and the biggest hits are the same as in Path of Building. A real code stays out of this repo. Importing from a game account needs approval from the game's makers, and they take no new applications now.
+3. **Path of Building import.** Tried with one real code, a level 11 character: since 1.3.1, life, mana, attributes, resistances, armour, evasion and the biggest hits are the same as in Path of Building. A real code stays out of this repo. Importing from a game account needs approval from the game's makers, and they take no new applications now.
 4. **Simpler menu:** Plan, Loot, Tree, Story and Look up. The Buddy screen is gone.
 
 Next steps, from comparing the app with Maxroll and Path of Building. Ask the owner before each one:
 
-1. **Import fixes.** Built on the local branch `import-fix`, not online.
-2. **Overview:** the whole build on one page, also for shared links. There is a mock-up, waiting for a yes.
+1. **Import fixes.** Live in 1.3.1.
+2. **Overview:** the whole build on one page, also for shared links. The owner approved the mock-up.
 3. Paste an item copied from the game into Loot.
 4. Mana cost, then damage over time, then all skills together.
 5. The value of each passive on the tree, and the order they were taken in.
