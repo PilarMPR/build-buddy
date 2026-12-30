@@ -1333,8 +1333,10 @@ test("an Artificer's Orb asks about the socket, and names the rune to put in", (
 });
 test('answers for finds stay quick in a build made to be slow', () => {
   const b = clean(heavy(Rules));
+  b.bag = Array.from({ length: 60 }, () => ({ k: 'item', it: Object.values(b.gear)[0] }));
   let worst = [0];
   for (const n of [
+    'Orb of Transmutation',
     "Artificer's Orb",
     "Greater Jeweller's Orb",
     'Exalted Orb',

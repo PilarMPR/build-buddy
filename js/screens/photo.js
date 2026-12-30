@@ -129,7 +129,20 @@ export function fillShot() {
 // An item that was read, as the form to type it in
 export function formOf(it) {
   const b = R.item(it).base,
-    f = { k: 'item', type: b.t, base: b.n, name: it.t, err: '', res: null, more: [], fixed: [], ilvl: it.i || '', c: !!it.c, q: String(it.q ?? '') };
+    f = {
+      k: 'item',
+      type: b.t,
+      base: b.n,
+      name: it.t,
+      err: '',
+      res: null,
+      more: [],
+      fixed: [],
+      ilvl: it.i || '',
+      c: !!it.c,
+      q: String(it.q ?? ''),
+      keep: { type: b.t, y: it.y, o: it.o },
+    };
   if (!it.b) f.base = '';
   if (it.w) Object.assign(f, { lo: it.w[0], hi: it.w[1], elo: it.w[2] || '', ehi: it.w[3] || '', aps: it.w[4], crit: it.w[5] });
   if (it.a) Object.assign(f, { ar: it.a[0] || '', ev: it.a[1] || '', es: it.a[2] || '', bl: it.a[3] || '' });

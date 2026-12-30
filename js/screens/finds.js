@@ -211,6 +211,9 @@ export function readItem() {
   if (val('ilvl') >= 1) it.i = Math.min(100, Math.round(val('ilvl')));
   if (/^[012]$/.test(app.found.q ?? '')) it.q = +app.found.q;
   if (app.found.c) it.c = 1;
+  // The form has no box for quality and sockets, so what is known about them stays
+  const { type, y, o } = app.found.keep || {};
+  if (type === t) Object.assign(it, y != null && { y }, o != null && { o });
   for (const [k, , x] of FIELDS) if (val(k)) it.m.push(Stats.line(x.replace('+#', (val(k) < 0 ? '' : '+') + val(k)).replace('#', val(k))));
   for (const l of String(app.found.more || '').split('\n')) {
     const x = Stats.tidy(l).slice(0, 200);

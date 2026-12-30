@@ -41,8 +41,8 @@ export const Uses = (() => {
   // The first letter small, except in names
   const orbA = (o) => (/^(alloy|reveal|desecration|weapon)/.test(o) ? o : a(o));
 
-  // What you wear, and with bag also what is in the bag
-  function mine(b, bag) {
+  // What you wear
+  function mine(b) {
     const worn = R.slotsOf(b)
       .filter((s) => b.gear[s.id])
       .map((s) => ({
@@ -54,13 +54,19 @@ export const Uses = (() => {
       }));
     const twice = (o) => worn.some((z) => z !== o && z.x?.name === o.x?.name);
     for (const o of worn) if (o.x) o.name = `${o.x.name}${twice(o) || /^w/.test(o.s) ? `, ${o.where}` : ''}`;
-    if (bag)
-      b.bag.forEach((z, w) => {
-        const x = z.k === 'item' && R.item(z.it);
-        const at = x && Loot.uses(b, x.type) && Loot.place(b, z.it);
-        if (at) worn.push({ w, at: at.s, it: z.it, x, name: `${x.name}, in your bag` });
-      });
     return worn.filter((o) => o.x);
+  }
+  // And what is in the bag. Finding a place for each item takes a moment, so it stops after every one
+  function* owned(b) {
+    const l = mine(b);
+    for (const [w, z] of b.bag.entries()) {
+      const x = z.k === 'item' && R.item(z.it);
+      if (!x) continue;
+      const at = Loot.uses(b, x.type) && Loot.place(b, z.it);
+      if (at) l.push({ w, at: at.s, it: z.it, x, name: `${x.name}, in your bag` });
+      yield;
+    }
+    return l;
   }
   // 0 normal, 1 magic, 2 rare, 3 unique, null when the player has not said it
   const rarity = (o) => (o.it.k === 'u' ? 3 : (o.it.q ?? (o.x.own ? null : o.it.m.length ? 2 : 0)));
@@ -315,7 +321,9 @@ export const Uses = (() => {
     return { poor, all: [...(o.it.m || []), ...(o.it.h || [])].filter((m) => m.p < 2).length };
   }
   const link = (o) => (o.s ? { op: 'craft', s: o.s } : { op: 'craft', w: o.w });
-  const craftable = (b) => mine(b, true).filter((o) => Craft.can(o.it) && Loot.uses(b, o.x.type) && !(o.x.base?.rl > b.level));
+  function* craftable(b) {
+    return (yield* owned(b)).filter((o) => Craft.can(o.it) && Loot.uses(b, o.x.type) && !(o.x.base?.rl > b.level));
+  }
   const KEEP = 'Keep it for now';
   const NEED = {
     trans: ['a normal item', (o, q) => q === 0],
@@ -335,14 +343,14 @@ export const Uses = (() => {
     if (kind === 'chance')
       return [verdict('Use it on a normal item you do not need', 'It can turn into the unique version of that item type. Never use it on something you wear.')];
     if (kind === 'extract') {
-      const o = mine(b, true).find((z) => z.w != null && z.it.r?.length);
+      const o = (yield* owned(b)).find((z) => z.w != null && z.it.r?.length);
       return [
         o
           ? { t: `Use it on your ${o.name}`, d: `You get back ${list(o.it.r)}, unless a rune is bound to the item. The item itself is gone.` }
           : verdict('Keep it until you replace an item', 'It is for an old item with good runes in it.'),
       ];
     }
-    const all = craftable(b);
+    const all = yield* craftable(b);
     const rows = [];
     if (NEED[kind]) {
       const [what, ok] = NEED[kind];
@@ -568,7 +576,7 @@ export const Uses = (() => {
     if (how === 'map') return [verdict('Keep it for your waystones', 'It does nothing for your gear.'), on];
     if (how === 'wait') return [verdict(`Keep it for ${o[0]}`, 'There is no hurry. It stays in your stash until you need it.'), on];
     const [p, q, kind] = o;
-    const l = craftable(b).filter((z) => !kind || fits(kind, z.x.type));
+    const l = (yield* craftable(b)).filter((z) => !kind || fits(kind, z.x.type));
     const rows = [];
     const add = (z, d) => rows.length < 2 && rows.push({ t: rows.length ? z.name : `Use it on your ${z.name}`, d });
     if (how === 'plain') for (const z of l.filter((y) => rarity(y) === 0)) add(z, 'It is a normal item without stats, so there is nothing to lose.');

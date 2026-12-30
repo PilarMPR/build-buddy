@@ -239,7 +239,9 @@ export function listen() {
       // Finished numbers already have their quality in them, so the first answer only says how much that is
       const it = app.B.gear[d.ql];
       const v = num(t.value, 0, +t.max, it.y || 0);
-      change(() => (app.B.gear[d.ql] = R.item(it).own && it.y == null ? { ...it, y: v } : R.quality(it, v)));
+      const first = R.item(it).own && it.y == null;
+      // The message brings Undo with it: after a wrong number the old armour or damage comes back exactly
+      change(() => (app.B.gear[d.ql] = first ? { ...it, y: v } : R.quality(it, v)), `Saved. Your ${R.item(it).name} has ${v}% quality now`);
       keep();
     } else if (d.fix) {
       // Only the difference is saved, so it stays right when gear or passives change

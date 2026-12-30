@@ -2,6 +2,7 @@
 import { act, app } from '../core/app.js';
 import { change } from '../core/change.js';
 import { $, esc } from '../core/dom.js';
+import { Rules } from '../engine/rules.js';
 import { Things } from '../engine/things.js';
 import { Uses } from '../engine/uses.js';
 import { later } from './later.js';
@@ -39,7 +40,9 @@ const card = (x) =>
 
 Object.assign(act, {
   sock: (d) => {
-    change(() => (app.B.gear[d.s].o = +d.o));
+    const it = app.B.gear[d.s];
+    if (!it) return;
+    change(() => (it.o = +d.o), `Saved for your ${Rules.item(it).name}`);
     $('ans')?.scrollIntoView({ block: 'nearest' });
   },
 });

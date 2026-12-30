@@ -602,6 +602,11 @@ await step('an orb or other find says where to use it', async () => {
   await view('loot', 300);
   await find('orb', "Artificer's Orb");
   if (await run("!!document.querySelector('#ans [data-act=do]')")) throw new Error('an answer before the question');
+  await click('[data-act="sock"][data-o="2"]', 300);
+  await ready();
+  await click('#tu', 300);
+  await ready();
+  if ((await saved('b.gear.w1m.o')) !== undefined) throw new Error('a wrong socket answer cannot be undone');
   await click('[data-act="sock"][data-o="0"]', 300);
   await ready();
   if (!/Rune in it/.test(await text('#ans'))) throw new Error('no rune: ' + (await text('#ans')));
@@ -611,6 +616,12 @@ await step('an orb or other find says where to use it', async () => {
   await find('orb', "Blacksmith's Whetstone");
   await type('#ans [data-ql]', '20', 'change', 400);
   if ((await saved('b.gear.w1m.y')) !== 20) throw new Error('the quality was not saved');
+  await click('#tu', 300);
+  if ((await saved('b.gear.w1m.y')) === 20) throw new Error('a wrong quality cannot be undone');
+  const kept = await run(
+    "Promise.all([import('./js/core/app.js'),import('./js/screens/photo.js'),import('./js/screens/finds.js')]).then(([{app},p,f])=>{const was=app.found;app.found=p.formOf({k:'r',n:'Body Armour|Heavy Plate',t:'Test',b:1,m:[],h:[],r:[],q:2,i:60,a:[453,0,0,0],y:20,o:2});const it=f.readItem();app.found=was;return [it.y,it.o].join()})",
+  );
+  if (kept !== '20,2') throw new Error('correcting an item loses its quality or socket: ' + kept);
   await find('drop', 'Liquid Paranoia');
   await click('#found [data-act="bag"]', 300);
   await ready();

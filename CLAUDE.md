@@ -6,7 +6,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 ## Where things stand (2026-12-30)
 
-- Version 1.8.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds damage over time, what an item goes with, and the Stats page. 1.7.0 gave every screen the look of Overview. 1.6.0 added mana: what each skill costs and how long your mana lasts. 1.5.0 added pasting an item from the game into Loot. 1.4.0 added the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
+- Version 1.9.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds "What do I do with this?" for orbs, essences, omens and other finds. 1.8.0 added damage over time, what an item goes with, and the Stats page. 1.7.0 gave every screen the look of Overview. 1.6.0 added mana: what each skill costs and how long your mana lasts. 1.5.0 added pasting an item from the game into Loot. 1.4.0 added the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
 - All checks passed on the released files.
 - Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are live.** A security check in a fresh session came before the release, and what it found is fixed. Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
@@ -135,13 +135,13 @@ Next steps, from comparing the app with Maxroll and Path of Building. Ask the ow
 1. **Import fixes.** Live in 1.3.1.
 2. **Overview:** the whole build on one page, also for shared links. Live in 1.4.0.
 3. **Paste an item copied from the game into Loot.** Live in 1.5.0.
-4. **Mana cost:** live in 1.6.0. **Damage over time**, **what an item goes with** and the **Stats page:** live in 1.8.0. Then all skills together, and what to do with every orb, omen and other find.
+4. **Mana cost:** live in 1.6.0. **Damage over time**, **what an item goes with** and the **Stats page:** live in 1.8.0. **What to do with every orb, omen and other find:** live in 1.9.0. Then all skills together.
 5. The value of each passive on the tree, and the order they were taken in.
 6. Several versions of one build.
 
-### "What do I do with this?" (branch `finds`, built 2026-12-30, not published)
+### "What do I do with this?" (live in 1.9.0)
 
-Part 1 is built like the mock-up in `docs/mockups/what-do-i-do-with-this.html`, with the rune fix. It still needs a security check in a fresh session and the owner's yes before it goes to `main`.
+Part 1 is built like the mock-up in `docs/mockups/what-do-i-do-with-this.html`, with the rune fix. A fresh reviewer checked it before the release, and what they found is fixed. A made-up build with every place full can still take a minute to answer, but the page stays usable meanwhile.
 
 What it is: a third row on Loot, "An orb or something else", with four groups: orb or quality item, essence or emotion, omen, something else. Each opens the search window. The answer says what the find does, what can go wrong, and the best places in this build. No prices and no odds.
 
