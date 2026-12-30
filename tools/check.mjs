@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { serve } from './serve.mjs';
 import { browser, wait } from './browser.mjs';
 import { heavy, pack, xmlOf } from './pobcode.mjs';
+import { COPIED } from './copied.mjs';
 
 const [part = 'all', shots] = process.argv.slice(2);
 if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or use, or nothing for everything');
@@ -476,6 +477,40 @@ await step('questions are answered', async () => {
   const n = await run("document.querySelectorAll('#log .msg').length");
   await click('#ch-x');
   return n === 8;
+});
+await step('an item copied in the game is read on Loot', async () => {
+  await view('loot');
+  const paste = async (t) => {
+    if (!(await run("!!document.getElementById('f-paste')"))) await click('[data-act="got"][data-k="paste"]', 200);
+    if ((await run('document.activeElement.id')) !== 'f-paste') throw new Error('the box is not ready to paste in');
+    await type('#f-paste', t);
+  };
+  await paste('not an item');
+  await click('[data-act="paread"]', 200);
+  if (!/not an item/.test(await text('#found .err'))) throw new Error('no message');
+  if (shots) await b.shot(`${shots}/paste.png`);
+  // Pasting is enough, no button needed
+  await paste(COPIED.ring.replace('Test Loop', 'Test <img src=x onerror=window.hacked=1>'));
+  await run("document.getElementById('f-paste').dispatchEvent(new ClipboardEvent('paste',{bubbles:true}))");
+  await wait(400);
+  const all = await text('#found');
+  if (!/Test <img/.test(all) || !/\+80 to maximum Life/.test(all) || /prefix or a suffix\?/.test(all)) throw new Error('read wrong: ' + all);
+  if (!(await text('#ans .ir b'))) throw new Error('no answer');
+  if (shots) await b.shot(`${shots}/pasted.png`);
+  const n = await saved('b.bag.length');
+  await click('#found [data-act="bag"]', 300);
+  if ((await saved('b.bag.length')) !== n + 1 || (await saved('b.bag.at(-1).it.m.length')) !== 4) throw new Error('not in the bag');
+  await paste(COPIED.magic);
+  await click('[data-act="paread"]', 300);
+  await click('[data-act="pafix"]', 300);
+  if ((await run("document.getElementById('f-ev').value+document.getElementById('f-ilvl').value+document.getElementById('f-life').value")) !== '12042012')
+    throw new Error('the form is not filled in');
+  await click('#found [data-act="shut"]', 200);
+  await paste(COPIED.gem);
+  await click('[data-act="paread"]', 300);
+  const ok = /Uncut Support Gem/.test(await text('#found')) && (await run("document.querySelector('.lvls [aria-pressed=true]').textContent")) === '3';
+  await click('#found [data-act="shut"]', 200);
+  return ok && !(await run('window.hacked'));
 });
 await step('a pasted photo answer fills in the build', async () => {
   await view('loot');

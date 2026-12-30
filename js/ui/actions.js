@@ -1,10 +1,11 @@
 // What each button does. A button says data-act="name", and the function with that name runs here.
 import { act, app } from '../core/app.js';
 import { bagRoom, asText, change, clip, code, hideToast, start, toast } from '../core/change.js';
-import { toCode } from '../core/clean.js';
+import { cleanItem, toCode } from '../core/clean.js';
 import { cyclone } from '../core/cyclone.js';
 import { $, copy } from '../core/dom.js';
 import { persist, save } from '../core/store.js';
+import { Paste } from '../engine/paste.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
 import { put } from '../screens/craft.js';
@@ -193,11 +194,11 @@ Object.assign(act, {
       return;
     }
     const move = view() !== 'loot';
-    if (k === 'item') app.shot = null;
+    if (k === 'item' || k === 'paste') app.shot = null;
     app.found =
-      app.found?.k === k && !move
+      app.found?.k === k && !app.found.pasted && !move
         ? null
-        : k === 'item'
+        : k === 'item' || k === 'paste'
           ? { k, type: '', res: null }
           : {
               k,
@@ -213,6 +214,7 @@ Object.assign(act, {
     if (move) return void (location.hash = 'loot');
     loot();
     if (app.found) $('found').scrollIntoView({ block: 'nearest' });
+    $('f-paste')?.focus({ preventScroll: true });
   },
   lv: (d) => {
     app.found.l = +d.l;
@@ -225,9 +227,19 @@ Object.assign(act, {
   bag: () => {
     const f = app.found;
     if (!bagRoom()) return;
-    change(() => app.B.bag.push(f.k === 'item' ? { k: 'item', it: f.res } : { k: f.k, l: f.l }), 'Saved in your bag');
+    change(() => app.B.bag.push(f.k === 'item' ? { k: 'item', it: f.res } : f.k === 'rune' ? { k: 'rune', n: f.n } : { k: f.k, l: f.l }), 'Saved in your bag');
     app.found = null;
     loot();
+  },
+  // Reads an item that was copied in the game
+  paread() {
+    const r = Paste.read($('f-paste').value);
+    if (r.err) app.found = { k: 'paste', err: r.err };
+    else if (r.k === 'item') app.found = { k: 'item', pasted: true, res: cleanItem(r.it), notes: r.notes };
+    else app.found = r;
+    loot();
+    $(r.err ? 'f-paste' : 'found')?.scrollIntoView({ block: 'nearest' });
+    $('f-paste')?.focus({ preventScroll: true });
   },
   judge() {
     const it = readItem();

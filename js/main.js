@@ -17,7 +17,7 @@ import { markAll, wordBack } from './ui/explain.js';
 import { list } from './screens/look.js';
 import { home, listenHome, openBuild } from './screens/home.js';
 import { loot } from './screens/loot.js';
-import { editShot, fillShot, readAnswer } from './screens/photo.js';
+import { editShot, fillShot, formOf, readAnswer } from './screens/photo.js';
 import { showInfo, toggle } from './screens/tree.js';
 import { Tree } from './screens/tree-map.js';
 import { notes } from './screens/more.js';
@@ -51,6 +51,11 @@ Object.assign(act, {
   },
   pfill: fillShot,
   pedit: (d) => editShot(+d.i),
+  pafix() {
+    app.found = formOf(app.found.res);
+    loot();
+    $('found').scrollIntoView({ block: 'start' });
+  },
   wback: wordBack,
   wshow(d) {
     $('wd').close();

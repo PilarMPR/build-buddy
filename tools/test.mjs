@@ -30,6 +30,8 @@ const { Buddy } = await import('../js/engine/answers.js');
 const { cleanItem } = await import('../js/core/clean.js');
 const { Pob } = await import('../js/engine/pob.js');
 const { ITEMS, heavy, pack, xmlOf } = await import('./pobcode.mjs');
+const { Paste } = await import('../js/engine/paste.js');
+const { COPIED } = await import('./copied.mjs');
 const { evaluate } = await import('../js/calc/formula.js');
 const { buildWorkbook } = await import('../js/calc/export.js');
 Rules.load(json('gems'), json('tree'), json('items'));
@@ -244,6 +246,60 @@ await test("an item type's own stat is not counted as a suffix", () => {
   const { it: r } = Stats.read(it);
   assert.match(r.m[0].g, /^fixed /);
   assert.deepEqual([r.m[1].p, r.m[1].g], [0, 'ColdResistance']);
+});
+await test('an item copied in the game keeps its stats, sides and numbers', () => {
+  const get = (k) => {
+    const r = Paste.read(COPIED[k]);
+    assert.ok(!r.err, `${k}: ${r.err}`);
+    return cleanItem(r.it);
+  };
+  const ring = get('ring');
+  assert.deepEqual([ring.n, ring.t, ring.i, ring.q, ring.b], ['Ring|Sapphire Ring', 'Test Loop', 80, 2, 1]);
+  assert.match(ring.m[0].g, /^fixed /);
+  assert.deepEqual(
+    ring.m.slice(1).map((m) => [m.x, m.p]),
+    [
+      ['+80 to maximum Life', 1],
+      ['12% increased Rarity of Items found', 0],
+      ['7% increased Something nobody knows', 0],
+    ],
+  );
+  // The game said every side, so nothing is asked and Craft can count the free places
+  const r = Stats.read(ring);
+  assert.deepEqual([r.ask, r.lost, Stats.count(ring, 1), Stats.count(ring, 0)], [[], [], 1, 2]);
+  const plain = get('ringPlain');
+  assert.match(plain.m[0].g, /^fixed /);
+  assert.equal(Stats.read(plain).ask.length, 1, 'without Alt the side of rarity is a question');
+  const bow = get('crossbow');
+  assert.deepEqual(bow.w, [414, 1043, 32, 118, 2.07, 5.5]);
+  assert.ok(Math.abs(bow.d - (728.5 + 75) * 2.07) < 1e-6);
+  assert.deepEqual([bow.m.length, bow.h.length, bow.c], [0, 3, 1]);
+  assert.deepEqual([Stats.count(bow, 1), Stats.count(bow, 0)], [1, 1]);
+  const boots = get('magic');
+  assert.deepEqual([boots.n, boots.q, boots.a], ['Boots|Rawhide Boots', 1, [0, 1204, 0, 0]]);
+  assert.equal(get('unique').n, 'The Eternal Spark|Crystal Focus');
+  assert.deepEqual(Paste.read(COPIED.gem), { k: 'support', l: 3 });
+  assert.deepEqual(get('ring'), cleanItem(Paste.read(COPIED.ring.replace(/\n/g, '\r\n')).it));
+});
+await test('text that is not an item is turned down quickly and in plain words', () => {
+  const says = (t, re) => assert.match(Paste.read(t).err || 'no message', re);
+  says('', /Copy an item/);
+  says('hello', /not an item/);
+  says(COPIED.unknown, /not identified/);
+  says(COPIED.map, /not something you wear/);
+  says(COPIED.spanish, /in English/);
+  says('Item Class: Rings', /missing/);
+  says('Item Class: Rings\nRarity: Rare\nA\nSapphire Ring', /missing/);
+  says('x'.repeat(30000), /too long/);
+  const at = performance.now();
+  const many = (l) => COPIED.ringPlain + (l + '\n').repeat(Math.floor(18000 / (l.length + 1)));
+  for (const l of ['+80 to maximum Life', '+5% to Cold Resistance', '1-'.repeat(190), '9('.repeat(190), '{ Prefix Modifier "a" }', '--------'])
+    for (const t of [many(l), many(l).replaceAll('+80', '{ Suffix Modifier "x" }\n+80')]) {
+      const r = Paste.read(t.slice(0, 20000));
+      if (r.it) assert.ok(cleanItem(r.it).m.length <= 14);
+    }
+  const ms = performance.now() - at;
+  assert.ok(ms < 1500, `${Math.round(ms)} ms`);
 });
 await test('a photo keeps every stat, and counts none twice', () => {
   const base = G.bases.find((b) => b.t === 'Boots' && b.a?.Armour && !b.a.Evasion && !b.a.EnergyShield);

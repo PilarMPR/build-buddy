@@ -134,7 +134,7 @@ Next steps, from comparing the app with Maxroll and Path of Building. Ask the ow
 
 1. **Import fixes.** Live in 1.3.1.
 2. **Overview:** the whole build on one page, also for shared links. Live in 1.4.0.
-3. Paste an item copied from the game into Loot.
+3. **Paste an item copied from the game into Loot.** Built on the `paste-item` branch, not online yet. Ask before publishing it.
 4. Mana cost, then damage over time, then all skills together.
 5. The value of each passive on the tree, and the order they were taken in.
 6. Several versions of one build.
@@ -161,6 +161,15 @@ How Overview works:
 - An opened item uses `card()` from `js/screens/finds.js`. Unique items have no `h` or `m`, so they have their own small card.
 - It has its own look, in `css/overview.css`: black panels in iron frames on parchment, the same in both themes. The panel colours are under `.op` in `css/tokens.css`, and the frame, line and parchment are drawn for this app in `icons/`. The other screens keep the plain style.
 - The tree picture is `Tree.snapshot()`. `redraw` in `js/main.js` draws it again when the size or the colours change.
+
+How pasting an item works:
+
+- `js/engine/paste.js` reads the text, `pasted()` in `js/screens/finds.js` shows the answer. It is read as soon as it is pasted.
+- Ctrl+Alt+C in the game adds a line such as `{ Prefix Modifier "Healthy" (Tier: 5) }` above each stat. That side wins over what `Stats.read()` works out, so nothing is asked. A stat the data does not know gets a group that starts with `game`, so the free places are still right.
+- Plain Ctrl+C has no sides, so some stats may still be a question or unknown.
+- English only. Unidentified items, cut gems and things you do not wear get a plain message.
+- Unique items count at their average roll, and runes in them are not counted.
+- The format was checked against the public samples of Exiled Exchange 2, not in the game itself. `tools/copied.mjs` has our own samples. If a real item fails, add the same shape there.
 
 How step 1 works:
 

@@ -10,6 +10,7 @@ const PATHS = {
   spirit: 'M12 3c4 5 6 7 6 11a6 6 0 01-12 0c0-4 2-6 6-11z',
   rune: 'M7 3h10l3 9-3 9H7l-3-9zM12 7v10M12 10l3-2M12 13l-3-2',
   item: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+  paste: 'M8 5H5v16h14V5h-3M9 3h6v4H9zM9 12h6M9 16h4',
   uni: 'M4 18h16M4 18L3 7l5 4 4-7 4 7 5-4-1 11',
   photo: 'M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 100-6 3 3 0 000 6z',
   level: 'M12 20V5M6 11l6-6 6 6',

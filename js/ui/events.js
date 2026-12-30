@@ -131,6 +131,10 @@ export function listen() {
     clearTimeout(ft);
     ft = setTimeout(find, 140);
   };
+  document.addEventListener('paste', (e) => {
+    // The text is in the box a moment after this
+    if (e.target.id === 'f-paste') setTimeout(() => $('f-paste')?.value && act.paread());
+  });
   document.addEventListener('input', (e) => {
     const fk = e.target.dataset?.fk;
     if (fk && app.found && e.target.tagName !== 'SELECT') app.found[fk] = e.target.value;

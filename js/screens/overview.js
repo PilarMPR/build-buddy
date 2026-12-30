@@ -91,8 +91,6 @@ function cell(b, id) {
   const q = b.gear[id].k === 'u' ? 3 : b.gear[id].q || 0;
   return `<button class="oi q${q}" data-act="oitem" data-v="${id}" aria-expanded="${st.open === id}"><small>${esc(name)}</small><b>${esc(x.name)}</b></button>`;
 }
-const unique = (x) =>
-  `<article class="slot card1"><p class="lab">Unique ${esc(x.type.toLowerCase())}</p><h3 class="u">${esc(x.name)}</h3><ul>${[...x.imp, ...x.lines].map((l) => `<li><span>${esc(R.mid(l))}</span></li>`).join('')}</ul></article>`;
 // Gear sits where it sits in the game
 function gear(b) {
   const w = `w${st.set}`;
@@ -101,7 +99,7 @@ function gear(b) {
   const it = b.gear[st.open];
   return `<div class="og2">${[...main, ...more].map((id) => cell(b, id)).join('')}</div>${
     it
-      ? `<div class="od" aria-live="polite">${it.k === 'u' ? unique(R.item(it)) : card(it)}</div>`
+      ? `<div class="od" aria-live="polite">${card(it)}</div>`
       : Object.keys(b.gear).length
         ? '<p class="sub">Tap an item to see its stats.</p>'
         : '<div class="row"><a class="btn" href="#gear">Fill in your gear</a></div>'

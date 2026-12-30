@@ -126,10 +126,9 @@ export function fillShot() {
   if (full) toast(`Your bag is full, so ${full} did not fit. Undo, make room and try again`, lastUndo());
   else if (lost) toast(`Filled in. ${lost} passives no longer connect and were removed`, lastUndo());
 }
-export function editShot(i) {
-  const x = app.shot.r.rows[i],
-    it = x.it,
-    b = R.item(it).base,
+// An item that was read, as the form to type it in
+export function formOf(it) {
+  const b = R.item(it).base,
     f = { k: 'item', type: b.t, base: b.n, name: it.t, err: '', res: null, more: [], fixed: [], ilvl: it.i || '', c: !!it.c, q: String(it.q ?? '') };
   if (!it.b) f.base = '';
   if (it.w) Object.assign(f, { lo: it.w[0], hi: it.w[1], elo: it.w[2] || '', ehi: it.w[3] || '', aps: it.w[4], crit: it.w[5] });
@@ -143,6 +142,10 @@ export function editShot(i) {
     else f.more.push(m.x);
   }
   f.more = f.more.join('\n');
+  return f;
+}
+export function editShot(i) {
+  const f = formOf(app.shot.r.rows[i].it);
   app.shot.r.rows.splice(i, 1);
   if (!app.shot.r.rows.some((r) => r.k !== 'same')) app.shot = null;
   app.found = f;

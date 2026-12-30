@@ -20,7 +20,7 @@ The menu has five places:
   - **Overview:** the whole build on one page, with its damage, defences, attributes, skills, gear and passives. Builds and shared links open here.
   - **Numbers:** damage, defence and totals, and a calculator you can change and save as an Excel file with working formulas.
   - **Details:** the name, class and level, your notes, and sharing. If your game shows other attributes or Spirit than the app works out, type them here.
-- **Loot:** pick the gem, rune or item you just got and see its best use. Read an item from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. Your bag and what to look for are here too.
+- **Loot:** pick the gem, rune or item you just got and see its best use. Copy an item in the game with Ctrl+Alt+C and paste it, read it from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. Your bag and what to look for are here too.
   - **Craft:** open an item and see its free places, the next orb to use and its risk, and which stats would help your build most.
 - **Tree:** search the whole passive tree, and take or undo points.
 - **Story:** the next step, and every step in each act, so you do not miss a permanent reward.

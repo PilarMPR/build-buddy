@@ -9,6 +9,7 @@ import { icon } from '../ui/icons.js';
 import { view } from '../ui/shell.js';
 
 const FINDS = [
+  ['paste', 'Paste an item'],
   ['item', 'Weapon or armour'],
   ['photo', 'Read a photo'],
   ['uni', 'Unique item'],
@@ -43,7 +44,7 @@ export function loot() {
   $('v-loot').innerHTML = `<h1>What did you just get?</h1><p class="sub">Pick it, and see its best use in your build.</p>
 <div class="gets">${FINDS.map(
     ([k, t]) =>
-      `<button data-act="${k === 'photo' ? 'photo' : 'got'}" data-k="${k}" aria-pressed="${k === 'photo' ? !!shot : found?.k === k}">${icon(k)}<span>${t}</span></button>`,
+      `<button data-act="${k === 'photo' ? 'photo' : 'got'}" data-k="${k}" aria-pressed="${k === 'photo' ? !!shot : (found?.pasted ? 'paste' : found?.k) === k}">${icon(k)}<span>${t}</span></button>`,
   ).join('')}</div>
 ${photoBox()}${panel()}
 <h2>My bag</h2>${bag(B.bag)}

@@ -61,6 +61,8 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : /x$/.test(w) ? 'es' : 's'}`;
 // With edit, each stat can be taken off again
 export function card(it, edit) {
   const x = R.item(it);
+  if (it.k === 'u')
+    return `<article class="slot card1"><p class="lab">Unique ${esc(x.type.toLowerCase())}</p><h3 class="u">${esc(x.name)}</h3><ul>${[...x.imp, ...x.lines].map((l) => `<li><span>${esc(R.mid(l))}</span></li>`).join('')}</ul></article>`;
   const d = R.dps(x);
   const side = (m) => (m.p === 1 ? 'prefix' : m.p === 0 ? 'suffix' : /^fixed /.test(m.g) ? 'built in' : '');
   const stats = [...(it.h || []), ...(it.m || [])];
@@ -168,11 +170,25 @@ export const lost = (it) => {
 };
 export const ARM = (t) => /Helmet|Body Armour|Gloves|Boots|Shield|Targe|Buckler|Focus/.test(t);
 export const SHD = (t) => /Shield|Targe|Buckler/.test(t);
+// An item copied in the game. The text is read as soon as it is pasted
+const pasteBox = (f) =>
+  `<div class="found" id="found"><h3>Paste an item from the game</h3><ol class="how3"><li><b>Copy it in the game</b><p class="sub">Point at the item and press Ctrl+Alt+C. The game must be in English.</p></li><li><label for="f-paste"><b>Paste it here</b></label><textarea id="f-paste" rows="4" maxlength="20000" spellcheck="false" autocomplete="off"></textarea>${f.err ? `<p class="err" role="alert">${esc(f.err)}</p>` : ''}<div class="row"><button class="go" data-act="paread">Read it</button><button data-act="shut">Close</button></div></li></ol></div>`;
+const again = '<button data-act="got" data-k="paste">Paste another</button><button data-act="shut">Close</button>';
+function pasted(f) {
+  const it = f.res;
+  const own = it.k === 'r';
+  const unsure = own && Stats.read(it).lost.length;
+  return `<div class="found" id="found"><h3>What to do with it</h3><div id="ans" role="status">${card(it)}${f.notes.map((n) => `<p class="sub">${esc(n)}</p>`).join('')}${own ? askSide(it, 'found') : ''}${
+    unsure ? `<p class="sub">I could not tell what every stat is. Copy the item with Ctrl+Alt+C, and the game says it.</p>` : ''
+  }${ans(judged(it)) || none('item')}</div><div class="row"><button data-act="bag">Keep it in my bag</button>${own && KINDS.includes(R.item(it).type) ? '<button data-act="pafix">Correct the numbers</button>' : ''}${again}</div></div>`;
+}
 export function panel() {
   if (!app.found) return '';
   const f = app.found,
     inp = (k, l) =>
       `<label class="lab">${l}<input type="text" inputmode="decimal" id="f-${k}" data-fk="${k}" value="${esc(f[k] ?? '')}" autocomplete="off"></label>`;
+  if (f.k === 'paste') return pasteBox(f);
+  if (f.pasted) return pasted(f);
   if (f.k === 'item')
     return `<div class="found" id="found"><h3>What does the item say?</h3><div class="fg"><label class="lab wide2">Kind<select id="f-type" data-fk="type"><option value="">Choose one</option>${opts(
       KINDS.map((k) => [k, k]),
@@ -203,6 +219,8 @@ export function panel() {
           }<label class="lab all">Other stats, one on each line<textarea id="f-more" data-fk="more" rows="3" maxlength="1500" placeholder="For example: 12% increased Rarity of Items found">${esc(f.more || '')}</textarea></label><label class="ck all"><input type="checkbox" id="f-c" data-fk="c"${f.c ? ' checked' : ''}><span>It is corrupted</span></label>`
         : ''
     }</div>${f.type ? `<p class="sub">Leave empty what the item does not have. The item type, rarity and item level tell which stats it can still get.</p>` : ''}${f.err ? `<p class="err">${esc(f.err)}</p>` : ''}<div class="row">${f.type ? '<button class="go" data-act="judge">Is it better?</button>' : ''}<button data-act="shut">Close</button></div>${f.res ? `<div id="ans" role="status">${card(f.res)}${askSide(f.res, 'found')}${lost(f.res)}${ans(judged(f.res)) || none('item')}${f.res.q == null || !f.res.i ? '<p class="sub">Fill in the rarity and item level too, and I can say if it is worth crafting on.</p>' : ''}</div><div class="row"><button data-act="bag">Keep it in my bag</button></div>` : ''}</div>`;
+  if (f.k === 'rune')
+    return `<div class="found" id="found"><h3>${esc(f.n)}</h3><div id="ans" role="status">${ans(solve(f)) || none('rune')}</div><div class="row"><button data-act="bag">Keep it in my bag</button>${again}</div></div>`;
   const lv = f.k === 'support' ? [1, 2, 3, 4, 5] : Array.from({ length: f.k === 'spirit' ? 17 : 20 }, (_, i) => i + (f.k === 'spirit' ? 4 : 1)),
     a = solve(f);
   return `<div class="found" id="found"><h3>${f.k === 'support' ? 'Uncut Support Gem' : f.k === 'spirit' ? 'Uncut Spirit Gem' : 'Uncut Skill Gem'}</h3><p class="lab">Which level is on it?</p><div class="lvls">${lv.map((l) => `<button data-act="lv" data-l="${l}" aria-pressed="${l === f.l}">${l}</button>`).join('')}</div><div id="ans" role="status">${ans(a) || none(f.k)}</div><div class="row"><button data-act="bag">Keep it in my bag</button><button data-act="shut">Close</button></div></div>`;
