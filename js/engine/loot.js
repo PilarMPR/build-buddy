@@ -85,12 +85,11 @@ export const Loot = (() => {
     return r.value;
   };
 
-  // What one more stat does for this build. s is one number to rank by
-  function value(b, it, slot) {
+  // What another version of this item does for this build. s is one number to rank by
+  function swap(b, it, slot) {
     const worn = { ...b, gear: { ...b.gear, [slot]: it } };
     const A = R.totals(worn);
-    return (stat) => {
-      const next = add(it, stat);
+    return (next) => {
       const op = { op: 'gear', s: slot, it: next };
       const dmg = Damage.effect(worn, op);
       const tough = Guard.ready() ? Defence.effect(worn, op) : null;
@@ -98,6 +97,11 @@ export const Loot = (() => {
       const [move, spirit, chaos] = [B.move - A.move, B.spirit - A.spirit, B.h - A.h];
       return { dmg, tough, move, spirit, chaos, s: (dmg?.p || 0) / 4 + (tough?.p || 0) / 3 + move / 2 + spirit / 8 + chaos / 9 };
     };
+  }
+  // What one more stat does
+  function value(b, it, slot) {
+    const worth = swap(b, it, slot);
+    return (stat) => worth(add(it, stat));
   }
 
   // Every stat that can still be added, best first. Each counts as an average one, or with top as the best this item level allows
@@ -288,5 +292,5 @@ export const Loot = (() => {
       leave.push({ t: `Shields${no.includes('Focus') ? '' : ' and foci'}`, d: `Your ${two.name} needs both hands.` });
     return { gear: Ideas.all(b).gear.now, orbs, leave };
   }
-  return { judge, judgeSteps, look, adds, addsSteps, add, drop, value, good, poorSteps, room, uses, place };
+  return { judge, judgeSteps, look, adds, addsSteps, add, drop, swap, value, good, poorSteps, room, uses, place };
 })();

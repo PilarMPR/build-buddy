@@ -23,7 +23,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 - **A push to `main` updates the live site** within a few minutes. Ask the owner before every push or release, and show the change locally first.
 - Before a push, after the last edit, run `test.mjs`, `check.mjs` and `stamp.mjs` (see README). Changes to `.md` files and `docs/` do not need a new stamp.
-- `check.mjs screens` and `check.mjs use` can run at the same time to save time. Add a folder to get screenshots, and look at them: passing checks do not prove a screen looks right.
+- `check.mjs screens` and `check.mjs use 1/3`, `2/3` and `3/3` can run at the same time to save time. Each part of `use` starts with the example build, so a step must not need something from a step far before it. Add a folder to get screenshots, and look at them: passing checks do not prove a screen looks right.
 - Formatting: `npx prettier@3.3.3 --write js css index.html legal.html`. Format before stamping, because it changes the files.
 
 ## Decisions to keep
@@ -112,6 +112,14 @@ How Craft works:
 - The open item is a place in the build (`app.craft`: a slot, or a place in the bag), so every step is saved. "Craft" on a new item puts it in the bag first.
 - There is no next step while a stat is unknown or its side is not answered, because the free places would be wrong.
 - Not covered: Alchemy, Chaos, Annulment, Fracturing and Perfect Essences have no step of their own. The × on a stat records one that was removed.
+
+How trying steps on a copy works (branch `try-craft`, not published):
+
+- `Craft.trial()` says what can be tried next, and `app.craft.copy` holds the steps, in memory only. It is dropped when the real item changes.
+- There is no "Keep" on purpose: the stats are picked by the player and made up, so saving them would give an item that does not exist. What really happened goes in with "I got this".
+- Every stat counts as an average roll there, while the real page shows the best roll. So the two lists can have another order.
+- A Chaos Orb is two taps, what goes and what comes. `half` is the moment in between, and undo goes back before both.
+- Left out: Alchemy, Fracturing, Perfect Essences, Divine, Vaal and omens. The app does not know which stat is fractured, so the page only says that it cannot be removed.
 
 "Craft on it" is strict on purpose: at least half of the item's stats must help, and it must beat what is worn after a few average stats that help. Without that, nearly every plain item got it.
 

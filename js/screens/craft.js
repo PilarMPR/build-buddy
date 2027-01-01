@@ -1,11 +1,13 @@
 // Buddy tab: craft on one item, one step at a time.
 import { act, app } from '../core/app.js';
-import { bagRoom, change } from '../core/change.js';
+import { bagRoom, change, hideToast } from '../core/change.js';
 import { cleanItem } from '../core/clean.js';
 import { $, copy, esc, opts, panels } from '../core/dom.js';
 import { Craft } from '../engine/craft.js';
 import { Dmg } from '../engine/damage-engine.js';
+import { Guard } from '../engine/defence-engine.js';
 import { Loot } from '../engine/loot.js';
+import { Plan } from '../engine/plan.js';
 import { Rules } from '../engine/rules.js';
 import { Stats } from '../engine/stats.js';
 import { RARITY, ans, askSide, card, judged, lost } from './finds.js';
@@ -48,13 +50,87 @@ const start = (c) => (app.craft = { b: app.S.cur, open: '', err: '', all: false,
 
 // Trying every stat takes a moment, so it is only done again when something changed
 let last = {};
-function plan(it) {
-  const c = app.craft;
-  const at = c.s ? { s: c.s, bad: [] } : Loot.place(app.B, it);
-  const key = JSON.stringify([app.B, it, at, Dmg.ready(), Craft.ready(), !!app.X]);
-  if (last.key !== key) last = { key, p: Craft.plan(app.B, it, at, app.X) };
+const where = (it) => (app.craft.s ? { s: app.craft.s, bad: [] } : Loot.place(app.B, it));
+function once(name, it, half, make) {
+  const at = where(it);
+  const key = JSON.stringify([name, app.B, it, at, half, Dmg.ready(), Craft.ready(), !!app.X]);
+  if (last.key !== key) last = { key, p: make(at) };
   return last.p;
 }
+const plan = (it) => once('plan', it, 0, (at) => Craft.plan(app.B, it, at, app.X));
+
+// Steps tried on a copy. They are only kept in memory and never saved, because their stats are made up
+// app.craft.copy: { from: the real item as text, l: the steps }. A step is { it, orb } and the first one is the item itself
+// half: a Chaos Orb took a stat, and the one it adds is not picked yet
+function copied(it) {
+  const t = app.craft.copy;
+  if (t && t.from !== JSON.stringify(it)) delete app.craft.copy;
+  return app.craft.copy;
+}
+function step(s) {
+  const l = app.craft.copy.l;
+  if (l.at(-1).half) l.pop();
+  l.push({ ...s, it: cleanItem(s.it) });
+  app.craft.all = false;
+  craft();
+  scrollTo(0, 0);
+}
+const many = (n, orb) => (n === 1 ? `1 ${orb}` : `${n} ${orb.replace(/\bOrb\b/, 'Orbs')}`);
+function bar(t) {
+  const it = t.l.at(-1).it;
+  const at = where(it);
+  const num = (x) => (x >= 100 ? Math.round(x).toLocaleString('en') : String(Math.round(x * 10) / 10));
+  const one = (name, now, was) => {
+    const d = was ? (now / was - 1) * 100 : 0;
+    return `<div><small>${esc(name)}</small><b>${num(now)}</b>${Math.abs(d) >= Plan.SMALL ? `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${num(Math.abs(d))}%</span>` : ''}</div>`;
+  };
+  let nums = '';
+  let bad = [];
+  if (at) {
+    const b = { ...app.B, gear: { ...app.B.gear, [at.s]: it } };
+    const m = Plan.main(b);
+    nums = `${m >= 0 ? one(`${b.skills[m].n} damage`, Plan.dps(b, m), Plan.dps(app.B, Plan.main(app.B))) : ''}${Guard.ready() ? one('Hits you survive', Plan.tough(b), Plan.tough(app.B)) : ''}`;
+    bad = Plan.breaks(app.B, b);
+  }
+  const used = new Map();
+  for (const { orb } of t.l.slice(1)) used.set(orb, (used.get(orb) || 0) + 1);
+  return `<div id="cr-bar"><p><b>Trying on a copy. Your item is not changed.</b> ${used.size ? `Used so far: ${esc([...used].map(([orb, n]) => many(n, orb)).join(', '))}.` : 'Pick what the next orb does.'}</p>${
+    nums ? `<div class="pnum">${nums}</div>` : ''
+  }<div class="row">${used.size ? '<button data-act="crback">Undo last step</button>' : ''}<button class="go" data-act="crend">Back to my item</button></div>${
+    bad.length ? `<p class="err">If you wear this copy: ${esc(bad.join(' '))}</p>` : ''
+  }</div>`;
+}
+function trying(t) {
+  const { it, half } = t.l.at(-1);
+  const p = once('copy', it, half, (at) => Craft.trial(app.B, it, at, app.X, half));
+  if (p.stop) return `<h2>${esc(p.stop.t)}</h2><p class="sub">${esc(p.stop.d)}</p>`;
+  const takers = Craft.takers(it);
+  const show = app.craft.all ? p.adds : p.adds.slice(0, FEW);
+  const risk = p.lose.filter((o) => o.hurts).length;
+  return `${
+    p.full
+      ? '<h2>Every place is taken</h2><p class="sub">Only an orb that removes a stat can change it now.</p>'
+      : `<h2>${half ? 'The Chaos Orb took a stat. What does it add?' : `Try ${/^[AEIOU]/.test(p.orb) ? 'an' : 'a'} ${esc(p.orb)}`}</h2><p class="sub">You pick the stat here, but in the game it is random. ${p.adds.length ? `${p.help} of ${p.adds.length} possible stats help you. That is a count, not a chance. ` : ''}Each one counts as an average roll.</p>${!half && p.tip ? `<p class="sub">${esc(p.tip)}</p>` : ''}${
+          p.ess
+            ? `<h3 class="cror">Or try an essence, which always adds the same stat</h3>${option(p.ess, true)}<h3 class="cror">Stats the ${esc(p.orb)} can add</h3>`
+            : ''
+        }${show.map((o) => option(o, true)).join('')}${p.adds.length > show.length ? `<div class="row"><button data-act="crall">Show all ${p.adds.length}</button></div>` : ''}${
+          p.adds.length ? '' : '<p class="sub">I know no stat that can still go on this item. Check its item type and item level.</p>'
+        }`
+  }${
+    p.lose.length && takers.length
+      ? `<h2>What if an orb takes a stat?</h2><p class="sub">${takers[1] ? 'A Chaos Orb removes 1 random stat, then adds 1. An' : 'An'} Orb of Annulment only removes 1 random stat. You would miss ${risk} of its ${p.lose.length} ${p.lose.length === 1 ? 'stat' : 'stats'}. A fractured stat cannot be removed.</p>${p.lose
+          .map((o) => {
+            const e = Craft.costs(o);
+            return `<div class="nx one"><div><b>${esc(o.x)}</b>${e.length ? `<em class="dn">${esc(e.join(', '))}</em>` : ''}<small>${o.p ? 'Prefix' : 'Suffix'}.${e.length ? '' : ' Your numbers do not get worse without it.'}</small><div class="row">${takers
+              .map((orb) => `<button data-act="crtake" data-o="${esc(o.id)}" data-v="${orb}">${orb === Craft.CHAOS ? orb : 'Annulment'} takes it</button>`)
+              .join('')}</div></div></div>`;
+          })
+          .join('')}`
+      : ''
+  }`;
+}
+const TRY = '<div class="row"><button data-act="crtry">Try steps on a copy first</button></div>';
 
 function choose() {
   const what = (it) => {
@@ -92,7 +168,8 @@ function missing(it) {
 }
 
 // One stat that can land, with the numbers to fill in once it did
-function option(o) {
+// On a copy there is nothing to fill in, because it gets an average roll
+function option(o, copy) {
   const c = app.craft;
   const e = Craft.says(o);
   const lo = o.t[0][1];
@@ -102,6 +179,8 @@ function option(o) {
   const text = o.n
     ? `Adds ${Craft.nice(o.x)}, a ${side.toLowerCase()}. It also makes the item rare.`
     : `${side}. ${e.length ? `At its best on this item.${lo === o.x ? '' : ` The weakest is ${Craft.nice(lo)}.`}` : 'It does not change your damage or how tough you are.'}`;
+  if (copy)
+    return `<div class="nx"><div><b>${esc(R.mid(o.x))}</b>${e.length ? `<em>${esc(e.join(', '))}</em>` : ''}<small>${o.n ? `${esc(o.n)}. ` : ''}${side}.${e.length ? '' : ' It does not change your damage or how tough you are.'}</small></div><button data-act="crpick" data-o="${esc(o.id)}">Try this</button></div>`;
   const ask = on
     ? `<div class="row crn">${f
         .map(
@@ -126,16 +205,16 @@ function next(it) {
   const p = plan(it);
   if (p.stop) {
     const wear = app.craft.s == null && p.full ? judged(it).filter((x) => x.do && !x.later) : [];
-    return `<h2>${esc(p.stop.t)}</h2><p class="sub">${esc(p.stop.d)}</p>${wear.length ? ans(wear.slice(0, 1), app.craft.w) : ''}`;
+    return `<h2>${esc(p.stop.t)}</h2><p class="sub">${esc(p.stop.d)}</p>${wear.length ? ans(wear.slice(0, 1), app.craft.w) : ''}${p.full && it.q ? TRY : ''}`;
   }
   const show = app.craft.all ? p.adds : p.adds.slice(0, FEW);
   return (
     `<h2>Next: use ${/^[AEIOU]/.test(p.orb) ? 'an' : 'a'} ${esc(p.orb)}</h2>` +
-    `${p.weak ? `<p class="err">${esc(p.weak)}</p>` : ''}<p class="sub">${esc(p.d)}</p>${p.tip ? `<p class="sub">${esc(p.tip)}</p>` : ''}
+    `${p.weak ? `<p class="err">${esc(p.weak)}</p>` : ''}<p class="sub">${esc(p.d)}</p>${p.tip ? `<p class="sub">${esc(p.tip)}</p>` : ''}${TRY}
 ${p.ess ? `<h3 class="cror">Or use an essence, and know what you get</h3>${option(p.ess)}` : ''}
 ${
   p.adds.length
-    ? `<h2>Which stat did it add?</h2><p class="sub">${p.help} of ${p.adds.length} possible stats help you. That is a count, not a chance, because some stats are rarer than others.</p>${show.map(option).join('')}${p.adds.length > show.length ? `<div class="row"><button data-act="crall">Show all ${p.adds.length}</button></div>` : ''}`
+    ? `<h2>Which stat did it add?</h2><p class="sub">${p.help} of ${p.adds.length} possible stats help you. That is a count, not a chance, because some stats are rarer than others.</p>${show.map((o) => option(o)).join('')}${p.adds.length > show.length ? `<div class="row"><button data-act="crall">Show all ${p.adds.length}</button></div>` : ''}`
     : '<p class="sub">I know no stat that can still go on this item. Check its item type and item level.</p>'
 }`
   );
@@ -147,6 +226,11 @@ export function craft() {
   if (!it) {
     app.craft = null;
     $('v-craft').innerHTML = panels(choose());
+    return;
+  }
+  const t = copied(it);
+  if (t && Dmg.ready()) {
+    $('v-craft').innerHTML = bar(t) + panels(`<div class="ttl"><h1>Craft on a copy</h1></div>${card(t.l.at(-1).it)}${trying(t)}`);
     return;
   }
   const n = Craft.needs(it);
@@ -234,6 +318,36 @@ Object.assign(act, {
     const it = current();
     const m = [...(it.h || []), ...it.m][+d.i];
     if (m) put(Loot.drop(it, m), 'Removed from the item');
+  },
+  crtry() {
+    const it = current();
+    hideToast(); // its Undo is about the real item
+    Object.assign(app.craft, { open: '', err: '', all: false, copy: { from: JSON.stringify(it), l: [{ it }] } });
+    craft();
+    scrollTo(0, 0);
+  },
+  // The stat an orb or essence adds to the copy
+  crpick(d) {
+    const o = find(d.o);
+    if (o) step({ it: Craft.roll(app.craft.copy.l.at(-1).it, o), orb: o.n || last.p.orb });
+  },
+  // The stat an orb takes from the copy
+  crtake(d) {
+    const o = last.p?.lose?.find((z) => z.id === d.o);
+    if (o) step({ it: Loot.drop(app.craft.copy.l.at(-1).it, o), orb: d.v, half: d.v === Craft.CHAOS });
+  },
+  crback() {
+    const l = app.craft.copy.l;
+    if (l.length > 1) l.pop();
+    app.craft.all = false;
+    craft();
+    scrollTo(0, 0);
+  },
+  crend() {
+    delete app.craft.copy;
+    app.craft.all = false;
+    craft();
+    scrollTo(0, 0);
   },
   crall() {
     app.craft.all = true;

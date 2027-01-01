@@ -1,17 +1,23 @@
 // Opens the app in a real browser and uses it: every screen, every kind of button, and no internet.
 // Run: node tools/check.mjs                      everything
 //      node tools/check.mjs screens|use [folder]  one half, with screenshots in that folder
-// The two halves can run at the same time. Needs Chrome or Edge.
-import { mkdirSync } from 'node:fs';
+//      node tools/check.mjs use 1/3 [folder]      one part of "use", each with its own browser
+// All parts can run at the same time. Needs Chrome or Edge.
+import { mkdirSync, readFileSync } from 'node:fs';
 import { serve } from './serve.mjs';
 import { browser, wait } from './browser.mjs';
 import { heavy, pack, xmlOf } from './pobcode.mjs';
 import { COPIED } from './copied.mjs';
 
-const [part = 'all', shots] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const [, nth, of] = (args.find((x) => /^\d\/\d$/.test(x)) || '').match(/(\d)\/(\d)/) || [0, 1, 1];
+const [part = 'all', shots] = args.filter((x) => !/^\d\/\d$/.test(x));
+// The steps of "use", counted in this file. Each part takes its own run of them, and starts with the example build
+const STEPS = readFileSync(new URL(import.meta.url), 'utf8').match(/^await step\('/gm).length;
+let at = 0;
 if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or use, or nothing for everything');
 if (shots) mkdirSync(shots, { recursive: true });
-const PORT = (+process.env.PORT || 8732) + (part === 'use' ? 1 : 0);
+const PORT = (+process.env.PORT || 8732) + (part === 'use' ? +nth : 0);
 const URL0 = `http://127.0.0.1:${PORT}/`;
 const VIEWS = ['home', 'overview', 'loot', 'craft', 'plan', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
 let server = await serve(PORT);
@@ -24,11 +30,17 @@ const say = (ok, name, more = '') => {
 };
 async function step(name, f, only = 'use') {
   if (part !== 'all' && only && part !== only) return;
+  if (only === 'use' && Math.floor((at++ * of) / STEPS) !== nth - 1) return;
+  const start = performance.now();
   const before = b.errors.length;
   try {
     const r = await f();
     const e = b.errors.slice(before);
-    say(!e.length && r !== false, name, e.length ? e[0].slice(0, 300) : typeof r === 'string' ? r : '');
+    say(
+      !e.length && r !== false,
+      `${name} (${Math.round((performance.now() - start) / 1000)} s)`,
+      e.length ? e[0].slice(0, 300) : typeof r === 'string' ? r : '',
+    );
   } catch (e) {
     say(false, name, e.message.slice(0, 900));
   }
@@ -346,6 +358,32 @@ await step('an item can be crafted on, step by step', async () => {
     if (!(await text('#v-craft')).includes(orb)) throw new Error('the next step is not ' + orb);
   }
   if ((await it()).q !== 2) throw new Error('not rare');
+  if (await run(`!!document.querySelector('#v-craft [data-act="crpick"]')`)) throw new Error('the real item has a Try this button');
+  // Steps on a copy: two that add, then a Chaos Orb, back again, and nothing is saved
+  const before = await saved('JSON.stringify(b)');
+  const bar = () => text('#cr-bar');
+  await click('[data-act="crtry"]', 400);
+  if (await run("!document.getElementById('toast').hidden")) throw new Error('an old Undo is still there');
+  if (!/not changed/.test(await bar())) throw new Error('no bar: ' + (await text('#v-craft')).slice(0, 300));
+  await click('[data-act="crpick"]', 400);
+  await click('[data-act="crpick"]', 400);
+  if (!/2 Exalted Orbs/.test(await bar())) throw new Error('not counted: ' + (await bar()));
+  if (shots) await b.shot(`${shots}/craft-copy.png`, { captureBeyondViewport: true });
+  await click('[data-act="crtake"][data-v="Chaos Orb"]', 400);
+  if (!/What does it add/.test(await text('#v-craft'))) throw new Error('the Chaos Orb does not ask what it adds');
+  await click('[data-act="crpick"]', 400);
+  if (!/2 Exalted Orbs, 1 Chaos Orb/.test(await bar())) throw new Error('not counted: ' + (await bar()));
+  await click('[data-act="crback"]', 300);
+  if (/Chaos/.test(await bar()) || !/2 Exalted Orbs/.test(await bar())) throw new Error('not one step back: ' + (await bar()));
+  if (shots) {
+    await b.size(1280, 900);
+    await wait(300);
+    await b.shot(`${shots}/craft-copy-wide.png`, { captureBeyondViewport: true });
+    await b.size(400, 860);
+  }
+  if (await run('document.documentElement.scrollWidth>innerWidth')) throw new Error('the page scrolls sideways');
+  await click('[data-act="crend"]', 300);
+  if ((await saved('JSON.stringify(b)')) !== before || (await bar())) throw new Error('trying changed the saved build');
   await click('[data-act="crall"]', 200);
   await click('[data-act="crdrop"]', 300);
   if ((await it()).m.length !== 2) throw new Error('not removed');

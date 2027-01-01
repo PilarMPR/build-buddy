@@ -499,6 +499,61 @@ await test('crafting goes from one orb to the next, and then stops', () => {
   assert.deepEqual(orbs, ['Orb of Transmutation', 'Orb of Augmentation', 'Regal Orb', 'Exalted Orb', 'Exalted Orb', 'Exalted Orb']);
   assert.deepEqual([Stats.count(it, 1), Stats.count(it, 0), it.q], [3, 3, 2]);
 });
+await test('steps tried on a copy leave the item and the build alone', () => {
+  const b = cyclone();
+  let it = typed('Ring|Sapphire Ring', { q: 0 });
+  const was = JSON.stringify([b, it]);
+  const real = it;
+  const go = (half) => Craft.trial(b, it, at(b, it), extras, half);
+  assert.deepEqual(Craft.takers(it), []);
+  const orbs = [];
+  for (let p = go(); !p.full; p = go()) {
+    orbs.push(p.orb);
+    assert.equal(p.stop, undefined);
+    it = cleanItem(Craft.roll(it, p.adds[0]));
+    assert.deepEqual([Stats.read(it).lost, Stats.read(it).ask], [[], []]);
+    assert.ok(orbs.length < 9);
+  }
+  assert.deepEqual(orbs, ['Orb of Transmutation', 'Orb of Augmentation', 'Regal Orb', 'Exalted Orb', 'Exalted Orb', 'Exalted Orb']);
+  const full = go();
+  assert.equal(full.lose.length, 6);
+  assert.ok(full.lose.some((o) => o.hurts));
+  // A Chaos Orb takes a prefix, so only a prefix can land
+  const o = full.lose.find((z) => z.p === 1);
+  it = cleanItem(Loot.drop(it, o));
+  assert.deepEqual([Stats.count(it, 1), Stats.count(it, 0)], [2, 3]);
+  const next = go(true);
+  assert.equal(next.orb, Craft.CHAOS);
+  assert.ok(next.adds.length && next.adds.every((z) => z.p === 1));
+  it = cleanItem(Craft.roll(it, next.adds[0]));
+  assert.deepEqual([Stats.count(it, 1), Stats.count(it, 0), it.q], [3, 3, 2]);
+  assert.equal(JSON.stringify([b, real]), was);
+});
+await test('trying steps never breaks, for any build and item', () => {
+  let n = 0;
+  for (const b of builds.slice(0, 40)) {
+    const base = pick(G.bases.filter((x) => !/Flask|Charm|Jewel/.test(x.t)));
+    let it = { k: 'r', n: `${base.t}|${base.n}`, m: [], r: [], q: rnd(3), i: 1 + rnd(90) };
+    let half = false;
+    for (let i = 0; i < 6; i++) {
+      const p = Craft.trial(b, it, at(b, it), extras, half);
+      if (p.stop) break;
+      const words = [...p.adds.map((o) => Craft.says(o).join() + Rules.mid(o.x)), ...p.lose.map((o) => Craft.costs(o).join() + o.x)].join();
+      assert.doesNotMatch(words, /undefined|NaN|null|Infinity/);
+      const takers = Craft.takers(it);
+      if (!half && p.lose.length && takers.length && rnd(2)) {
+        half = pick(takers) === Craft.CHAOS;
+        it = cleanItem(Loot.drop(it, pick(p.lose)));
+      } else if (p.adds.length) {
+        half = false;
+        it = cleanItem(Craft.roll(it, pick(p.adds)));
+      } else break;
+      assert.ok(!Craft.crowded(it), 'too many stats');
+      n++;
+    }
+  }
+  return `${n} steps`;
+});
 await test('no orbs are spent on an item that cannot be used', () => {
   const b = cyclone();
   const say = (it) => Craft.plan(b, it, at(b, it), extras).stop?.t;

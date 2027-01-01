@@ -41,6 +41,19 @@ export const Craft = (() => {
     ].filter(Boolean);
   }
 
+  // What is lost without a stat, in words. Without one it can also get better, because some stats have a bad side
+  function costs(e) {
+    const n = (x) => Math.round(Math.abs(x) * 10) / 10;
+    const part = (x, t) => x < 0 && `−${n(x)}${t}`;
+    return [
+      e.dmg?.p < 0 && Damage.say(e.dmg),
+      e.tough?.p < 0 && Defence.say(e.tough),
+      part(e.move, '% movement speed'),
+      part(e.spirit, ' Spirit'),
+      part(e.chaos, '% chaos resistance'),
+    ].filter(Boolean);
+  }
+
   // Free places for the next orb. A full magic item becomes rare, so then the rare limit counts
   function free(it) {
     const rare = { ...it, q: 2 };
@@ -92,8 +105,14 @@ export const Craft = (() => {
     return l.sort((p, q) => q.s - p.s)[0] || null;
   }
 
+  // The stats that can land, the ones that help first. With top at their best, and else as an average one
+  function lands(b, it, slot, free, to, top) {
+    const l = Loot.adds(b, it, slot, { free, top }).map((o) => ({ ...o, id: `${o.p}|${o.g}`, to, help: says(o).length > 0 }));
+    return l.sort((p, q) => q.help - p.help);
+  }
+
   // Everything the Craft screen shows for an item
-  function plan(b, it, at, X) {
+  function plan(b, it, at, X, best = true) {
     const stop = no(b, it, at);
     if (stop) return { stop };
     const [good, all] = Loot.good(b, it, at.s);
@@ -110,8 +129,7 @@ export const Craft = (() => {
         full: true,
       };
     const n = free(it);
-    const adds = Loot.adds(b, it, at.s, { free: n, top: true }).map((o) => ({ ...o, id: `${o.p}|${o.g}`, to: s.to, help: says(o).length > 0 }));
-    adds.sort((p, q) => q.help - p.help);
+    const adds = lands(b, it, at.s, n, s.to, best);
     const ess = s.orb === 'Regal Orb' ? essence(b, it, at.s, X) : null;
     let tip = s.tip || '';
     const top = adds[0];
@@ -128,6 +146,41 @@ export const Craft = (() => {
       weak: weak ? `Only ${good} of its ${all} stats ${good === 1 ? 'helps' : 'help'} you, so another item may be a better start.` : '',
     };
   }
+
+  // ---- Trying steps on a copy. Nothing here is random: the player picks what an orb does ----
+  const CHAOS = 'Chaos Orb';
+  const ANNUL = 'Orb of Annulment';
+  // The stats an orb could take, and what this build loses without each. The ones that cost most come first
+  function losses(b, it, slot) {
+    const worth = Loot.swap(b, it, slot);
+    const by = new Map();
+    for (const m of [...(it.h || []), ...it.m].filter((z) => z.p < 2)) {
+      const k = `${m.p}|${m.g}`;
+      if (!by.has(k)) by.set(k, { id: k, p: m.p, g: m.g, x: [] });
+      by.get(k).x.push(m.x);
+    }
+    return [...by.values()]
+      .map((o) => {
+        const e = worth(Loot.drop(it, o));
+        return { ...o, ...e, x: o.x.join(' / '), hurts: costs(e).length > 0 };
+      })
+      .sort((p, q) => p.s - q.s);
+  }
+  // What can be tried next. half: a Chaos Orb took a stat, and the one it adds is not picked yet
+  function trial(b, it, at, X, half) {
+    const stop = no(b, it, at);
+    if (stop) return { stop };
+    if (half) {
+      const adds = lands(b, it, at.s, Loot.room(it), 2, false);
+      return { orb: CHAOS, adds, help: adds.filter((o) => o.help).length, lose: [] };
+    }
+    const p = plan(b, it, at, X, false);
+    return { ...(p.full ? { full: true, adds: [], help: 0 } : p), lose: losses(b, it, at.s) };
+  }
+  // Only a rare item can take a Chaos Orb
+  const takers = (it) => (it.q === 2 ? [CHAOS, ANNUL] : it.q === 1 ? [ANNUL] : []);
+  // The copy with an average roll of this stat
+  const roll = (it, o) => ({ ...Loot.add(it, { x: R.mid(o.x), p: o.p, g: o.g }), q: o.to });
 
   // The numbers to read from the item. One that is the same in every tier needs no typing
   function fields(o) {
@@ -158,5 +211,5 @@ export const Craft = (() => {
 
   const nice = (x) => x.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, '$1–$2');
   const ready = () => Guard.ready();
-  return { can, needs, crowded, plan, says, fields, land, nice, ready };
+  return { can, needs, crowded, plan, says, costs, fields, land, nice, ready, trial, takers, roll, CHAOS };
 })();

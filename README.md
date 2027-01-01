@@ -21,7 +21,7 @@ The menu has five places:
   - **Stats:** every number of your build on one page. After each edit, every number shows how much it went up or down, for the last change or for everything since you started. Damage, Defence and a calculator you can change and save as an Excel file have their own pages here. Bleeding, poison, burning and other damage over time are part of the total. Say how often you use each skill, and you also get one total for all your skills together, with the mana they use.
   - **Details:** the name, class and level, your notes, and sharing. If your game shows other attributes or Spirit than the app works out, type them here.
 - **Loot:** pick the gem, rune or item you just got and see its best use. Copy an item in the game with Ctrl+Alt+C and paste it, read it from a photo or type it in, and get one answer: wear it, keep it for later, craft on it, or sell it or break it down. For an item you also see what each stat does for you, which of your skills, supports and passives it goes with, what is still missing for it, and which stats to look for next. Got an orb, an essence, an omen, a quality item or something else? Pick it, and see what it does, what can go wrong and the best places for it in your build. Your bag is here too, and for every place in your gear the stats that would help most.
-  - **Craft:** open an item and see its free places, the next orb to use and its risk, and which stats would help your build most.
+  - **Craft:** open an item and see its free places, the next orb to use and its risk, and which stats would help your build most. Before you spend anything, try orbs on a copy: pick what each one adds or takes away, and see what that does to your damage and how tough you are.
 - **Tree:** search the whole passive tree, and take or undo points. Each passive says what it gives your build, a list shows the best ones close to you, and you can look back at the order you took them in.
 - **Story:** the next step, and every step in each act, so you do not miss a permanent reward.
 - **Look up:** gems, items, stats, monsters, areas, essences and more in one search.
@@ -92,7 +92,7 @@ node tools/check.mjs    # the whole app in Chrome or Edge, about a minute
 node tools/stamp.mjs    # tells phones there is a new version
 ```
 
-To save time, run the parts side by side: `test.mjs 1/3`, `test.mjs 2/3`, `test.mjs 3/3`, `check.mjs screens` and `check.mjs use`. While you work, `test.mjs "word"` runs only the checks with that word in their name.
+To save time, run the parts side by side: `test.mjs 1/3`, `test.mjs 2/3`, `test.mjs 3/3`, `check.mjs screens`, `check.mjs use 1/3`, `check.mjs use 2/3` and `check.mjs use 3/3`. While you work, `test.mjs "word"` runs only the checks with that word in their name.
 
 If you forget `stamp.mjs`, phones that already have the app keep the old version.
 
