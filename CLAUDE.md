@@ -4,15 +4,11 @@ An offline Path of Exile 2 companion. Read `README.md` first for what it does, t
 
 This repo is public. Keep personal details, private builds and local paths out of it.
 
-## Where things stand (2026-12-31)
+## Where things stand (2027-01-01)
 
-- Version 1.11.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds what each passive gives, and their order. 1.10.0 added one total for all skills together. 1.9.0 added "What do I do with this?" for orbs, essences, omens and other finds. 1.8.0 added damage over time, what an item goes with, and the Stats page. 1.7.0 gave every screen the look of Overview. 1.6.0 added mana: what each skill costs and how long your mana lasts. 1.5.0 added pasting an item from the game into Loot. 1.4.0 added the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
+- Version 1.12.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds trying crafting steps on a copy. 1.11.0 added what each passive gives, and their order. 1.10.0 added one total for all skills together. 1.9.0 added "What do I do with this?" for orbs, essences, omens and other finds. 1.8.0 added damage over time, what an item goes with, and the Stats page. 1.7.0 gave every screen the look of Overview. 1.6.0 added mana: what each skill costs and how long your mana lasts. 1.5.0 added pasting an item from the game into Loot. 1.4.0 added the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
 - All checks passed on the released files.
-- **Start here (2027-01-01), on the branch `try-craft`:**
-  1. Trying crafting steps on a copy is built, and the owner tried it and likes it. The review findings are fixed and pushed in `e71b223`. All 65 number tests passed.
-  2. Run `check.mjs screens` and `check.mjs use 1/3`, `2/3` and `3/3` on a computer with Chrome or Edge. They have not run there since the fixes.
-  3. Watch "all skills together" in `use 2/3`. In Firefox with a temporary driver, a typed number was lost there. It failed the same way on `main`, and passed when run alone. Nobody knows yet if it is a real Firefox bug or the driver.
-  4. When all pass, ask the owner, then publish as 1.12.0.
+- **Open question:** in Firefox with a temporary driver, a typed number was lost in the check "all skills together". It was the same in 1.11.0, and passed when run alone. It passes in Chrome. Nobody knows yet if it is a real Firefox bug or the driver.
 - **Next feature:** add up stats of the same kind on an item. The owner asked for a plan and stopped it before the mock-up. Carry on from "Adding up stats of the same kind".
 - Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are live.** A security check in a fresh session came before the release, and what it found is fixed. Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
@@ -119,7 +115,7 @@ How Craft works:
 - There is no next step while a stat is unknown or its side is not answered, because the free places would be wrong.
 - Not covered: Alchemy, Chaos, Annulment, Fracturing and Perfect Essences have no step of their own. The × on a stat records one that was removed.
 
-How trying steps on a copy works (branch `try-craft`, not published):
+How trying steps on a copy works (live in 1.12.0; a fresh reviewer checked it, and what they found is fixed):
 
 - `Craft.trial()` says what can be tried next, and `app.craft.copy` holds the steps, in memory only. It is dropped when the real item changes.
 - There is no "Keep" on purpose: the stats are picked by the player and made up, so saving them would give an item that does not exist. What really happened goes in with "I got this".
