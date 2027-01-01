@@ -1,6 +1,7 @@
 // Crafting: the one next step for an item, its risk, and the stats that can still land. No page code in here.
 import { Guard } from './defence-engine.js';
 import { Loot } from './loot.js';
+import { Plan } from './plan.js';
 import { Rules } from './rules.js';
 import { Stats } from './stats.js';
 import { Damage } from '../screens/damage-view.js';
@@ -111,7 +112,7 @@ export const Craft = (() => {
     return l.sort((p, q) => q.help - p.help);
   }
 
-  // Everything the Craft screen shows for an item
+  // Everything the Craft screen shows for an item. Without best it is a copy: average rolls, and no omens, because those cannot be tried
   function plan(b, it, at, X, best = true) {
     const stop = no(b, it, at);
     if (stop) return { stop };
@@ -135,7 +136,7 @@ export const Craft = (() => {
     const top = adds[0];
     // An omen only matters when the orb could still land on either side
     const omen = { 'Exalted Orb': 'Exaltation', 'Regal Orb': 'Coronation' }[s.orb];
-    if (omen && top?.help && n[0] && n[1])
+    if (best && omen && top?.help && n[0] && n[1])
       tip = `The stat that helps you most is a ${SIDE[top.p]}. An Omen of ${top.p ? 'Sinistral' : 'Dextral'} ${omen} makes the orb add only a ${SIDE[top.p]}.`;
     return {
       ...s,
@@ -177,6 +178,18 @@ export const Craft = (() => {
     const p = plan(b, it, at, X, false);
     return { ...(p.full ? { full: true, adds: [], help: 0 } : p), lose: losses(b, it, at.s) };
   }
+  // What the steps did so far: the copy against the item before the first one, both in the same place and with the same skill
+  function shift(b, from, it, slot) {
+    const put = (x) => ({ ...b, gear: { ...b.gear, [slot]: x } });
+    const [was, now] = [put(from), put(it)];
+    const m = Plan.main(was);
+    return {
+      skill: m >= 0 ? b.skills[m].n : '',
+      dmg: m >= 0 ? [Plan.dps(now, m), Plan.dps(was, m)] : null,
+      tough: Guard.ready() ? [Plan.tough(now), Plan.tough(was)] : null,
+      bad: Plan.breaks(b, now), // this one is about wearing it, so against what is worn now
+    };
+  }
   // Only a rare item can take a Chaos Orb
   const takers = (it) => (it.q === 2 ? [CHAOS, ANNUL] : it.q === 1 ? [ANNUL] : []);
   // The copy with an average roll of this stat
@@ -211,5 +224,5 @@ export const Craft = (() => {
 
   const nice = (x) => x.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, '$1–$2');
   const ready = () => Guard.ready();
-  return { can, needs, crowded, plan, says, costs, fields, land, nice, ready, trial, takers, roll, CHAOS };
+  return { can, needs, crowded, plan, says, costs, fields, land, nice, ready, trial, shift, takers, roll, CHAOS };
 })();

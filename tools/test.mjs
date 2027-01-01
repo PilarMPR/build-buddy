@@ -529,6 +529,34 @@ await test('steps tried on a copy leave the item and the build alone', () => {
   assert.deepEqual([Stats.count(it, 1), Stats.count(it, 0), it.q], [3, 3, 2]);
   assert.equal(JSON.stringify([b, real]), was);
 });
+await test('a copy is compared with the item before the first step, with one skill', () => {
+  const b = cyclone();
+  b.gear.ring1 = typed('Ring|Sapphire Ring', { q: 2 }, '+110 to maximum Life', '+40% to Fire Resistance');
+  b.gear.ring2 = structuredClone(b.gear.ring1);
+  const weak = typed('Ring|Sapphire Ring', { q: 2 }, '+50 to maximum Life');
+  const none = Craft.shift(b, weak, weak, 'ring1');
+  assert.equal(none.dmg[0], none.dmg[1]);
+  assert.equal(none.tough[0], none.tough[1]);
+  assert.ok(none.tough[0] < Plan.tough(b));
+  const more = Craft.shift(b, weak, Loot.add(weak, { ...Stats.line('+30% to Cold Resistance') }), 'ring1');
+  assert.ok(more.tough[0] > more.tough[1]);
+  // A bow is worn and a sword is in the bag, so the main skill is another one with the sword
+  const bow = G.bases.find((x) => x.t === 'Bow' && x.rl < 10);
+  const two = clean({ ...cyclone(), skills: [] });
+  for (const n of ['Lightning Arrow', 'Cyclone']) two.skills.push({ n, l: 10, w: 0, q: 1, sup: [] });
+  two.gear.w1m = { k: 'r', n: `Bow|${bow.n}`, m: [], r: [] };
+  delete two.gear.w1o;
+  const sword = cyclone().gear.w1m;
+  const e = Craft.shift(two, sword, sword, 'w1m');
+  assert.deepEqual([two.skills[Plan.main(two)].n, e.skill], ['Lightning Arrow', 'Cyclone']);
+  assert.ok(e.dmg[0] > 0 && e.dmg[0] === e.dmg[1]);
+});
+await test('a copy never talks about omens, because they cannot be tried there', () => {
+  const b = cyclone();
+  const it = typed('Ring|Sapphire Ring', { q: 2 }, '+50 to maximum Life');
+  assert.match(Craft.plan(b, it, at(b, it), extras).tip, /Omen/);
+  assert.doesNotMatch(Craft.trial(b, it, at(b, it), extras).tip || '', /Omen/);
+});
 await test('trying steps never breaks, for any build and item', () => {
   let n = 0;
   for (const b of builds.slice(0, 40)) {

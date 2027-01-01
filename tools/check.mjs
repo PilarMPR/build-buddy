@@ -10,14 +10,23 @@ import { heavy, pack, xmlOf } from './pobcode.mjs';
 import { COPIED } from './copied.mjs';
 
 const args = process.argv.slice(2);
-const [, nth, of] = (args.find((x) => /^\d\/\d$/.test(x)) || '').match(/(\d)\/(\d)/) || [0, 1, 1];
-const [part = 'all', shots] = args.filter((x) => !/^\d\/\d$/.test(x));
+const PART = /^(\d+)\/(\d+)$/;
+const [nth, of] = (
+  args
+    .find((x) => PART.test(x))
+    ?.match(PART)
+    .slice(1) || [1, 1]
+).map(Number);
+const [part = 'all', shots] = args.filter((x) => !PART.test(x));
+// A part that does not exist would check nothing and still say that all is well
+if (nth < 1 || nth > of || of > 9) throw new Error(`There is no part ${nth}/${of}. Say 1/3, 2/3 or 3/3`);
+if (args.some((x) => PART.test(x)) && part !== 'use') throw new Error('Only "use" has parts');
 // The steps of "use", counted in this file. Each part takes its own run of them, and starts with the example build
 const STEPS = readFileSync(new URL(import.meta.url), 'utf8').match(/^await step\('/gm).length;
 let at = 0;
 if (!['all', 'screens', 'use'].includes(part)) throw new Error('Say screens or use, or nothing for everything');
 if (shots) mkdirSync(shots, { recursive: true });
-const PORT = (+process.env.PORT || 8732) + (part === 'use' ? +nth : 0);
+const PORT = (+process.env.PORT || 8732) + (part === 'use' ? nth : 0);
 const URL0 = `http://127.0.0.1:${PORT}/`;
 const VIEWS = ['home', 'overview', 'loot', 'craft', 'plan', 'skills', 'gear', 'tree', 'damage', 'defence', 'calc', 'totals', 'story', 'look', 'more'];
 let server = await serve(PORT);
@@ -923,6 +932,65 @@ await step('a build can have no subclass, and the story decides the resistances'
   await type('#b-pen', '', 'change');
   await type('#b-sub', was, 'change');
   return saved(`b.sub===${JSON.stringify(was)}&&b.pen===undefined`);
+});
+await step('steps tried on a copy are compared with the item itself', async () => {
+  const before = await run("localStorage.getItem('build-buddy-1')");
+  // Two strong rings are worn, and a weaker one and a full magic one are in the bag
+  await run(
+    `Promise.all([import('./js/core/clean.js'),import('./js/engine/stats.js')]).then(([c,S])=>{const s=JSON.parse(localStorage.getItem('build-buddy-1')),b=s.list[s.cur];
+const ring=(t,q,...m)=>c.cleanItem(S.Stats.read({k:'r',n:'Ring|Sapphire Ring',t,b:1,i:80,q,r:[],m:m.map(x=>S.Stats.line(x))}).it);
+b.gear.ring1=ring('One',2,'+110 to maximum Life','+40% to Fire Resistance','+40% to Lightning Resistance');b.gear.ring2=ring('Two',2,'+110 to maximum Life','+40% to Cold Resistance');
+b.bag=[{k:'item',it:ring('Weak',2,'+50 to maximum Life','+20% to Fire Resistance')},{k:'item',it:ring('Magic',1,'+50 to maximum Life','+20% to Fire Resistance')}];
+localStorage.setItem('build-buddy-1',JSON.stringify(s))})`,
+  );
+  const fresh = async () => {
+    await b.send('Page.reload');
+    await wait(1500);
+    await view('craft', 300);
+  };
+  await fresh();
+  const bar = () => text('#cr-bar');
+  const on = () => run('document.activeElement.dataset.act||document.activeElement.tagName');
+  const open = async (d) => {
+    await click(`#v-craft [data-act="craft"]${d}`, 300);
+    await click('[data-act="crtry"]', 300);
+    if (/%/.test(await bar())) throw new Error('a change before the first step: ' + (await bar()));
+    if ((await on()) !== 'H2') throw new Error('the keyboard is on ' + (await on()));
+  };
+  await open('[data-w="0"]');
+  // A stat that helps makes it better, also when the worn ring is stronger
+  await click('[data-act="crpick"]', 300);
+  if (!/\+[\d.]+%/.test(await bar()) || /−/.test(await bar())) throw new Error('not better: ' + (await bar()));
+  if ((await on()) !== 'H2') throw new Error('the keyboard is on ' + (await on()));
+  await click('[data-act="crall"]', 200);
+  if (await run('!!document.querySelector(\'[data-act="crall"]\')')) throw new Error('not all shown');
+  // Back from halfway a Chaos Orb
+  await click('[data-act="crtake"][data-v="Chaos Orb"]', 300);
+  await click('[data-act="crback"]', 300);
+  if (!/1 Exalted Orb\./.test(await bar()) || /Chaos/.test(await bar())) throw new Error('not back from halfway: ' + (await bar()));
+  if ((await on()) !== 'crback') throw new Error('the keyboard left Undo for ' + (await on()));
+  await click('[data-act="crend"]', 300);
+  if ((await on()) !== 'H2') throw new Error('the keyboard is on ' + (await on()));
+  await click('[data-act="crnew"]', 200);
+  // An essence on the magic one, then the ring that is worn
+  await open('[data-w="1"]');
+  await click('[data-act="crpick"][data-o^="e|"]', 300);
+  if (!/1 .*Essence of /.test(await bar()) || !/Rare ring/i.test(await text('#v-craft .card1'))) throw new Error('no essence: ' + (await bar()));
+  await click('[data-act="crend"]', 200);
+  await click('[data-act="crnew"]', 200);
+  const worn = await saved('JSON.stringify(b)');
+  await open('[data-s="ring1"]');
+  await click('[data-act="crtake"]', 300);
+  if (!/−[\d.]+%/.test(await bar())) throw new Error('losing the best stat costs nothing: ' + (await bar()));
+  await click('[data-act="crend"]', 200);
+  if ((await saved('JSON.stringify(b)')) !== worn) throw new Error('trying changed the saved build');
+  // Without the damage numbers there is nothing to try
+  await run(
+    "Promise.all([import('./js/engine/damage-engine.js'),import('./js/core/app.js'),import('./js/screens/craft.js')]).then(([d,a,c])=>{const was=d.Dmg.ready;d.Dmg.ready=()=>false;a.app.dFail=true;c.craft();d.Dmg.ready=was;a.app.dFail=false})",
+  );
+  if (await run('!!document.querySelector(\'[data-act="crtry"]\')')) throw new Error('a button that does nothing');
+  await run(`localStorage.setItem('build-buddy-1',${JSON.stringify(before)})`);
+  await fresh();
 });
 await step('a build made to be slow leaves the page usable', async () => {
   const before = await run("localStorage.getItem('build-buddy-1')");

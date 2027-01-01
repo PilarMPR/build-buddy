@@ -5,7 +5,6 @@ import { cleanItem } from '../core/clean.js';
 import { $, copy, esc, opts, panels } from '../core/dom.js';
 import { Craft } from '../engine/craft.js';
 import { Dmg } from '../engine/damage-engine.js';
-import { Guard } from '../engine/defence-engine.js';
 import { Loot } from '../engine/loot.js';
 import { Plan } from '../engine/plan.js';
 import { Rules } from '../engine/rules.js';
@@ -48,16 +47,20 @@ const current = () => {
 };
 const start = (c) => (app.craft = { b: app.S.cur, open: '', err: '', all: false, ...c });
 
-// Trying every stat takes a moment, so it is only done again when something changed
-let last = {};
-const where = (it) => (app.craft.s ? { s: app.craft.s, bad: [] } : Loot.place(app.B, it));
-function once(name, it, half, make) {
-  const at = where(it);
-  const key = JSON.stringify([name, app.B, it, at, half, Dmg.ready(), Craft.ready(), !!app.X]);
-  if (last.key !== key) last = { key, p: make(at) };
-  return last.p;
+// Trying every stat takes a moment, so answers are kept until the build changes. Going back to a step is then quick
+let known = { key: '', rows: new Map() };
+function once(name, x, make) {
+  const key = JSON.stringify([app.B, app.craft.s, Dmg.ready(), Craft.ready(), !!app.X]);
+  if (known.key !== key) known = { key, rows: new Map() };
+  const id = JSON.stringify([name, x]);
+  if (!known.rows.has(id)) known.rows.set(id, make());
+  return known.rows.get(id);
 }
-const plan = (it) => once('plan', it, 0, (at) => Craft.plan(app.B, it, at, app.X));
+const where = (it) => (app.craft.s ? { s: app.craft.s, bad: [] } : once('where', it, () => Loot.place(app.B, it)));
+// The advice on the page now, where the buttons find their stat
+let shown = null;
+const plan = (it) => (shown = once('plan', it, () => Craft.plan(app.B, it, where(it), app.X)));
+const trial = (it, half) => (shown = once('copy', [it, half], () => Craft.trial(app.B, it, where(it), app.X, half)));
 
 // Steps tried on a copy. They are only kept in memory and never saved, because their stats are made up
 // app.craft.copy: { from: the real item as text, l: the steps }. A step is { it, orb } and the first one is the item itself
@@ -72,7 +75,14 @@ function step(s) {
   if (l.at(-1).half) l.pop();
   l.push({ ...s, it: cleanItem(s.it) });
   app.craft.all = false;
+  redraw();
+}
+// After a step the whole page is new, so the keyboard goes to the heading that says what comes next, or stays on Undo
+function redraw(undo) {
   craft();
+  const h = $('v-craft').querySelector('h2');
+  if (h) h.tabIndex = -1;
+  ((undo && $('v-craft').querySelector('[data-act="crback"]')) || h)?.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
 const many = (n, orb) => (n === 1 ? `1 ${orb}` : `${n} ${orb.replace(/\bOrb\b/, 'Orbs')}`);
@@ -80,21 +90,21 @@ function bar(t) {
   const it = t.l.at(-1).it;
   const at = where(it);
   const num = (x) => (x >= 100 ? Math.round(x).toLocaleString('en') : String(Math.round(x * 10) / 10));
-  const one = (name, now, was) => {
+  const one = (name, [now, was]) => {
     const d = was ? (now / was - 1) * 100 : 0;
     return `<div><small>${esc(name)}</small><b>${num(now)}</b>${Math.abs(d) >= Plan.SMALL ? `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${num(Math.abs(d))}%</span>` : ''}</div>`;
   };
   let nums = '';
   let bad = [];
   if (at) {
-    const b = { ...app.B, gear: { ...app.B.gear, [at.s]: it } };
-    const m = Plan.main(b);
-    nums = `${m >= 0 ? one(`${b.skills[m].n} damage`, Plan.dps(b, m), Plan.dps(app.B, Plan.main(app.B))) : ''}${Guard.ready() ? one('Hits you survive', Plan.tough(b), Plan.tough(app.B)) : ''}`;
-    bad = Plan.breaks(app.B, b);
+    const from = t.l[0].it;
+    const e = once('shift', [from, it, at.s], () => Craft.shift(app.B, from, it, at.s));
+    nums = `${e.dmg ? one(`${e.skill} damage`, e.dmg) : ''}${e.tough ? one('Hits you survive', e.tough) : ''}`;
+    bad = e.bad;
   }
   const used = new Map();
   for (const { orb } of t.l.slice(1)) used.set(orb, (used.get(orb) || 0) + 1);
-  return `<div id="cr-bar"><p><b>Trying on a copy. Your item is not changed.</b> ${used.size ? `Used so far: ${esc([...used].map(([orb, n]) => many(n, orb)).join(', '))}.` : 'Pick what the next orb does.'}</p>${
+  return `<div id="cr-bar"><p><b>Trying on a copy. Your item is not changed.</b> ${used.size ? `Used so far: ${esc([...used].map(([orb, n]) => many(n, orb)).join(', '))}.${nums.includes('%') ? ' What changed:' : ''}` : 'Pick what the next orb does.'}</p>${
     nums ? `<div class="pnum">${nums}</div>` : ''
   }<div class="row">${used.size ? '<button data-act="crback">Undo last step</button>' : ''}<button class="go" data-act="crend">Back to my item</button></div>${
     bad.length ? `<p class="err">If you wear this copy: ${esc(bad.join(' '))}</p>` : ''
@@ -102,7 +112,7 @@ function bar(t) {
 }
 function trying(t) {
   const { it, half } = t.l.at(-1);
-  const p = once('copy', it, half, (at) => Craft.trial(app.B, it, at, app.X, half));
+  const p = trial(it, half);
   if (p.stop) return `<h2>${esc(p.stop.t)}</h2><p class="sub">${esc(p.stop.d)}</p>`;
   const takers = Craft.takers(it);
   const show = app.craft.all ? p.adds : p.adds.slice(0, FEW);
@@ -130,7 +140,8 @@ function trying(t) {
       : ''
   }`;
 }
-const TRY = '<div class="row"><button data-act="crtry">Try steps on a copy first</button></div>';
+// A copy is all about numbers, so without them there is nothing to try
+const tryIt = () => (Dmg.ready() ? '<div class="row"><button data-act="crtry">Try steps on a copy first</button></div>' : '');
 
 function choose() {
   const what = (it) => {
@@ -205,12 +216,12 @@ function next(it) {
   const p = plan(it);
   if (p.stop) {
     const wear = app.craft.s == null && p.full ? judged(it).filter((x) => x.do && !x.later) : [];
-    return `<h2>${esc(p.stop.t)}</h2><p class="sub">${esc(p.stop.d)}</p>${wear.length ? ans(wear.slice(0, 1), app.craft.w) : ''}${p.full && it.q ? TRY : ''}`;
+    return `<h2>${esc(p.stop.t)}</h2><p class="sub">${esc(p.stop.d)}</p>${wear.length ? ans(wear.slice(0, 1), app.craft.w) : ''}${p.full && it.q ? tryIt() : ''}`;
   }
   const show = app.craft.all ? p.adds : p.adds.slice(0, FEW);
   return (
     `<h2>Next: use ${/^[AEIOU]/.test(p.orb) ? 'an' : 'a'} ${esc(p.orb)}</h2>` +
-    `${p.weak ? `<p class="err">${esc(p.weak)}</p>` : ''}<p class="sub">${esc(p.d)}</p>${p.tip ? `<p class="sub">${esc(p.tip)}</p>` : ''}${TRY}
+    `${p.weak ? `<p class="err">${esc(p.weak)}</p>` : ''}<p class="sub">${esc(p.d)}</p>${p.tip ? `<p class="sub">${esc(p.tip)}</p>` : ''}${tryIt()}
 ${p.ess ? `<h3 class="cror">Or use an essence, and know what you get</h3>${option(p.ess)}` : ''}
 ${
   p.adds.length
@@ -238,7 +249,7 @@ export function craft() {
     `<div class="ttl"><h1>Craft</h1><button data-act="crnew">Choose another item</button></div>${card(it, true)}${!it.c && (n.q || n.i || n.b) ? missing(it) : next(it)}`,
   );
 }
-const find = (id) => [last.p?.ess, ...(last.p?.adds || [])].find((o) => o?.id === id);
+const find = (id) => [shown?.ess, ...(shown?.adds || [])].find((o) => o?.id === id);
 
 Object.assign(act, {
   // From an answer on Loot, from the bag, or from what you wear
@@ -323,31 +334,28 @@ Object.assign(act, {
     const it = current();
     hideToast(); // its Undo is about the real item
     Object.assign(app.craft, { open: '', err: '', all: false, copy: { from: JSON.stringify(it), l: [{ it }] } });
-    craft();
-    scrollTo(0, 0);
+    redraw();
   },
   // The stat an orb or essence adds to the copy
   crpick(d) {
     const o = find(d.o);
-    if (o) step({ it: Craft.roll(app.craft.copy.l.at(-1).it, o), orb: o.n || last.p.orb });
+    if (o) step({ it: Craft.roll(app.craft.copy.l.at(-1).it, o), orb: o.n || shown.orb });
   },
   // The stat an orb takes from the copy
   crtake(d) {
-    const o = last.p?.lose?.find((z) => z.id === d.o);
+    const o = shown?.lose?.find((z) => z.id === d.o);
     if (o) step({ it: Loot.drop(app.craft.copy.l.at(-1).it, o), orb: d.v, half: d.v === Craft.CHAOS });
   },
   crback() {
     const l = app.craft.copy.l;
     if (l.length > 1) l.pop();
     app.craft.all = false;
-    craft();
-    scrollTo(0, 0);
+    redraw(true);
   },
   crend() {
     delete app.craft.copy;
     app.craft.all = false;
-    craft();
-    scrollTo(0, 0);
+    redraw();
   },
   crall() {
     app.craft.all = true;

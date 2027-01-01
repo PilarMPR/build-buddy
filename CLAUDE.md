@@ -8,7 +8,7 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 - Version 1.11.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds what each passive gives, and their order. 1.10.0 added one total for all skills together. 1.9.0 added "What do I do with this?" for orbs, essences, omens and other finds. 1.8.0 added damage over time, what an item goes with, and the Stats page. 1.7.0 gave every screen the look of Overview. 1.6.0 added mana: what each skill costs and how long your mana lasts. 1.5.0 added pasting an item from the game into Loot. 1.4.0 added the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
 - All checks passed on the released files.
-- **In progress (2027-01-01), on the branch `try-craft`:** trying crafting steps on a copy. The owner tried it and likes it. The review by a fresh reviewer had started and was not finished at this push. Still to do: fix what it finds, run the full checks once, then publish as 1.12.0.
+- **In progress (2027-01-01), on the branch `try-craft`:** trying crafting steps on a copy. The owner tried it and likes it. A fresh reviewer checked it, and what they found is fixed. Still to do: run `check.mjs` once in Chrome or Edge, then publish as 1.12.0.
 - **Next idea, asked for but not planned yet:** add up stats of the same kind on an item, such as all resistances in one number. See "Adding up stats of the same kind".
 - Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are live.** A security check in a fresh session came before the release, and what it found is fixed. Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
@@ -120,6 +120,8 @@ How trying steps on a copy works (branch `try-craft`, not published):
 - `Craft.trial()` says what can be tried next, and `app.craft.copy` holds the steps, in memory only. It is dropped when the real item changes.
 - There is no "Keep" on purpose: the stats are picked by the player and made up, so saving them would give an item that does not exist. What really happened goes in with "I got this".
 - Every stat counts as an average roll there, while the real page shows the best roll. So the two lists can have another order.
+- The bar compares the copy with the item before the first step, in the same place and with the same skill (`Craft.shift()`). Only "If you wear this copy" looks at what is worn now.
+- `once()` in `js/screens/craft.js` keeps every answer until the build changes, so undo and going back are quick. A new step on the slowest build still takes about 2.5 seconds.
 - A Chaos Orb is two taps, what goes and what comes. `half` is the moment in between, and undo goes back before both.
 - Left out: Alchemy, Fracturing, Perfect Essences, Divine, Vaal and omens. The app does not know which stat is fractured, so the page only says that it cannot be removed.
 
