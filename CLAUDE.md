@@ -8,8 +8,12 @@ This repo is public. Keep personal details, private builds and local paths out o
 
 - Version 1.11.0 is live at https://pilarmpr.github.io/build-buddy/ and published as a GitHub release. It adds what each passive gives, and their order. 1.10.0 added one total for all skills together. 1.9.0 added "What do I do with this?" for orbs, essences, omens and other finds. 1.8.0 added damage over time, what an item goes with, and the Stats page. 1.7.0 gave every screen the look of Overview. 1.6.0 added mana: what each skill costs and how long your mana lasts. 1.5.0 added pasting an item from the game into Loot. 1.4.0 added the Overview page. 1.3.0 added the Plan screen, the Path of Building import, your own numbers and a simpler menu. 1.3.1 fixes the import and the resistances on Defence.
 - All checks passed on the released files.
-- **In progress (2027-01-01), on the branch `try-craft`:** trying crafting steps on a copy. The owner tried it and likes it. A fresh reviewer checked it, and what they found is fixed. Still to do: run `check.mjs` once in Chrome or Edge, then publish as 1.12.0.
-- **Next idea, asked for but not planned yet:** add up stats of the same kind on an item, such as all resistances in one number. See "Adding up stats of the same kind".
+- **Start here (2027-01-01), on the branch `try-craft`:**
+  1. Trying crafting steps on a copy is built, and the owner tried it and likes it. The review findings are fixed and pushed in `e71b223`. All 65 number tests passed.
+  2. Run `check.mjs screens` and `check.mjs use 1/3`, `2/3` and `3/3` on a computer with Chrome or Edge. They have not run there since the fixes.
+  3. Watch "all skills together" in `use 2/3`. In Firefox with a temporary driver, a typed number was lost there. It failed the same way on `main`, and passed when run alone. Nobody knows yet if it is a real Firefox bug or the driver.
+  4. When all pass, ask the owner, then publish as 1.12.0.
+- **Next feature:** add up stats of the same kind on an item. The owner asked for a plan and stopped it before the mock-up. Carry on from "Adding up stats of the same kind".
 - Looting and crafting: the owner approved the plan below. **Parts 1 to 3, with the Loot and Craft screens, are live.** A security check in a fresh session came before the release, and what it found is fixed. Part 4, the loot filter file, is not started.
 - A Path of Exile 1 version was started and stopped by the owner. This app is for Path of Exile 2 only.
 - Never tested on a real phone, in Safari, or with a screen reader.
@@ -322,14 +326,30 @@ How the import works:
 - Its saved attributes and Spirit become `b.fix` when the app gets something else. A big difference there means the import missed something.
 - `tools/pobcode.mjs` makes the codes for the checks, from the format in the public source. If a real code fails, add the same shape there, never the code itself.
 
-## Adding up stats of the same kind (not planned or approved yet)
+## Adding up stats of the same kind (being planned, nothing built or approved)
 
-The idea comes from Exiled Exchange 2. The owner asked for a plan, and only the code was read so far:
+The owner asked for a plan. The code and the source of Exiled Exchange 2 were read. Still to do: a mock-up in the app's own look, the plan with questions, and then stop for a yes.
 
-- `card()` in `js/screens/finds.js` draws the item on Loot, Craft, the copy on Craft, Overview and "What do I do with this?". `js/screens/gear.js` draws its own.
+What Exiled Exchange 2 does (`renderer/src/web/price-check/filters/pseudo/index.ts` in `Kvan7/Exiled-Exchange-2`):
+
+- It adds up fire, cold, lightning and chaos resistance, and all elemental resistance together. There, a line for all three counts three times and a line for two counts twice.
+- It adds up each attribute. Life also gets 2 for each Strength and mana 2 for each Intelligence, but only when the item has life or mana itself.
+- It also has energy shield and movement speed. Damage, attack speed and critical hits are commented out there.
+
+What the code has:
+
+- `read()` in `js/engine/rules.js` already turns a line into life, mana, Spirit, attributes and resistances, and knows the lines for two or three at once. It only matches whole lines, so minions, allies, "per" and "while" stay out by themselves. Using it again is safer than new patterns. It is private now. It skips negative attributes such as "-# to Strength", which a unique item has.
 - `R.item(it)` gives the lines with runes and the anointment in `lines`, and the built-in ones in `imp`. Ranges such as `(10-20)` go through `R.mid()`. Stats in `h` are not in `lines`.
-- "+#% to all Elemental Resistances" counts for three resistances and "+# to all Attributes" for three attributes. There are also lines for two at once, such as "+#% to Fire and Chaos Resistances".
-- Lines about minions, allies or maximum resistances look alike and must stay out.
+- `card()` in `js/screens/finds.js` draws the item on Loot, Craft, the copy on Craft, Overview and "What do I do with this?". Unique items return early there. `js/screens/gear.js` draws its own.
+- Maximum resistances look alike and must not be added to the normal ones.
+
+Suggestions, not decided by the owner:
+
+- Show a total only when at least two lines feed it, or one line counts for several. Otherwise it repeats the line above it.
+- Start with resistances, attributes, life and mana. Leave damage out, because the app already shows damage per second and what a stat does for the build.
+- Only show it. It must not change any advice or total of the build.
+
+Questions for the owner: does life include the 2 for each Strength, and does it show on every card or only on Loot and Craft?
 
 ## Suggested, waiting for a yes
 
